@@ -49,6 +49,23 @@ final class MigrationLifecycleTest extends CommittedDatabaseTestCase
         });
     }
 
+    public function testOlderWebWorkerDoesNotOpenSessionOrRecordFailure(): void
+    {
+        update_option('rm_schema_version', '0.2.0');
+        $this->withPlugin(static function (Lifecycle $unused, string $file): void {
+            $attempts = 0;
+            $lifecycle = new Lifecycle($file, static function () use (&$attempts): MigrationSession {
+                ++$attempts;
+                throw new RuntimeException('Unexpected migration session.');
+            }, false);
+            $lifecycle->onInit();
+            $lifecycle->onInit();
+            self::assertSame(0, $attempts);
+            self::assertSame('0.2.0', get_option('rm_schema_version'));
+            self::assertNull(FailureState::read());
+        });
+    }
+
     public function testUnderLockRecheckRejectsDowngradeEvenWithStaleOptionCache(): void
     {
         update_option('rm_schema_version', '0.0.0');

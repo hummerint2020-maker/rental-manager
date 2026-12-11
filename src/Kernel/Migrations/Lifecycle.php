@@ -62,8 +62,13 @@ final class Lifecycle
         };
         try {
             $version = $this->version();
+            // Old web workers cannot migrate a newer schema during a rolling deployment.
+            $installed = get_option(SchemaGate::VERSION_OPTION, '');
+            if (!$force && !$this->isCli() && is_string($installed) && version_compare($installed, $version, '>')) {
+                return;
+            }
             if (
-                !$force && (get_option(SchemaGate::VERSION_OPTION, '') === $version
+                !$force && ($installed === $version
                     || (FailureState::read()['version'] ?? null) === $version)
             ) {
                 return;
