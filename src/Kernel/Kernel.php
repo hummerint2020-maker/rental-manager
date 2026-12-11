@@ -25,6 +25,7 @@ final class Kernel
             return self::$instance;
         }
         $kernel = new self(new Container());
+        Audit\AuditServices::register($kernel->container);
         $kernel->modules = (new ModuleLoader())->load($kernel->container, dirname(__DIR__) . '/Modules');
         Health\AdminPage::register();
         (new Migrations\Lifecycle(dirname(__DIR__, 2) . '/rental-manager.php'))->register();

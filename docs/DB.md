@@ -2,7 +2,7 @@
 
 Connection is infrastructure around WordPress's existing mysqli connection. Application code
 receives the UnitOfWork interface and repository interfaces; it must not use wpdb directly.
-No production business tables, migrations, audit writer or outbox dispatcher are introduced here.
+The first production migration creates the audit log.
 
 ## Prepared data API
 
@@ -65,10 +65,22 @@ writes and partial flush writes. Every attempt has fresh batches, including a re
 recording state are cleared on every exit. Nested units of work are rejected.
 
 The flusher must use the same Connection/transaction and persist both batches without dispatching
-side effects. There is no default no-op sink. T1.6/T1.7 will introduce the durable audit/outbox
-tables and writers; T1.2 tests persist representative records in existing test fixtures. Payload
-business contracts and production service wiring wait for those tasks. The reversible default
-and the direct-handle transport rationale are recorded in QUESTIONS.md.
+side effects. The scoped audit writer persists entries to `rm_audit_log` before commit. Pending events fail the
+transaction until the T1.7 outbox writer is installed. The direct-handle transport rationale is
+recorded in QUESTIONS.md.
+
+## Recording an audit entry
+
+Resolve `Kernel\Db\UnitOfWork` and `Kernel\Audit\AuditLog` from the same account scope.
+Inside the work callback, call `record($action, $entityType, $entityId, $before, $after, $meta)`.
+Supply an internal entity ID and deliberately selected audit-safe fields. Callers must exclude
+credentials, raw national IDs and document contents from snapshots and metadata. Field names map
+to changed before/after values. An absent side represents an added or removed field, and an explicit
+null is preserved. The logger takes the account and actor from the scope. For support actions it
+also records the represented account. Request metadata supplies the correlation ID and direct
+peer IP when available. Jobs or a request adapter can supply an AuditRequest during composition.
+Metadata has its own JSON column and cannot override actor, account or request attribution.
+Timestamps are UTC. The writer exposes only append operations.
 
 ## Verification
 
@@ -76,7 +88,7 @@ Unit tests use a deterministic transaction-manager fake to check flush ordering,
 nesting, inactive recording and retry-buffer isolation. SQL integration tests check values and
 identifiers, rollback, return values, nested wrappers/raw outer transactions, bounded simulated
 1213/1205 retries, failed savepoints, sanitized errors and actual UoW writes in a savepoint.
-Temporary test tables use InnoDB/utf8mb4_unicode_520_ci; no production migrations are executed.
+Integration tests exercise the migrated audit table with InnoDB and utf8mb4_unicode_520_ci.
 All seven CI cells, including PHP 8.3/MySQL 5.7.44, run these suites plus release/activation smoke.
 
 References: [wpdb prepare](https://developer.wordpress.org/reference/classes/wpdb/prepare/),
