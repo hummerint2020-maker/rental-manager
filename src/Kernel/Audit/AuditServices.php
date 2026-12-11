@@ -15,6 +15,8 @@ use RentalManager\Kernel\Outbox\BufferedEventRecorder;
 use RentalManager\Kernel\Outbox\EventRecorder;
 use RentalManager\Kernel\Outbox\ListenerRegistry;
 use RentalManager\Kernel\Outbox\OutboxRepository;
+use RentalManager\Kernel\Sequences\Sequences;
+use RentalManager\Kernel\Sequences\TransactionalSequences;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use wpdb;
 
@@ -65,6 +67,15 @@ final class AuditServices
                     $batch->flush($entries);
                 }
             );
+        }, Lifetime::Scoped);
+        $root->factory(Sequences::class, static function (Container $scope): Sequences {
+            /** @var TransactionalUnitOfWork $work */
+            $work = $scope->get(UnitOfWork::class);
+            /** @var AccountContext $context */
+            $context = $scope->get(AccountContext::class);
+            /** @var wpdb $db */
+            $db = $GLOBALS['wpdb'];
+            return new TransactionalSequences($work, $context, $db->prefix . 'rm_sequences');
         }, Lifetime::Scoped);
         $root->set(AuditLog::class, BufferedAuditLog::class, Lifetime::Scoped);
     }

@@ -94,3 +94,13 @@ References: [wpdb prepare](https://developer.wordpress.org/reference/classes/wpd
 [wpdb query/reconnect implementation](https://developer.wordpress.org/reference/classes/wpdb/query/),
 [MySQL InnoDB error handling](https://dev.mysql.com/doc/refman/8.4/en/innodb-error-handling.html),
 [savepoints](https://dev.mysql.com/doc/refman/8.4/en/savepoint.html).
+
+## Number sequences
+
+Resolve `Kernel\Sequences\Sequences` and `UnitOfWork` from the same account scope. Inside the work
+callback, `$sequences->next('receipt', $year)` returns the next positive integer. Each account,
+name and period starts at 1. Keys are byte-exact, up to 64 bytes each. The allocator inserts the
+counter on first use, locks the counter row with `FOR UPDATE`, and advances it on the same connection
+as the business write. The lock lasts until the caller's transaction completes. A rollback also
+rolls back the increment, including creation of a new counter. Publish the formatted receipt number
+only after commit. Receipt formatting and storage belong to T5.3.
