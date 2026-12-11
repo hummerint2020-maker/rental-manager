@@ -60,6 +60,14 @@ if (
 ) {
     throw new RuntimeException('The packaged migration runner did not create its journal.');
 }
+$auditMigration = $wpdb->get_var($wpdb->prepare(
+    'SELECT applied_at FROM %i WHERE id = %s',
+    $journal,
+    '0001_create_audit_log'
+));
+if (!$auditMigration) {
+    throw new RuntimeException('The packaged audit log migration was not applied.');
+}
 if (class_exists('Mpdf\\Mpdf') || class_exists('PHPUnit\\Framework\\TestCase')) {
     throw new RuntimeException('The plugin loaded unprefixed vendor or development classes.');
 }
