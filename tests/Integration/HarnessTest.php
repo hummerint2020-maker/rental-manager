@@ -11,14 +11,18 @@ use RentalManager\Tests\Support\World;
 
 final class HarnessTest extends DatabaseTestCase
 {
-    public function testKernelBootLoadsEmptyDefinitionsOnceWithoutExposingItsContainer(): void
+    public function testKernelBootLoadsDefinitionsOnceWithoutExposingItsContainer(): void
     {
         $kernel = Kernel::boot();
         self::assertSame($kernel, Kernel::boot());
         self::assertCount(13, $kernel->modules());
         foreach ($kernel->modules() as $name => $definition) {
             self::assertSame($name, $definition->name);
-            self::assertNull($definition->services);
+            if ($name === 'Platform') {
+                self::assertNotNull($definition->services);
+            } else {
+                self::assertNull($definition->services);
+            }
             self::assertSame([], $definition->routes);
             self::assertSame([], $definition->migrations);
             self::assertSame([], $definition->listeners);

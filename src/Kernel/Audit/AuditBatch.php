@@ -23,14 +23,10 @@ final class AuditBatch extends TenantRepository
     }
 
     /**
-     * @param list<object> $events
      * @param list<array<string, mixed>> $entries
      */
-    public function flush(array $events, array $entries): void
+    public function flush(array $entries): void
     {
-        if ($events !== []) {
-            throw new LogicException('An outbox writer is required to commit recorded events.');
-        }
         foreach ($entries as $data) {
             $entry = $data['entry'] ?? null;
             if (!$entry instanceof AuditEntry) {

@@ -48,18 +48,17 @@ root fail. Supply the same account context throughout an individual request or j
 ## Module definitions and boot
 
 Each existing `src/Modules/<Name>/module.php` returns a ModuleDefinition with the matching name.
-All 13 current modules are empty. ModuleLoader reads directories in sorted order, validates
+Platform registers the cross-account outbox queue reader. ModuleLoader reads directories in sorted order, validates
 every definition before invoking registration callbacks, then registers services. Missing files,
 wrong return types and mismatched names fail clearly. Definition files do not implicitly receive
 the container; services callbacks receive it explicitly and should register lazy services only.
 
 ModuleDefinition has an optional `services` closure and readonly `routes`, `migrations`,
-`listeners` and `jobs` lists. The lists are retained as metadata; T1.1 does not define their future
-element contracts, register routes, run migrations, dispatch events or schedule jobs. Those belong
-to later tasks. The Kernel loads definitions before registering the existing System Health adapter.
+`listeners` and `jobs` lists. The dispatcher collects listener bindings from these definitions. Each listener entry supplies
+an event name and a container service ID. The Kernel loads definitions before registering the existing System Health adapter.
 Boot is idempotent after success, so repeated boot calls do not duplicate hooks or registrations.
 
 Unit tests exercise registrations, service lifetimes, constructor injection, factories, defaults,
 errors and constructor/factory cycles; module-loader tests verify ordering, metadata, validation
-and lazy cross-definition resolution. Integration tests verify real plugin boot loads all empty
+and lazy cross-definition resolution. Integration tests verify real plugin boot loads all module
 definitions once. Existing seven-cell CI tests and release/activation/PDF checks remain required.
