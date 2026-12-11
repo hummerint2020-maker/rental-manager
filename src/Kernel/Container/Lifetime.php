@@ -8,4 +8,5 @@ enum Lifetime
 {
     case Singleton;
     case Transient;
+    case Scoped;
 }
