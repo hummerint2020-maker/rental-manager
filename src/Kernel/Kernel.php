@@ -27,6 +27,9 @@ final class Kernel
         $kernel = new self(new Container());
         Audit\AuditServices::register($kernel->container);
         $kernel->modules = (new ModuleLoader())->load($kernel->container, dirname(__DIR__) . '/Modules');
+        $kernel->container->set(Outbox\ListenerRegistry::class, new Outbox\ListenerRegistry($kernel->modules));
+        $schema = new Migrations\SchemaGate(dirname(__DIR__, 2) . '/rental-manager.php');
+        (new Jobs\OutboxDispatcher($kernel->container, $schema))->register();
         Health\AdminPage::register();
         (new Migrations\Lifecycle(dirname(__DIR__, 2) . '/rental-manager.php'))->register();
         self::$instance = $kernel;

@@ -3,6 +3,11 @@
 declare(strict_types=1);
 
 // Function declarations are separate from the standalone probe's execution.
+function did_action(string $hook): int
+{
+    return 0;
+}
+
 function add_action(string $hook, callable $callback, int $priority = 10, int $acceptedArgs = 1): void
 {
     $GLOBALS['hooks'][$hook][] = $callback;
@@ -11,6 +16,11 @@ function add_action(string $hook, callable $callback, int $priority = 10, int $a
 function register_activation_hook(string $file, callable $callback): void
 {
     $GLOBALS['activation_hook'] = $callback;
+}
+
+function register_deactivation_hook(string $file, callable $callback): void
+{
+    $GLOBALS['deactivation_hook'] = $callback;
 }
 
 function deactivate_plugins(string $plugin): void

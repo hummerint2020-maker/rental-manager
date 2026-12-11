@@ -65,8 +65,7 @@ writes and partial flush writes. Every attempt has fresh batches, including a re
 recording state are cleared on every exit. Nested units of work are rejected.
 
 The flusher must use the same Connection/transaction and persist both batches without dispatching
-side effects. The scoped audit writer persists entries to `rm_audit_log` before commit. Pending events fail the
-transaction until the T1.7 outbox writer is installed. The direct-handle transport rationale is
+side effects. The scoped audit writer persists entries to `rm_audit_log` before commit. The scoped event recorder persists pending outbox events in that same transaction. The direct-handle transport rationale is
 recorded in QUESTIONS.md.
 
 ## Recording an audit entry

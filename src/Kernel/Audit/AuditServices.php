@@ -11,6 +11,10 @@ use RentalManager\Kernel\Container\Lifetime;
 use RentalManager\Kernel\Db\Connection;
 use RentalManager\Kernel\Db\TransactionalUnitOfWork;
 use RentalManager\Kernel\Db\UnitOfWork;
+use RentalManager\Kernel\Outbox\BufferedEventRecorder;
+use RentalManager\Kernel\Outbox\EventRecorder;
+use RentalManager\Kernel\Outbox\ListenerRegistry;
+use RentalManager\Kernel\Outbox\OutboxRepository;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use wpdb;
 
@@ -25,6 +29,19 @@ final class AuditServices
             $db = $GLOBALS['wpdb'];
             return new Connection($db);
         });
+        $root->set(ListenerRegistry::class, new ListenerRegistry([]));
+        $root->set(EventRecorder::class, BufferedEventRecorder::class, Lifetime::Scoped);
+        $root->factory(OutboxRepository::class, static function (Container $scope): OutboxRepository {
+            /** @var Connection $connection */
+            $connection = $scope->get(Connection::class);
+            /** @var AccountContext $context */
+            $context = $scope->get(AccountContext::class);
+            /** @var Clock $clock */
+            $clock = $scope->get(Clock::class);
+            /** @var wpdb $db */
+            $db = $GLOBALS['wpdb'];
+            return new OutboxRepository($connection, $context, $db->prefix . 'rm_outbox', $clock);
+        }, Lifetime::Scoped);
         $root->factory(UnitOfWork::class, static function (Container $scope): UnitOfWork {
             /** @var Connection $connection */
             $connection = $scope->get(Connection::class);
@@ -37,7 +54,17 @@ final class AuditServices
             /** @var wpdb $db */
             $db = $GLOBALS['wpdb'];
             $batch = new AuditBatch($connection, $context, $db->prefix . 'rm_audit_log', $request, $clock);
-            return new TransactionalUnitOfWork($connection, $batch->flush(...));
+            /** @var OutboxRepository $outbox */
+            $outbox = $scope->get(OutboxRepository::class);
+            /** @var ListenerRegistry $registry */
+            $registry = $scope->get(ListenerRegistry::class);
+            return new TransactionalUnitOfWork(
+                $connection,
+                static function (array $events, array $entries) use ($outbox, $registry, $batch): void {
+                    $outbox->append($events, $registry);
+                    $batch->flush($entries);
+                }
+            );
         }, Lifetime::Scoped);
         $root->set(AuditLog::class, BufferedAuditLog::class, Lifetime::Scoped);
     }

@@ -76,6 +76,29 @@ if (!function_exists('as_enqueue_async_action') || !class_exists('ActionSchedule
     throw new RuntimeException('The bundled, unprefixed Action Scheduler did not initialize.');
 }
 
+$hook = \RentalManager\Kernel\Jobs\OutboxDispatcher::HOOK;
+if (!as_has_scheduled_action($hook, [], 'rental-manager')) {
+    throw new RuntimeException('The packaged dispatcher did not register its recurring Action Scheduler job.');
+}
+$root = new \RentalManager\Kernel\Container\Container();
+\RentalManager\Kernel\Audit\AuditServices::register($root);
+$scope = $root->scope(new \RentalManager\Kernel\Tenancy\AccountContext(1, null, null, 'system', 'job'));
+/** @var \RentalManager\Kernel\Db\UnitOfWork $work */
+$work = $scope->get(\RentalManager\Kernel\Db\UnitOfWork::class);
+/** @var \RentalManager\Kernel\Outbox\EventRecorder $recorder */
+$recorder = $scope->get(\RentalManager\Kernel\Outbox\EventRecorder::class);
+$id = $work->run(static fn (): string => $recorder->record('smoke.activated', []));
+do_action($hook);
+$status = $wpdb->get_var($wpdb->prepare(
+    'SELECT status FROM %i WHERE account_id = %d AND public_id = %s',
+    $wpdb->prefix . 'rm_outbox',
+    1,
+    $id
+));
+if ($status !== 'delivered') {
+    throw new RuntimeException('The registered outbox dispatcher did not deliver the committed smoke event.');
+}
+
 load_textdomain('rental-manager', WP_PLUGIN_DIR . '/rental-manager/languages/rental-manager-ar.mo');
 // Exercise the real admin download against the slim release, with no development fonts available.
 wp_set_current_user((int) username_exists('smoke-admin'));
@@ -88,6 +111,10 @@ if (!str_starts_with($pdf['body'], '%PDF-') || strlen($pdf['body']) < 1000) {
 $message = 'Rental Manager requires PHP 8.1 or later and WordPress 7.0 or later.';
 if (translate($message, 'rental-manager') === $message) {
     throw new RuntimeException('Bundled Arabic translations did not load.');
+}
+deactivate_plugins('rental-manager/rental-manager.php');
+if (as_has_scheduled_action($hook, [], 'rental-manager')) {
+    throw new RuntimeException('The recurring dispatcher remained scheduled after deactivation.');
 }
 echo 'Clean WordPress ' . $GLOBALS['wp_version']
     . " activation, isolated autoloading and Arabic translation passed.\n";

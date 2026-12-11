@@ -48,7 +48,7 @@ PHP);
         }
     }
 
-    public function testEveryRepositoryModuleHasAnEmptyDefinition(): void
+    public function testRepositoryModuleMetadataAndPlatformOutboxRegistration(): void
     {
         $modules = (new ModuleLoader())->load(new Container(), dirname(__DIR__, 2) . '/src/Modules');
         self::assertSame([
@@ -57,7 +57,11 @@ PHP);
         ], array_keys($modules));
         foreach ($modules as $name => $definition) {
             self::assertSame($name, $definition->name);
-            self::assertNull($definition->services);
+            if ($name === 'Platform') {
+                self::assertNotNull($definition->services);
+            } else {
+                self::assertNull($definition->services);
+            }
             self::assertSame([], $definition->routes);
             self::assertSame([], $definition->migrations);
             self::assertSame([], $definition->listeners);
