@@ -19,7 +19,12 @@ repository code; request values must be bindings, never concatenated SQL. Values
 use an explicit SQL NULL where needed, since a null `%s` argument would not mean SQL NULL.
 Literal percent signs in templates use `%%`. Raw transaction commands and implicit-commit DDL
 are excluded from this data API. The later migration runner needs its own explicit DDL path.
-T1.5 will add account-context/TenantQuery guards; these low-level APIs do not establish tenancy.
+Tenant repositories extend `Kernel\Db\TenantRepository` and receive a Connection and AccountContext.
+Supply the trusted, fully prefixed table name to their protected select, insert and update helpers.
+TenantQuery always binds the context's account ID and rejects an explicit account ID from the caller.
+Updates also bind the target row ID. Nullable column writes emit SQL NULL. Equality predicates
+accept integers or strings. Cross-account Platform operations belong in separate authorized
+repositories marked with `Kernel\Tenancy\CrossAccount`.
 
 wpdb::prepare and remove_placeholder_escape provide WordPress's escaping/identifier behavior.
 Execution uses its existing mysqli handle directly, with no reconnect/replay: wpdb::query can

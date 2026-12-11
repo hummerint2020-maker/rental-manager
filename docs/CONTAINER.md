@@ -24,7 +24,7 @@ be replaced; replacement clears the previous cached instance. A singleton retain
 dependencies resolved during its construction, so registrations should finish before resolving
 the graph. There is no reset/rebuild of already-constructed dependent objects.
 
-Constructor parameters with declared defaults use those defaults, including nullable defaults.
+For a typed constructor parameter with a default, an explicit registration wins. Otherwise the declared default applies.
 Required named class/interface types resolve through get. No scalar value, union/intersection
 choice or reference argument is guessed: use an explicit factory. Empty variadics receive no
 arguments. Factory/constructor exceptions propagate, and resolution state is cleared in finally.
@@ -33,6 +33,17 @@ throws ContainerException with its service-ID cycle path, e.g. `a -> b -> a`.
 
 These reversible infrastructure defaults are recorded as a pending T1.1 question in QUESTIONS.md.
 The container adds no dependency or PSR container adapter.
+
+## Account scopes
+
+Create a child with `$root->scope($context)` after resolving the account. Register tenant repositories
+and account-bound use cases on the root as `Lifetime::Scoped` or `Lifetime::Transient`. Each child
+provides its own immutable AccountContext and AccountContextHolder. Scoped instances are cached
+within that child. A job can open another scope while the original is still live.
+
+Singleton factories run against the root. Resolve dependencies through the factory argument.
+This preserves singleton identity across scopes and makes access to scoped services from the
+root fail. Supply the same account context throughout an individual request or job.
 
 ## Module definitions and boot
 
@@ -48,7 +59,7 @@ element contracts, register routes, run migrations, dispatch events or schedule 
 to later tasks. The Kernel loads definitions before registering the existing System Health adapter.
 Boot is idempotent after success, so repeated boot calls do not duplicate hooks or registrations.
 
-Unit tests exercise registrations, both lifetimes, constructor injection, factories, defaults,
+Unit tests exercise registrations, service lifetimes, constructor injection, factories, defaults,
 errors and constructor/factory cycles; module-loader tests verify ordering, metadata, validation
 and lazy cross-definition resolution. Integration tests verify real plugin boot loads all empty
 definitions once. Existing seven-cell CI tests and release/activation/PDF checks remain required.
