@@ -52,6 +52,15 @@ final class TransactionalUnitOfWork implements UnitOfWork
         }
     }
 
+    /** For infrastructure writes that must join this exact scoped unit of work. */
+    public function connectionForWrite(): Connection
+    {
+        if (!$this->recording || !$this->transactions instanceof Connection) {
+            throw new LogicException('A write requires an active database unit of work callback.');
+        }
+        return $this->transactions;
+    }
+
     public function recordEvent(object $event): void
     {
         $this->requireRecording();
