@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RentalManager\Modules\Identity\Domain;
+
+use RentalManager\Kernel\Errors\Conflict;
+use RentalManager\Kernel\Errors\PermissionDenied;
+
+/** Gate 1 of the authorization pipeline: what the account's access mode allows (DOMAIN §3). */
+final class AccessModeGate
+{
+    /** Renters keep reading their own receipts and statement (charges and payments) while blocked. */
+    private const BLOCKED_RENTER_READS = ['receipts.view', 'charges.view', 'payments.view'];
+
+    public static function check(AccessMode $mode, string $role, string $permission, bool $write): void
+    {
+        if ($mode === AccessMode::Blocked) {
+            if ($role === Role::Renter->value && !$write && in_array($permission, self::BLOCKED_RENTER_READS, true)) {
+                return;
+            }
+            throw new PermissionDenied('account_blocked', 'The account is suspended or closed.');
+        }
+        if ($mode === AccessMode::ReadOnly && $write && $permission !== 'account.export') {
+            throw new Conflict('account_read_only', 'The account is read-only.');
+        }
+    }
+}
