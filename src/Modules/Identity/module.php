@@ -12,10 +12,19 @@ use RentalManager\Kernel\Db\Connection;
 use RentalManager\Kernel\Db\TablePrefix;
 use RentalManager\Kernel\Id\Ulid;
 use RentalManager\Kernel\Tenancy\AccountContext;
+use RentalManager\Modules\Identity\Api\Authorizer;
 use RentalManager\Modules\Identity\Api\Memberships;
+use RentalManager\Modules\Identity\Application\AccessModes;
+use RentalManager\Modules\Identity\Application\FullAccessModes;
 use RentalManager\Modules\Identity\Infrastructure\WpdbMemberships;
 
 return new ModuleDefinition('Identity', static function (Container $root): void {
+    $root->set(AccessModes::class, new FullAccessModes());
+    $root->factory(Authorizer::class, static function (Container $container): Authorizer {
+        /** @var AccessModes $modes */
+        $modes = $container->get(AccessModes::class);
+        return new Authorizer($modes);
+    });
     $root->factory(Memberships::class, static function (Container $scope): Memberships {
         /** @var Connection $connection */
         $connection = $scope->get(Connection::class);

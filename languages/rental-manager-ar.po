@@ -230,3 +230,9 @@ msgstr "تعذر إنشاء مستخدم المالك."
 
 msgid "You are not allowed to manage accounts."
 msgstr "غير مسموح لك بإدارة الحسابات."
+
+msgid "This account is read-only. You can view data but not change it."
+msgstr "هذا الحساب للقراءة فقط. يمكنك عرض البيانات دون تعديلها."
+
+msgid "This account is suspended. Please contact support."
+msgstr "هذا الحساب موقوف. يُرجى التواصل مع الدعم."

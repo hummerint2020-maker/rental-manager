@@ -88,3 +88,9 @@ msgstr ""
 
 msgid "You are not allowed to manage accounts."
 msgstr ""
+
+msgid "This account is read-only. You can view data but not change it."
+msgstr ""
+
+msgid "This account is suspended. Please contact support."
+msgstr ""

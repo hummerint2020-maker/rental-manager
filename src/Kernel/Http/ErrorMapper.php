@@ -61,6 +61,14 @@ final class ErrorMapper
                 'The same request is still being processed. Please wait.',
                 'rental-manager'
             ),
+            'account_read_only' => __(
+                'This account is read-only. You can view data but not change it.',
+                'rental-manager'
+            ),
+            'account_blocked' => __(
+                'This account is suspended. Please contact support.',
+                'rental-manager'
+            ),
             'schema_unavailable' => __(
                 'Rental Manager is being updated. Please try again in a minute.',
                 'rental-manager'
