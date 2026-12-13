@@ -65,9 +65,12 @@ one renter each, and an owner, manager and renter user for each account. All six
 the test rm_client WordPress role; account roles live in active membership fixtures. Each renter
 membership and portal-user link points to that account's renter.
 
-The schema is deliberately test-only: wptests_rm_test_accounts/settings/renters/memberships/probe.
-It uses InnoDB, utf8mb4, composite tenant identities and a composite membership-to-renter foreign key.
-No production account migration, role authorization, API endpoint or financial behavior is implemented.
+Since T2.5 accounts, account settings and memberships are written to the production tables
+(wptests_rm_accounts, rm_account_settings, rm_memberships), so routes served through the real
+AccountResolver see the World. Renters and the probe table stay test-only (wptests_rm_test_renters/probe,
+rebuilt at every bootstrap) until their modules exist; they reference the production accounts table, and the
+probe's composite renter foreign key proves cross-account rows are rejected. `DatabaseTestCase` makes the
+booted Kernel's units of work nest as savepoints inside the test's outer transaction.
 Future modules extend the builder using their production migrations; fixture ids are deterministic
 Crockford-compatible values, not the Phase 1 production ULID generator.
 

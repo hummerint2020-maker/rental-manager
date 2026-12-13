@@ -58,6 +58,8 @@ final class CommittedHarnessTest extends CommittedDatabaseTestCase
                 $accounts = FixtureSchema::table($this->db, 'accounts');
                 self::assertSame(1, $this->db->insert($accounts, [
                     'public_id' => strtoupper(bin2hex(random_bytes(13))), 'name' => 'Committed fixture',
+                    'admin_status' => 'active', 'created_at' => gmdate('Y-m-d H:i:s'),
+                    'updated_at' => gmdate('Y-m-d H:i:s'),
                 ]));
                 $this->row = (int) $this->db->insert_id;
                 $this->trackFixtureRow('accounts', $this->row);

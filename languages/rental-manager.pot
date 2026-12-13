@@ -112,3 +112,6 @@ msgstr ""
 
 msgid "The mobile number, email or password is incorrect."
 msgstr ""
+
+msgid "An account needs at least one owner."
+msgstr ""
