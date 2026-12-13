@@ -144,3 +144,16 @@ rollback removes the shared fixture rows and users it creates.
   `trackOption($name)` before changing a plugin option so teardown restores its original state.
 - For setup that needs these helpers, override `prepareCommittedFixtures()`. Registered cleanup
   runs even if that method fails partway through.
+
+## Guard tests (T1.10)
+
+- `tests/Api/RouteCoverageTest` compares every route WordPress serves under `rental-manager/v1` with
+  the routes declared through `Kernel\Http\Router`. A route registered with `register_rest_route`
+  directly, served without the Router's dispatcher, or declared but not served fails the test.
+- `tests/Api/IsolationMatrixTest` calls every non-public route that has a path parameter as account A's
+  owner with account B's public ids, and expects 404 with no change to any `rm_` table (rate-limit
+  counters excepted). Each module adds one fixture file per resource in
+  `tests/Support/Isolation/Fixtures/`; the file returns an `IsolationFixture` that seeds the resource
+  in account B of the World and names the route ids it covers. A route without a fixture fails.
+- The self-test uses leaking probe controllers to prove the matrix reports a 200 answer, a write to
+  another account's data and a missing fixture.
