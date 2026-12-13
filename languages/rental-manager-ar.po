@@ -158,3 +158,42 @@ msgstr "يتطلب مدير الإيجارات PHP بإصدار 8.1 أو أحد�
 
 msgid "Rental Manager is missing its dependencies. Install a complete release or run composer install."
 msgstr "مكتبات مدير الإيجارات غير مكتملة. ثبّت حزمة إصدار كاملة أو شغّل composer install."
+
+msgid "Some fields are missing or invalid."
+msgstr "بعض الحقول ناقصة أو غير صحيحة."
+
+msgid "The account is chosen by the app, not by request data."
+msgstr "يحدد التطبيق الحساب، ولا يُقبل من بيانات الطلب."
+
+msgid "This request needs an Idempotency-Key header."
+msgstr "يحتاج هذا الطلب إلى ترويسة Idempotency-Key."
+
+msgid "This request key was already used with different data."
+msgstr "استُخدم مفتاح هذا الطلب من قبل مع بيانات مختلفة."
+
+msgid "The same request is still being processed. Please wait."
+msgstr "الطلب نفسه ما زال قيد المعالجة. يُرجى الانتظار."
+
+msgid "Rental Manager is being updated. Please try again in a minute."
+msgstr "يجري تحديث مدير الإيجارات. يُرجى المحاولة مرة أخرى بعد دقيقة."
+
+msgid "Please sign in to continue."
+msgstr "يُرجى تسجيل الدخول للمتابعة."
+
+msgid "You do not have permission to do this."
+msgstr "ليست لديك صلاحية للقيام بذلك."
+
+msgid "The requested item was not found."
+msgstr "العنصر المطلوب غير موجود."
+
+msgid "This action conflicts with the current state. Refresh and try again."
+msgstr "يتعارض هذا الإجراء مع الحالة الحالية. حدّث الصفحة وحاول مرة أخرى."
+
+msgid "This action is not allowed by the account rules."
+msgstr "قواعد الحساب لا تسمح بهذا الإجراء."
+
+msgid "Too many requests. Please wait and try again."
+msgstr "طلبات كثيرة جدًا. يُرجى الانتظار ثم المحاولة مرة أخرى."
+
+msgid "Something went wrong. Please try again, and share the request id with support if it continues."
+msgstr "حدث خطأ ما. يُرجى المحاولة مرة أخرى، وإذا تكرر الخطأ فشارك رقم الطلب مع الدعم."

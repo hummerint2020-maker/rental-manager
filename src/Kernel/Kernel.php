@@ -14,6 +14,7 @@ final class Kernel
     private static ?self $instance = null;
     /** @var array<string, ModuleDefinition> */
     private array $modules = [];
+    private ?Http\Router $router = null;
 
     private function __construct(private readonly Container $container)
     {
@@ -26,9 +27,22 @@ final class Kernel
         }
         $kernel = new self(new Container());
         Audit\AuditServices::register($kernel->container);
+        Http\HttpServices::register($kernel->container);
         $kernel->modules = (new ModuleLoader())->load($kernel->container, dirname(__DIR__) . '/Modules');
         $kernel->container->set(Outbox\ListenerRegistry::class, new Outbox\ListenerRegistry($kernel->modules));
         $schema = new Migrations\SchemaGate(dirname(__DIR__, 2) . '/rental-manager.php');
+        $kernel->router = new Http\Router($kernel->container, $schema);
+        foreach ($kernel->modules as $module) {
+            foreach ($module->routes as $route) {
+                if (!$route instanceof Http\Route) {
+                    throw new \RentalManager\Kernel\Container\ContainerException(
+                        'Module ' . $module->name . ' declares a route that is not a Route.'
+                    );
+                }
+                $kernel->router->add($route);
+            }
+        }
+        $kernel->router->register();
         (new Jobs\OutboxDispatcher($kernel->container, $schema))->register();
         Health\AdminPage::register();
         (new Migrations\Lifecycle(dirname(__DIR__, 2) . '/rental-manager.php'))->register();
@@ -40,6 +54,16 @@ final class Kernel
     public function modules(): array
     {
         return $this->modules;
+    }
+
+    /**
+     * Read-only view for route coverage tests; registration happens in boot().
+     *
+     * @return array<string, Http\Route>
+     */
+    public function routes(): array
+    {
+        return $this->router?->routes() ?? [];
     }
 
     public static function activate(): void

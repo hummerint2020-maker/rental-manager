@@ -16,3 +16,42 @@ msgstr ""
 
 msgid "Warning"
 msgstr ""
+
+msgid "Some fields are missing or invalid."
+msgstr ""
+
+msgid "The account is chosen by the app, not by request data."
+msgstr ""
+
+msgid "This request needs an Idempotency-Key header."
+msgstr ""
+
+msgid "This request key was already used with different data."
+msgstr ""
+
+msgid "The same request is still being processed. Please wait."
+msgstr ""
+
+msgid "Rental Manager is being updated. Please try again in a minute."
+msgstr ""
+
+msgid "Please sign in to continue."
+msgstr ""
+
+msgid "You do not have permission to do this."
+msgstr ""
+
+msgid "The requested item was not found."
+msgstr ""
+
+msgid "This action conflicts with the current state. Refresh and try again."
+msgstr ""
+
+msgid "This action is not allowed by the account rules."
+msgstr ""
+
+msgid "Too many requests. Please wait and try again."
+msgstr ""
+
+msgid "Something went wrong. Please try again, and share the request id with support if it continues."
+msgstr ""
