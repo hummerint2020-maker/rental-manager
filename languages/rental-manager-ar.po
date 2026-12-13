@@ -197,3 +197,36 @@ msgstr "طلبات كثيرة جدًا. يُرجى الانتظار ثم الم�
 
 msgid "Something went wrong. Please try again, and share the request id with support if it continues."
 msgstr "حدث خطأ ما. يُرجى المحاولة مرة أخرى، وإذا تكرر الخطأ فشارك رقم الطلب مع الدعم."
+
+msgid "Accounts"
+msgstr "الحسابات"
+
+msgid "Account created: %s"
+msgstr "تم إنشاء الحساب: %s"
+
+msgid "Account name"
+msgstr "اسم الحساب"
+
+msgid "Create account"
+msgstr "إنشاء حساب"
+
+msgid "Owner email"
+msgstr "البريد الإلكتروني للمالك"
+
+msgid "Owner name (for a new user)"
+msgstr "اسم المالك (لمستخدم جديد)"
+
+msgid "Enter a valid owner email address."
+msgstr "أدخل بريدًا إلكترونيًا صحيحًا للمالك."
+
+msgid "Enter an account name of up to 190 characters."
+msgstr "أدخل اسم حساب لا يزيد عن 190 حرفًا."
+
+msgid "The account could not be created. Nothing was saved; please try again."
+msgstr "تعذر إنشاء الحساب. لم يُحفظ أي شيء؛ يُرجى المحاولة مرة أخرى."
+
+msgid "The owner user could not be created."
+msgstr "تعذر إنشاء مستخدم المالك."
+
+msgid "You are not allowed to manage accounts."
+msgstr "غير مسموح لك بإدارة الحسابات."

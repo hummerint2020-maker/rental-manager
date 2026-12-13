@@ -57,10 +57,15 @@ PHP);
         ], array_keys($modules));
         foreach ($modules as $name => $definition) {
             self::assertSame($name, $definition->name);
-            if ($name === 'Platform') {
+            if (in_array($name, ['Platform', 'Identity', 'Settings'], true)) {
                 self::assertNotNull($definition->services);
             } else {
                 self::assertNull($definition->services);
+            }
+            if ($name === 'Platform') {
+                self::assertNotNull($definition->hooks);
+            } else {
+                self::assertNull($definition->hooks);
             }
             self::assertSame([], $definition->routes);
             self::assertSame([], $definition->migrations);

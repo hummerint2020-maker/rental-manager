@@ -9,6 +9,7 @@ use RentalManager\Kernel\Clock\SystemClock;
 use RentalManager\Kernel\Container\Container;
 use RentalManager\Kernel\Container\Lifetime;
 use RentalManager\Kernel\Db\Connection;
+use RentalManager\Kernel\Db\TablePrefix;
 use RentalManager\Kernel\Db\TransactionalUnitOfWork;
 use RentalManager\Kernel\Db\UnitOfWork;
 use RentalManager\Kernel\Outbox\BufferedEventRecorder;
@@ -30,6 +31,11 @@ final class AuditServices
             /** @var wpdb $db */
             $db = $GLOBALS['wpdb'];
             return new Connection($db);
+        });
+        $root->factory(TablePrefix::class, static function (): TablePrefix {
+            /** @var wpdb $db */
+            $db = $GLOBALS['wpdb'];
+            return new TablePrefix($db->prefix);
         });
         $root->set(ListenerRegistry::class, new ListenerRegistry([]));
         $root->set(EventRecorder::class, BufferedEventRecorder::class, Lifetime::Scoped);
