@@ -141,7 +141,8 @@ final class Input
         return $this->values[$field];
     }
 
-    private function fail(string $field, string $reason): null
+    /** @return null Lets validators write `return $this->fail(...)` (native `null` needs PHP 8.2). */
+    private function fail(string $field, string $reason): mixed
     {
         $this->errors[$field] ??= $reason;
         return null;
