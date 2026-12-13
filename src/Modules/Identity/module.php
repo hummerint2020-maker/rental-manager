@@ -30,16 +30,20 @@ use RentalManager\Modules\Identity\Application\ListInvitations;
 use RentalManager\Modules\Identity\Application\LogIn;
 use RentalManager\Modules\Identity\Application\LoginIdentifiers;
 use RentalManager\Modules\Identity\Application\MembershipStore;
+use RentalManager\Modules\Identity\Application\RemoveMembership;
 use RentalManager\Modules\Identity\Application\RevokeInvitation;
+use RentalManager\Modules\Identity\Application\Sessions;
 use RentalManager\Modules\Identity\Application\UserAccounts;
 use RentalManager\Modules\Identity\Infrastructure\CrossAccount\WpdbInvitationLookup;
 use RentalManager\Modules\Identity\Infrastructure\CrossAccount\WpdbUserMemberships;
 use RentalManager\Modules\Identity\Infrastructure\MobileLoginFilter;
 use RentalManager\Modules\Identity\Infrastructure\ScopedInvitationCompletion;
+use RentalManager\Modules\Identity\Infrastructure\WordPress\Hardening;
 use RentalManager\Modules\Identity\Infrastructure\WpAuthenticator;
 use RentalManager\Modules\Identity\Infrastructure\WpdbInvitations;
 use RentalManager\Modules\Identity\Infrastructure\WpdbLoginIdentifiers;
 use RentalManager\Modules\Identity\Infrastructure\WpdbMemberships;
+use RentalManager\Modules\Identity\Infrastructure\WpSessions;
 use RentalManager\Modules\Identity\Infrastructure\WpUserAccounts;
 use RentalManager\Modules\Identity\Presentation\AuthController;
 use RentalManager\Modules\Identity\Presentation\InvitationsController;
@@ -114,11 +118,14 @@ return new ModuleDefinition(
         );
         $root->set(Authenticator::class, new WpAuthenticator());
         $root->set(MobileLoginFilter::class, MobileLoginFilter::class);
+        $root->set(Hardening::class, new Hardening());
+        $root->set(Sessions::class, WpSessions::class);
 
         $root->set(CreateInvitation::class, CreateInvitation::class, Lifetime::Scoped);
         $root->set(RevokeInvitation::class, RevokeInvitation::class, Lifetime::Scoped);
         $root->set(ListInvitations::class, ListInvitations::class, Lifetime::Scoped);
         $root->set(CompleteInvitation::class, CompleteInvitation::class, Lifetime::Scoped);
+        $root->set(RemoveMembership::class, RemoveMembership::class, Lifetime::Scoped);
         $root->set(InvitationsController::class, InvitationsController::class, Lifetime::Scoped);
         $root->set(AcceptInvitation::class, AcceptInvitation::class);
         $root->set(LogIn::class, LogIn::class);
@@ -149,5 +156,8 @@ return new ModuleDefinition(
         /** @var MobileLoginFilter $filter */
         $filter = $root->get(MobileLoginFilter::class);
         MobileLoginFilter::register($filter);
+        /** @var Hardening $hardening */
+        $hardening = $root->get(Hardening::class);
+        Hardening::register($hardening);
     }
 );

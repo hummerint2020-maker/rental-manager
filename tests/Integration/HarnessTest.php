@@ -134,11 +134,16 @@ final class HarnessTest extends DatabaseTestCase
     public function testCompositeForeignKeyRejectsAnotherAccountsRenter(): void
     {
         $world = new World($this->db);
-        $table = FixtureSchema::table($this->db, 'memberships');
+        $table = FixtureSchema::table($this->db, 'probe');
+        self::assertSame(1, $this->db->insert($table, [
+            'account_id' => $world->a->id, 'public_id' => str_repeat('0', 25) . 'Y', 'note' => 'own renter',
+            'renter_id' => $world->a->renterId,
+        ]));
         $previous = $this->db->suppress_errors();
         try {
-            $result = $this->db->update($table, ['renter_id' => $world->b->renterId], [
-                'id' => $world->a->memberships['renter'], 'account_id' => $world->a->id,
+            $result = $this->db->insert($table, [
+                'account_id' => $world->a->id, 'public_id' => str_repeat('0', 25) . 'X', 'note' => 'foreign renter',
+                'renter_id' => $world->b->renterId,
             ]);
             self::assertFalse($result);
             self::assertStringContainsString('foreign key constraint fails', $this->db->last_error);

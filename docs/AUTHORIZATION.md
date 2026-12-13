@@ -54,3 +54,13 @@ or a single membership picks an account; with several memberships and no header 
   returns a REST nonce. Every failure answers the same 401 `invalid_credentials`.
 - Renter invitations with `renter_id` arrive in Phase 3.
 
+## WordPress hardening (T2.5)
+
+App users get the `rm_client` role with exactly `read`; it is recreated or narrowed back on every `init`.
+Anyone without `manage_options` is redirected from wp-admin to `/app/` (admin-ajax.php and admin-post.php stay
+open), sees no admin bar, and gets 401 (guest) or 403 from core `/wp/v2/users*`, `/wp/v2/media*` and
+`/wp/v2/comments*`. `?author=` and `author_name` requests answer 404 and the users sitemap is disabled.
+XML-RPC is off, and application passwords are unavailable to `rm_client` users. Removing a membership
+(`RemoveMembership`, endpoint in T2.7) refuses the last active owner with 422 `last_owner` and destroys the
+user's WordPress sessions when they have no active membership left in any account.
+

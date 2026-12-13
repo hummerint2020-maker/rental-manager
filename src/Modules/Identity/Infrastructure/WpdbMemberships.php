@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RentalManager\Modules\Identity\Infrastructure;
 
+use DateTimeImmutable;
 use InvalidArgumentException;
 use RentalManager\Kernel\Clock\Clock;
 use RentalManager\Kernel\Db\Connection;
@@ -14,19 +15,20 @@ use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Identity\Api\MembershipRef;
 use RentalManager\Modules\Identity\Api\Memberships;
 use RentalManager\Modules\Identity\Application\MembershipStore;
+use RentalManager\Modules\Identity\Domain\Membership;
 use RentalManager\Modules\Identity\Domain\MembershipKey;
 use RuntimeException;
 
 final class WpdbMemberships extends TenantRepository implements Memberships, MembershipStore
 {
     public function __construct(
-        Connection $connection,
+        private readonly Connection $db,
         AccountContext $context,
         private readonly string $table,
         private readonly Clock $clock,
         private readonly Ulid $ids
     ) {
-        parent::__construct($connection, $context);
+        parent::__construct($db, $context);
     }
 
     public function addOwner(int $userId): MembershipRef
@@ -64,5 +66,54 @@ final class WpdbMemberships extends TenantRepository implements Memberships, Mem
             throw new RuntimeException('The new membership could not be read back.');
         }
         return new MembershipKey((int) $row['id'], $publicId);
+    }
+
+    public function lockActive(string $publicId): ?Membership
+    {
+        $row = $this->db->fetchRow(
+            'SELECT id, public_id, user_id, role, status FROM %i '
+                . 'WHERE account_id = %d AND public_id = %s AND status = %s FOR UPDATE',
+            $this->table,
+            $this->context->accountId,
+            $publicId,
+            'active'
+        );
+        if ($row === null) {
+            return null;
+        }
+        return new Membership(
+            (int) $row['id'],
+            (string) $row['public_id'],
+            (int) $row['user_id'],
+            (string) $row['role'],
+            (string) $row['status']
+        );
+    }
+
+    public function lockActiveOwners(): int
+    {
+        return count($this->db->fetchAll(
+            'SELECT id FROM %i WHERE account_id = %d AND role = %s AND status = %s FOR UPDATE',
+            $this->table,
+            $this->context->accountId,
+            'owner',
+            'active'
+        ));
+    }
+
+    public function markRemoved(Membership $membership, DateTimeImmutable $now): void
+    {
+        $changed = $this->db->execute(
+            'UPDATE %i SET status = %s, updated_at = %s WHERE account_id = %d AND id = %d AND status = %s',
+            $this->table,
+            'removed',
+            $now->format('Y-m-d H:i:s'),
+            $this->context->accountId,
+            $membership->id,
+            'active'
+        );
+        if ($changed !== 1) {
+            throw new RuntimeException('The membership could not be removed.');
+        }
     }
 }

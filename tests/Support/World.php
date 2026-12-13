@@ -24,11 +24,16 @@ final class World
     private function account(string $name, WP_UnitTest_Factory $factory): TestAccount
     {
         $publicId = self::publicId();
-        $account = $this->insert('accounts', ['public_id' => $publicId, 'name' => 'Account ' . $name]);
+        $now = gmdate('Y-m-d H:i:s');
+        $stamps = ['created_at' => $now, 'updated_at' => $now];
+        $account = $this->insert('accounts', [
+            'public_id' => $publicId, 'name' => 'Account ' . $name, 'admin_status' => 'active',
+        ] + $stamps);
         $this->insert('settings', [
-            'account_id' => $account, 'public_id' => self::publicId(),
-            'timezone' => 'Africa/Cairo', 'currency' => 'EGP', 'locale' => 'ar', 'receipt_prefix' => 'RCPT-',
-        ]);
+            'account_id' => $account, 'timezone' => 'Africa/Cairo', 'currency' => 'EGP', 'locale' => 'ar',
+            'receipt_prefix' => 'RCPT-', 'rounding_mode' => 'half_up', 'rounding_unit' => 100,
+            'default_grace_days' => 0,
+        ] + $stamps);
         $renter = $this->insert('renters', [
             'account_id' => $account, 'public_id' => self::publicId(), 'full_name' => 'Renter ' . $name,
         ]);
@@ -47,7 +52,7 @@ final class World
             $memberships[$role] = $this->insert('memberships', [
                 'account_id' => $account, 'public_id' => self::publicId(), 'user_id' => $user,
                 'role' => $role, 'status' => 'active', 'renter_id' => $role === 'renter' ? $renter : null,
-            ]);
+            ] + $stamps);
         }
         if (
             $this->db->update(FixtureSchema::table($this->db, 'renters'), [
@@ -56,45 +61,7 @@ final class World
         ) {
             throw new RuntimeException($this->db->last_error);
         }
-        $this->mirror($account, $publicId, 'Account ' . $name, $users, $memberships, $renter);
         return new TestAccount($account, $publicId, $renter, $users, $memberships);
-    }
-
-    /**
-     * Copies the account and its memberships into the real Platform and Identity tables with the same
-     * ids, so routes served through the real AccountResolver see the World too.
-     *
-     * @param array<string, int> $users
-     * @param array<string, int> $memberships
-     */
-    private function mirror(
-        int $account,
-        string $publicId,
-        string $name,
-        array $users,
-        array $memberships,
-        int $renter
-    ): void {
-        $now = gmdate('Y-m-d H:i:s');
-        $this->insertReal('accounts', [
-            'id' => $account, 'public_id' => $publicId, 'name' => $name, 'admin_status' => 'active',
-            'created_at' => $now, 'updated_at' => $now,
-        ]);
-        foreach ($memberships as $role => $membership) {
-            $this->insertReal('memberships', [
-                'id' => $membership, 'public_id' => self::publicId(), 'account_id' => $account,
-                'user_id' => $users[$role], 'role' => $role, 'status' => 'active',
-                'renter_id' => $role === 'renter' ? $renter : null, 'created_at' => $now, 'updated_at' => $now,
-            ]);
-        }
-    }
-
-    /** @param array<string, int|string|null> $values */
-    private function insertReal(string $table, array $values): void
-    {
-        if ($this->db->insert($this->db->prefix . 'rm_' . $table, $values) === false) {
-            throw new RuntimeException($this->db->last_error);
-        }
     }
 
     /** @param array<string, int|string|null> $values */
