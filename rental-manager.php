@@ -3,7 +3,7 @@
 /**
  * Plugin Name: Rental Manager
  * Description: Arabic-first rental management for property owners and renters.
- * Version: 0.1.4
+ * Version: 0.1.5
  * Requires at least: 7.0
  * Requires PHP: 8.1
  * Text Domain: rental-manager

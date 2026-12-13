@@ -55,3 +55,36 @@ msgstr ""
 
 msgid "Something went wrong. Please try again, and share the request id with support if it continues."
 msgstr ""
+
+msgid "Accounts"
+msgstr ""
+
+msgid "Account created: %s"
+msgstr ""
+
+msgid "Account name"
+msgstr ""
+
+msgid "Create account"
+msgstr ""
+
+msgid "Owner email"
+msgstr ""
+
+msgid "Owner name (for a new user)"
+msgstr ""
+
+msgid "Enter a valid owner email address."
+msgstr ""
+
+msgid "Enter an account name of up to 190 characters."
+msgstr ""
+
+msgid "The account could not be created. Nothing was saved; please try again."
+msgstr ""
+
+msgid "The owner user could not be created."
+msgstr ""
+
+msgid "You are not allowed to manage accounts."
+msgstr ""

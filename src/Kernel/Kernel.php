@@ -43,6 +43,11 @@ final class Kernel
             }
         }
         $kernel->router->register();
+        foreach ($kernel->modules as $module) {
+            if ($module->hooks !== null) {
+                ($module->hooks)($kernel->container);
+            }
+        }
         (new Jobs\OutboxDispatcher($kernel->container, $schema))->register();
         Health\AdminPage::register();
         (new Migrations\Lifecycle(dirname(__DIR__, 2) . '/rental-manager.php'))->register();

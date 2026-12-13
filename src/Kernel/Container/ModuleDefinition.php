@@ -6,7 +6,7 @@ namespace RentalManager\Kernel\Container;
 
 use Closure;
 
-/** Metadata is retained for the later router/migration/event/job tasks, never executed here. */
+/** Module metadata: services and hooks are closures; routes, listeners and jobs are read by the Kernel. */
 final class ModuleDefinition
 {
     /**
@@ -15,6 +15,8 @@ final class ModuleDefinition
      * @param list<mixed> $migrations
      * @param list<mixed> $listeners
      * @param list<mixed> $jobs
+     * @param null|Closure(Container): void $hooks Runs once at boot, after every module's services are
+     *        registered, to add WordPress hooks (admin pages, filters). Keep WordPress calls in Infrastructure.
      */
     public function __construct(
         public readonly string $name,
@@ -22,7 +24,8 @@ final class ModuleDefinition
         public readonly array $routes = [],
         public readonly array $migrations = [],
         public readonly array $listeners = [],
-        public readonly array $jobs = []
+        public readonly array $jobs = [],
+        public readonly ?Closure $hooks = null
     ) {
     }
 }
