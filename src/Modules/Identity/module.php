@@ -10,41 +10,144 @@ use RentalManager\Kernel\Container\Lifetime;
 use RentalManager\Kernel\Container\ModuleDefinition;
 use RentalManager\Kernel\Db\Connection;
 use RentalManager\Kernel\Db\TablePrefix;
+use RentalManager\Kernel\Http\RateLimit;
+use RentalManager\Kernel\Http\Route;
 use RentalManager\Kernel\Id\Ulid;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Identity\Api\Authorizer;
 use RentalManager\Modules\Identity\Api\Memberships;
 use RentalManager\Modules\Identity\Api\UserMemberships;
+use RentalManager\Modules\Identity\Application\AcceptInvitation;
 use RentalManager\Modules\Identity\Application\AccessModes;
+use RentalManager\Modules\Identity\Application\Authenticator;
+use RentalManager\Modules\Identity\Application\CompleteInvitation;
+use RentalManager\Modules\Identity\Application\CreateInvitation;
 use RentalManager\Modules\Identity\Application\FullAccessModes;
+use RentalManager\Modules\Identity\Application\InvitationCompletion;
+use RentalManager\Modules\Identity\Application\InvitationLookup;
+use RentalManager\Modules\Identity\Application\InvitationStore;
+use RentalManager\Modules\Identity\Application\ListInvitations;
+use RentalManager\Modules\Identity\Application\LogIn;
+use RentalManager\Modules\Identity\Application\LoginIdentifiers;
+use RentalManager\Modules\Identity\Application\MembershipStore;
+use RentalManager\Modules\Identity\Application\RevokeInvitation;
+use RentalManager\Modules\Identity\Application\UserAccounts;
+use RentalManager\Modules\Identity\Infrastructure\CrossAccount\WpdbInvitationLookup;
 use RentalManager\Modules\Identity\Infrastructure\CrossAccount\WpdbUserMemberships;
+use RentalManager\Modules\Identity\Infrastructure\MobileLoginFilter;
+use RentalManager\Modules\Identity\Infrastructure\ScopedInvitationCompletion;
+use RentalManager\Modules\Identity\Infrastructure\WpAuthenticator;
+use RentalManager\Modules\Identity\Infrastructure\WpdbInvitations;
+use RentalManager\Modules\Identity\Infrastructure\WpdbLoginIdentifiers;
 use RentalManager\Modules\Identity\Infrastructure\WpdbMemberships;
+use RentalManager\Modules\Identity\Infrastructure\WpUserAccounts;
+use RentalManager\Modules\Identity\Presentation\AuthController;
+use RentalManager\Modules\Identity\Presentation\InvitationsController;
 
-return new ModuleDefinition('Identity', static function (Container $root): void {
-    $root->set(AccessModes::class, new FullAccessModes());
-    $root->factory(Authorizer::class, static function (Container $container): Authorizer {
-        /** @var AccessModes $modes */
-        $modes = $container->get(AccessModes::class);
-        return new Authorizer($modes);
-    });
-    $root->factory(UserMemberships::class, static function (Container $container): UserMemberships {
-        /** @var Connection $connection */
-        $connection = $container->get(Connection::class);
-        /** @var TablePrefix $prefix */
-        $prefix = $container->get(TablePrefix::class);
-        return new WpdbUserMemberships($connection, $prefix->table('memberships'));
-    });
-    $root->factory(Memberships::class, static function (Container $scope): Memberships {
-        /** @var Connection $connection */
-        $connection = $scope->get(Connection::class);
-        /** @var AccountContext $context */
-        $context = $scope->get(AccountContext::class);
-        /** @var Clock $clock */
-        $clock = $scope->get(Clock::class);
-        /** @var Ulid $ids */
-        $ids = $scope->get(Ulid::class);
-        /** @var TablePrefix $prefix */
-        $prefix = $scope->get(TablePrefix::class);
-        return new WpdbMemberships($connection, $context, $prefix->table('memberships'), $clock, $ids);
-    }, Lifetime::Scoped);
-});
+$id = '(?P<id>[^/]+)';
+
+return new ModuleDefinition(
+    'Identity',
+    static function (Container $root): void {
+        $table = static function (Container $c, string $suffix): string {
+            /** @var TablePrefix $prefix */
+            $prefix = $c->get(TablePrefix::class);
+            return $prefix->table($suffix);
+        };
+        $connection = static function (Container $c): Connection {
+            /** @var Connection $connection */
+            $connection = $c->get(Connection::class);
+            return $connection;
+        };
+
+        $root->set(AccessModes::class, new FullAccessModes());
+        $root->factory(Authorizer::class, static function (Container $c): Authorizer {
+            /** @var AccessModes $modes */
+            $modes = $c->get(AccessModes::class);
+            return new Authorizer($modes);
+        });
+        $root->factory(
+            UserMemberships::class,
+            static fn (Container $c): UserMemberships => new WpdbUserMemberships(
+                $connection($c),
+                $table($c, 'memberships')
+            )
+        );
+        $memberships = static function (Container $scope) use ($connection, $table): WpdbMemberships {
+            /** @var AccountContext $context */
+            $context = $scope->get(AccountContext::class);
+            /** @var Clock $clock */
+            $clock = $scope->get(Clock::class);
+            /** @var Ulid $ids */
+            $ids = $scope->get(Ulid::class);
+            return new WpdbMemberships($connection($scope), $context, $table($scope, 'memberships'), $clock, $ids);
+        };
+        $root->factory(Memberships::class, $memberships, Lifetime::Scoped);
+        $root->factory(MembershipStore::class, $memberships, Lifetime::Scoped);
+        $root->factory(InvitationStore::class, static function (Container $scope) use ($connection, $table) {
+            /** @var AccountContext $context */
+            $context = $scope->get(AccountContext::class);
+            /** @var Ulid $ids */
+            $ids = $scope->get(Ulid::class);
+            /** @var Clock $clock */
+            $clock = $scope->get(Clock::class);
+            return new WpdbInvitations($connection($scope), $context, $table($scope, 'invitations'), $ids, $clock);
+        }, Lifetime::Scoped);
+        $root->factory(
+            InvitationLookup::class,
+            static fn (Container $c): InvitationLookup => new WpdbInvitationLookup(
+                $connection($c),
+                $table($c, 'invitations')
+            )
+        );
+        $root->factory(
+            LoginIdentifiers::class,
+            static fn (Container $c): LoginIdentifiers => new WpdbLoginIdentifiers(
+                $connection($c),
+                $table($c, 'login_identifiers')
+            )
+        );
+        $root->set(UserAccounts::class, WpUserAccounts::class);
+        $root->factory(
+            InvitationCompletion::class,
+            static fn (Container $c): InvitationCompletion => new ScopedInvitationCompletion($c)
+        );
+        $root->set(Authenticator::class, new WpAuthenticator());
+        $root->set(MobileLoginFilter::class, MobileLoginFilter::class);
+
+        $root->set(CreateInvitation::class, CreateInvitation::class, Lifetime::Scoped);
+        $root->set(RevokeInvitation::class, RevokeInvitation::class, Lifetime::Scoped);
+        $root->set(ListInvitations::class, ListInvitations::class, Lifetime::Scoped);
+        $root->set(CompleteInvitation::class, CompleteInvitation::class, Lifetime::Scoped);
+        $root->set(InvitationsController::class, InvitationsController::class, Lifetime::Scoped);
+        $root->set(AcceptInvitation::class, AcceptInvitation::class);
+        $root->set(LogIn::class, LogIn::class);
+        $root->set(AuthController::class, AuthController::class);
+    },
+    routes: [
+        new Route('GET', '/invitations', InvitationsController::class, 'index', 'account.users.manage'),
+        new Route('POST', '/invitations', InvitationsController::class, 'create', 'account.users.manage'),
+        new Route('DELETE', '/invitations/' . $id, InvitationsController::class, 'revoke', 'account.users.manage'),
+        new Route(
+            'POST',
+            '/invitations/accept',
+            AuthController::class,
+            'acceptInvitation',
+            public: true,
+            rateLimit: new RateLimit(10, 60)
+        ),
+        new Route(
+            'POST',
+            '/auth/login',
+            AuthController::class,
+            'login',
+            public: true,
+            rateLimit: new RateLimit(10, 60)
+        ),
+    ],
+    hooks: static function (Container $root): void {
+        /** @var MobileLoginFilter $filter */
+        $filter = $root->get(MobileLoginFilter::class);
+        MobileLoginFilter::register($filter);
+    }
+);

@@ -30,11 +30,13 @@ abstract class DatabaseTestCase extends TestCase
         $this->filters = $GLOBALS['wp_current_filter'];
         wp_set_current_user(0);
         FixtureSchema::query($this->db, 'START TRANSACTION');
+        KernelTransactions::useSavepoints();
     }
 
     protected function tearDown(): void
     {
         try {
+            KernelTransactions::restore();
             FixtureSchema::query($this->db, 'ROLLBACK');
             wp_cache_flush();
             wp_set_current_user(0);

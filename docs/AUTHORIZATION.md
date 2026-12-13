@@ -36,3 +36,21 @@ The Identity gates then run with the route's permission. `GET /rental-manager/v1
 works before an account is chosen, but answers 401 to guests. It returns the user's display name and email, every
 active membership with its account's public id and name, and `current` (account, role, permissions) when the header
 or a single membership picks an account; with several memberships and no header `current` is null.
+
+## Invitations and sign-in (T2.4)
+
+- `POST /invitations` (owner, `account.users.manage`) takes `role: manager` plus `email` and/or `mobile` and
+  answers 201 with the invitation and its `token`. The token is 256 random bits, shown once, stored only as a
+  SHA-256 hash, single use and valid for 7 days. `GET /invitations` lists pending ones without tokens, and
+  `DELETE /invitations/{id}` revokes a pending one (409 `invitation_not_pending` otherwise).
+- `POST /invitations/accept` is public. A signed-in caller joins with their own login. A guest gets a new
+  `rm_client` login with the invited email, or with a `u-<ulid>@users.invalid` placeholder when only a mobile
+  was given; if that email or mobile already has a login, the answer is 409 `sign_in_required`. Unknown,
+  used, revoked, expired and malformed tokens all answer 404 `invitation_invalid`. Existing members get 409
+  `already_member` and the invitation stays pending.
+- `rm_login_identifiers` maps each login's email and normalized mobile (E.164, Egyptian `01…` numbers become
+  `+201…`) to its WordPress user. An `authenticate` filter lets core sign-in accept a mobile number, and
+  `POST /auth/login` (public, 10 a minute) takes `identifier` and `password`, sets the auth cookie and
+  returns a REST nonce. Every failure answers the same 401 `invalid_credentials`.
+- Renter invitations with `renter_id` arrive in Phase 3.
+
