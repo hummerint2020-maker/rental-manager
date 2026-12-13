@@ -1,0 +1,61 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RentalManager\Modules\Platform\Application;
+
+use RentalManager\Kernel\Errors\Unauthenticated;
+use RentalManager\Kernel\Errors\ValidationFailed;
+use RentalManager\Modules\Identity\Api\Authorizer;
+
+/** GET /me: the signed-in user, their memberships, and the current account's permissions when one is chosen. */
+final class DescribeMe
+{
+    public function __construct(
+        private readonly ResolveAccount $resolver,
+        private readonly AccountDirectory $accounts,
+        private readonly UserProfiles $users,
+        private readonly Authorizer $authorizer
+    ) {
+    }
+
+    /** @return array<string, mixed> */
+    public function __invoke(int $userId, ?string $accountPublicId): array
+    {
+        $profile = $userId > 0 ? $this->users->find($userId) : null;
+        if ($profile === null) {
+            throw new Unauthenticated('authentication_required', 'Sign in to continue.');
+        }
+        $memberships = [];
+        foreach ($this->resolver->memberships($userId) as $membership) {
+            $account = $this->accounts->find($membership->accountId);
+            if ($account === null) {
+                continue;
+            }
+            $memberships[$account->id] = [
+                'id' => $membership->publicId,
+                'role' => $membership->role,
+                'account' => ['id' => $account->publicId, 'name' => $account->name],
+            ];
+        }
+        $current = null;
+        $chosen = $accountPublicId !== null && $accountPublicId !== '';
+        if ($chosen || $memberships !== []) {
+            try {
+                $context = $this->resolver->context($userId, $accountPublicId);
+                $current = [
+                    'account_id' => $memberships[$context->accountId]['account']['id'] ?? null,
+                    'role' => $context->role,
+                    'permissions' => $this->authorizer->permissions($context),
+                ];
+            } catch (ValidationFailed) {
+                // Several memberships and no header: the app shows the account switcher.
+            }
+        }
+        return [
+            'user' => ['display_name' => $profile->displayName, 'email' => $profile->email],
+            'memberships' => array_values($memberships),
+            'current' => $current,
+        ];
+    }
+}

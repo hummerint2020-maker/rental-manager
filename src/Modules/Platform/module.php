@@ -10,14 +10,24 @@ use RentalManager\Kernel\Container\Lifetime;
 use RentalManager\Kernel\Container\ModuleDefinition;
 use RentalManager\Kernel\Db\Connection;
 use RentalManager\Kernel\Db\TablePrefix;
+use RentalManager\Kernel\Http\Route;
+use RentalManager\Kernel\Http\RouteAuthorizer;
 use RentalManager\Kernel\Id\Ulid;
 use RentalManager\Kernel\Outbox\DueEvents;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Platform\Application\AccountActivation;
+use RentalManager\Modules\Platform\Application\AccountDirectory;
+use RentalManager\Modules\Platform\Application\DescribeMe;
 use RentalManager\Modules\Platform\Application\InitializeAccount;
+use RentalManager\Modules\Platform\Application\ResolveAccount;
+use RentalManager\Modules\Platform\Application\UserProfiles;
+use RentalManager\Modules\Platform\Infrastructure\AccountResolver;
 use RentalManager\Modules\Platform\Infrastructure\AccountProvisioner;
 use RentalManager\Modules\Platform\Infrastructure\Admin\AccountsAdminPage;
 use RentalManager\Modules\Platform\Infrastructure\CrossAccount\DueOutboxEvents;
+use RentalManager\Modules\Platform\Infrastructure\CrossAccount\WpdbAccountDirectory;
+use RentalManager\Modules\Platform\Infrastructure\WpUserProfiles;
+use RentalManager\Modules\Platform\Presentation\MeController;
 use RentalManager\Modules\Platform\Infrastructure\WpdbAccountActivation;
 
 return new ModuleDefinition(
@@ -47,7 +57,21 @@ return new ModuleDefinition(
             return new WpdbAccountActivation($connection, $context, $prefix->table('accounts'), $clock);
         }, Lifetime::Scoped);
         $root->set(InitializeAccount::class, InitializeAccount::class, Lifetime::Scoped);
+        $root->factory(AccountDirectory::class, static function (Container $c): AccountDirectory {
+            /** @var Connection $connection */
+            $connection = $c->get(Connection::class);
+            /** @var TablePrefix $prefix */
+            $prefix = $c->get(TablePrefix::class);
+            return new WpdbAccountDirectory($connection, $prefix->table('accounts'));
+        });
+        $root->set(UserProfiles::class, new WpUserProfiles());
+        // Autowired so this file names no other module's Api (Wiring may only see its own module).
+        $root->set(ResolveAccount::class, ResolveAccount::class);
+        $root->set(RouteAuthorizer::class, AccountResolver::class);
+        $root->set(DescribeMe::class, DescribeMe::class);
+        $root->set(MeController::class, MeController::class);
     },
+    routes: [new Route('GET', '/me', MeController::class, 'show', public: true)],
     hooks: static function (Container $root): void {
         AccountsAdminPage::register($root);
     }

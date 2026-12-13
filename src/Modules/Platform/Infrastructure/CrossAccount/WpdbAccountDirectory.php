@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RentalManager\Modules\Platform\Infrastructure\CrossAccount;
+
+use RentalManager\Kernel\Db\Connection;
+use RentalManager\Kernel\Tenancy\CrossAccount;
+use RentalManager\Modules\Platform\Application\AccountDirectory;
+use RentalManager\Modules\Platform\Domain\AccountSummary;
+
+/** rm_accounts is a platform table without account_id; reads here never return tenant data. */
+final class WpdbAccountDirectory implements AccountDirectory, CrossAccount
+{
+    public function __construct(private readonly Connection $db, private readonly string $table)
+    {
+    }
+
+    public function find(int $id): ?AccountSummary
+    {
+        return $this->summary($this->db->fetchRow(
+            'SELECT id, public_id, name, admin_status FROM %i WHERE id = %d',
+            $this->table,
+            $id
+        ));
+    }
+
+    public function findByPublicId(string $publicId): ?AccountSummary
+    {
+        return $this->summary($this->db->fetchRow(
+            'SELECT id, public_id, name, admin_status FROM %i WHERE public_id = %s',
+            $this->table,
+            $publicId
+        ));
+    }
+
+    /** @param array<string, mixed>|null $row */
+    private function summary(?array $row): ?AccountSummary
+    {
+        if ($row === null) {
+            return null;
+        }
+        return new AccountSummary(
+            (int) $row['id'],
+            (string) $row['public_id'],
+            (string) $row['name'],
+            (string) $row['admin_status']
+        );
+    }
+}

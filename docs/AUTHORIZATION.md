@@ -19,3 +19,20 @@ last-owner rules. `maintenance.create` splits the renter's "own view + create" m
 
 `tests/Unit/AuthorizationTest.php` holds a hand-copied DOMAIN §2 table and checks every role × permission cell.
 When DOMAIN §2 changes, change both the map and that table.
+
+## Account resolution and `GET /me` (T2.3)
+
+`Platform\Infrastructure\AccountResolver` is the Kernel `RouteAuthorizer`. `Platform\Application\ResolveAccount`
+reads the signed-in user's active memberships through `Identity\Api\UserMemberships` (a `CrossAccount` reader
+used only for the caller's own user id) and builds the `AccountContext`:
+
+- guest: 401 `authentication_required`;
+- no `X-RM-Account`: one active membership is used; several are 400 `account_required`; none is 404;
+- with the header: an active membership in that account, otherwise 404 `account_not_found` (unknown, foreign,
+  malformed and removed memberships look the same);
+- renters get `renter_id` from their membership in the context.
+
+The Identity gates then run with the route's permission. `GET /rental-manager/v1/me` is declared public so it
+works before an account is chosen, but answers 401 to guests. It returns the user's display name and email, every
+active membership with its account's public id and name, and `current` (account, role, permissions) when the header
+or a single membership picks an account; with several memberships and no header `current` is null.

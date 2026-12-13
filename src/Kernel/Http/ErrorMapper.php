@@ -61,6 +61,7 @@ final class ErrorMapper
                 'The same request is still being processed. Please wait.',
                 'rental-manager'
             ),
+            'account_required' => __('Choose an account to continue.', 'rental-manager'),
             'account_read_only' => __(
                 'This account is read-only. You can view data but not change it.',
                 'rental-manager'

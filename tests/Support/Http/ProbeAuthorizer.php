@@ -14,8 +14,12 @@ final class ProbeAuthorizer implements RouteAuthorizer
 {
     public const ACCOUNT = '01JBBBBBBBBBBBBBBBBBBBBBBB';
 
-    public function authorize(string $permission, int $userId, ?string $accountPublicId): AccountContext
-    {
+    public function authorize(
+        string $permission,
+        int $userId,
+        ?string $accountPublicId,
+        bool $write = false
+    ): AccountContext {
         if ($userId < 1) {
             throw new Unauthenticated('authentication_required');
         }

@@ -26,9 +26,10 @@ new Route('GET', '/status', StatusController::class, 'show', public: true, rateL
 2. Build the request. A non-object JSON body is `invalid_body`. Any `account_id` in the query or body,
    at any depth, is `account_id_not_allowed` (400).
 3. Rate limit, when the route has one (bucket per route and user, or per route and IP for guests).
-4. Authorization for non-public routes: `RouteAuthorizer::authorize(permission, userId, X-RM-Account)`
-   returns the `AccountContext`, and the container is scoped to it. Until Phase 2 binds the real
-   pipeline, `FailClosedAuthorizer` rejects everything (401 for guests, 403 otherwise).
+4. Authorization for non-public routes: `RouteAuthorizer::authorize(permission, userId, X-RM-Account, write)`
+   returns the `AccountContext`, and the container is scoped to it. `write` is true for every method but GET.
+   Platform binds `AccountResolver` (see AUTHORIZATION.md); `FailClosedAuthorizer` remains the Kernel
+   fallback when no module binds one (401 for guests, 403 otherwise).
 5. `Idempotency-Key` for idempotent routes, then the controller.
 
 Every response carries `X-Request-Id` and `Cache-Control: private, no-store`.

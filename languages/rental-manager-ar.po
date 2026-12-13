@@ -236,3 +236,6 @@ msgstr "هذا الحساب للقراءة فقط. يمكنك عرض البيا�
 
 msgid "This account is suspended. Please contact support."
 msgstr "هذا الحساب موقوف. يُرجى التواصل مع الدعم."
+
+msgid "Choose an account to continue."
+msgstr "اختر حسابًا للمتابعة."
