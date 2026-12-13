@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RentalManager\Kernel\Http;
+
+use RentalManager\Kernel\Errors\ApplicationError;
+use RentalManager\Kernel\Errors\Conflict;
+use RentalManager\Kernel\Errors\DomainRuleException;
+use RentalManager\Kernel\Errors\NotFound;
+use RentalManager\Kernel\Errors\PermissionDenied;
+use RentalManager\Kernel\Errors\RateLimited;
+use RentalManager\Kernel\Errors\Unauthenticated;
+use RentalManager\Kernel\Errors\ValidationFailed;
+use Throwable;
+
+/** Maps exceptions to {"error": {code, message, details, request_id}} with a localized message. */
+final class ErrorMapper
+{
+    /** @return array{int, array<string, mixed>, array<string, string>} status, body, extra headers */
+    public function map(Throwable $error, string $requestId): array
+    {
+        $headers = [];
+        if ($error instanceof ApplicationError) {
+            $status = self::status($error);
+            $code = $error->errorCode();
+            $details = $error->details();
+            if ($error instanceof RateLimited) {
+                $headers['Retry-After'] = (string) $error->retryAfter;
+            }
+        } else {
+            $status = 500;
+            $code = 'internal_error';
+            $details = [];
+            // Server-side log only; clients never see internal messages or traces.
+            $line = sprintf('[rental-manager] request_id=%s %s: %s', $requestId, $error::class, $error->getMessage());
+            error_log($line);
+        }
+        return [$status, self::envelope($code, $this->message($code, $status), $details, $requestId), $headers];
+    }
+
+    /**
+     * @param array<string, mixed> $details
+     * @return array<string, mixed>
+     */
+    public static function envelope(string $code, string $message, array $details, string $requestId): array
+    {
+        return ['error' => [
+            'code' => $code, 'message' => $message, 'details' => (object) $details, 'request_id' => $requestId,
+        ]];
+    }
+
+    public function message(string $code, int $status): string
+    {
+        return match ($code) {
+            'validation_failed' => __('Some fields are missing or invalid.', 'rental-manager'),
+            'account_id_not_allowed' => __('The account is chosen by the app, not by request data.', 'rental-manager'),
+            'idempotency_key_required' => __('This request needs an Idempotency-Key header.', 'rental-manager'),
+            'idempotency_key_reused' => __('This request key was already used with different data.', 'rental-manager'),
+            'idempotency_in_progress' => __(
+                'The same request is still being processed. Please wait.',
+                'rental-manager'
+            ),
+            'schema_unavailable' => __(
+                'Rental Manager is being updated. Please try again in a minute.',
+                'rental-manager'
+            ),
+            default => match ($status) {
+                400 => __('Some fields are missing or invalid.', 'rental-manager'),
+                401 => __('Please sign in to continue.', 'rental-manager'),
+                403 => __('You do not have permission to do this.', 'rental-manager'),
+                404 => __('The requested item was not found.', 'rental-manager'),
+                409 => __('This action conflicts with the current state. Refresh and try again.', 'rental-manager'),
+                422 => __('This action is not allowed by the account rules.', 'rental-manager'),
+                429 => __('Too many requests. Please wait and try again.', 'rental-manager'),
+                default => __(
+                    'Something went wrong. Please try again, and share the request id with support if it continues.',
+                    'rental-manager'
+                ),
+            },
+        };
+    }
+
+    private static function status(ApplicationError $error): int
+    {
+        return match (true) {
+            $error instanceof ValidationFailed => 400,
+            $error instanceof Unauthenticated => 401,
+            $error instanceof PermissionDenied => 403,
+            $error instanceof NotFound => 404,
+            $error instanceof Conflict => 409,
+            $error instanceof DomainRuleException => 422,
+            $error instanceof RateLimited => 429,
+            default => 500,
+        };
+    }
+}
