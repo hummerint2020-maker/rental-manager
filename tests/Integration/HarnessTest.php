@@ -24,7 +24,13 @@ final class HarnessTest extends DatabaseTestCase
                 self::assertNull($definition->services);
             }
             self::assertSame($name === 'Platform', $definition->hooks !== null);
-            self::assertSame([], $definition->routes);
+            self::assertSame(
+                $name === 'Platform' ? ['GET /me'] : [],
+                array_map(
+                    static fn (\RentalManager\Kernel\Http\Route $route): string => $route->id(),
+                    $definition->routes
+                )
+            );
             self::assertSame([], $definition->migrations);
             self::assertSame([], $definition->listeners);
             self::assertSame([], $definition->jobs);

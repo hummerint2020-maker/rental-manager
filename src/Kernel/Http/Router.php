@@ -90,7 +90,12 @@ final class Router
                 /** @var RouteAuthorizer $authorizer */
                 $authorizer = $this->container->get(RouteAuthorizer::class);
                 $account = $request->header('X-RM-Account');
-                $context = $authorizer->authorize($route->permission, $request->userId, $account);
+                $context = $authorizer->authorize(
+                    $route->permission,
+                    $request->userId,
+                    $account,
+                    $route->method !== 'GET'
+                );
                 $scope = $this->container->scope($context);
             }
             if ($route->idempotent) {

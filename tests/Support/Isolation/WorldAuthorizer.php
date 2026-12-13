@@ -17,8 +17,12 @@ final class WorldAuthorizer implements RouteAuthorizer
     {
     }
 
-    public function authorize(string $permission, int $userId, ?string $accountPublicId): AccountContext
-    {
+    public function authorize(
+        string $permission,
+        int $userId,
+        ?string $accountPublicId,
+        bool $write = false
+    ): AccountContext {
         if ($userId < 1) {
             throw new Unauthenticated('authentication_required');
         }

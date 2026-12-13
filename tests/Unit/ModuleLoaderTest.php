@@ -67,7 +67,13 @@ PHP);
             } else {
                 self::assertNull($definition->hooks);
             }
-            self::assertSame([], $definition->routes);
+            self::assertSame(
+                $name === 'Platform' ? ['GET /me'] : [],
+                array_map(
+                    static fn (\RentalManager\Kernel\Http\Route $route): string => $route->id(),
+                    $definition->routes
+                )
+            );
             self::assertSame([], $definition->migrations);
             self::assertSame([], $definition->listeners);
             self::assertSame([], $definition->jobs);
