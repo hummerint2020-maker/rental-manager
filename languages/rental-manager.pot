@@ -97,3 +97,18 @@ msgstr ""
 
 msgid "Choose an account to continue."
 msgstr ""
+
+msgid "This invitation link is invalid or has expired."
+msgstr ""
+
+msgid "This invitation is no longer pending."
+msgstr ""
+
+msgid "You already have an account. Sign in first, then open the invitation link again."
+msgstr ""
+
+msgid "You are already a member of this account."
+msgstr ""
+
+msgid "The mobile number, email or password is incorrect."
+msgstr ""

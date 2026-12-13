@@ -62,13 +62,20 @@ PHP);
             } else {
                 self::assertNull($definition->services);
             }
-            if ($name === 'Platform') {
+            if (in_array($name, ['Platform', 'Identity'], true)) {
                 self::assertNotNull($definition->hooks);
             } else {
                 self::assertNull($definition->hooks);
             }
             self::assertSame(
-                $name === 'Platform' ? ['GET /me'] : [],
+                match ($name) {
+                    'Platform' => ['GET /me'],
+                    'Identity' => [
+                        'GET /invitations', 'POST /invitations', 'DELETE /invitations/(?P<id>[^/]+)',
+                        'POST /invitations/accept', 'POST /auth/login',
+                    ],
+                    default => [],
+                },
                 array_map(
                     static fn (\RentalManager\Kernel\Http\Route $route): string => $route->id(),
                     $definition->routes

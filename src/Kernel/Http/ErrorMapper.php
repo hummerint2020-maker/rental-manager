@@ -61,6 +61,14 @@ final class ErrorMapper
                 'The same request is still being processed. Please wait.',
                 'rental-manager'
             ),
+            'invitation_invalid' => __('This invitation link is invalid or has expired.', 'rental-manager'),
+            'invitation_not_pending' => __('This invitation is no longer pending.', 'rental-manager'),
+            'sign_in_required' => __(
+                'You already have an account. Sign in first, then open the invitation link again.',
+                'rental-manager'
+            ),
+            'already_member' => __('You are already a member of this account.', 'rental-manager'),
+            'invalid_credentials' => __('The mobile number, email or password is incorrect.', 'rental-manager'),
             'account_required' => __('Choose an account to continue.', 'rental-manager'),
             'account_read_only' => __(
                 'This account is read-only. You can view data but not change it.',
