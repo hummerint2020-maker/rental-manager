@@ -85,6 +85,11 @@ $root = new \RentalManager\Kernel\Container\Container();
 $scope = $root->scope(new \RentalManager\Kernel\Tenancy\AccountContext(1, null, null, 'system', 'job'));
 /** @var \RentalManager\Kernel\Db\UnitOfWork $work */
 $work = $scope->get(\RentalManager\Kernel\Db\UnitOfWork::class);
+/** @var \RentalManager\Kernel\Sequences\Sequences $sequences */
+$sequences = $scope->get(\RentalManager\Kernel\Sequences\Sequences::class);
+if ($work->run(static fn (): int => $sequences->next('smoke', 'startup')) !== 1) {
+    throw new RuntimeException('The packaged sequence service did not allocate its first number.');
+}
 /** @var \RentalManager\Kernel\Outbox\EventRecorder $recorder */
 $recorder = $scope->get(\RentalManager\Kernel\Outbox\EventRecorder::class);
 $id = $work->run(static fn (): string => $recorder->record('smoke.activated', []));
