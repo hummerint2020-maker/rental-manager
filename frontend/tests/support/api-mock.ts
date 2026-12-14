@@ -17,14 +17,14 @@ export function me(memberships: Membership[], current: Membership | null, locale
     current: current && {
       account_id: current.account.id,
       role: current.role,
-      permissions: current.role === 'owner' ? ['account.users.manage'] : [],
+      permissions: current.role === 'owner' ? ['account.settings.manage', 'account.users.manage'] : [],
       locale,
     },
   };
 }
 
-export function error(code: string, message: string, requestId = 'req-test') {
-  return { error: { code, message, details: {}, request_id: requestId } };
+export function error(code: string, message: string, requestId = 'req-test', details: Record<string, unknown> = {}) {
+  return { error: { code, message, details, request_id: requestId } };
 }
 
 type Handler = (request: Request) => { status: number; body?: unknown } | undefined;
@@ -43,3 +43,14 @@ export async function mockApi(page: Page, handlers: Record<string, Handler>) {
   });
   return requests;
 }
+
+export const SETTINGS = {
+  timezone: 'Africa/Cairo',
+  currency: 'EGP',
+  locale: 'ar',
+  receipt_prefix: 'RCPT-',
+  display_name: null,
+  rounding_mode: 'half_up',
+  rounding_unit: 100,
+  default_grace_days: 0,
+};

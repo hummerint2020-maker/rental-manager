@@ -75,6 +75,7 @@ PHP);
                         'GET /invitations', 'POST /invitations', 'DELETE /invitations/(?P<id>[^/]+)',
                         'POST /invitations/accept', 'POST /auth/login', 'POST /auth/logout',
                     ],
+                    'Settings' => ['GET /settings', 'PUT /settings'],
                     default => [],
                 },
                 array_map(

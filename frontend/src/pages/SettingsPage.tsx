@@ -10,18 +10,21 @@ import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { useI18n } from '../i18n';
 import { messageOf } from '../lib/errors';
-import type { Role } from '../me';
+import { useMe, type Role } from '../me';
 import { roleLabels } from './AccountPicker';
+import { AccountSettingsCard } from './AccountSettingsCard';
 
 type Member = { id: string; role: Role; display_name: string; email: string | null; mobile: string | null; is_me: boolean };
 type Invitation = { id: string; role: Role; email: string | null; mobile: string | null; expires_at: string };
 
 export function SettingsPage() {
   const { t } = useI18n();
+  const permissions = useMe().data?.current?.permissions ?? [];
   return (
     <section className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold">{t('settings')}</h1>
-      <UsersCard />
+      {permissions.includes('account.settings.manage') ? <AccountSettingsCard /> : null}
+      {permissions.includes('account.users.manage') ? <UsersCard /> : null}
     </section>
   );
 }

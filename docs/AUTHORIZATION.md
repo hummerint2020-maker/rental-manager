@@ -87,3 +87,18 @@ Owners (`account.users.manage`) manage who can open the account:
   logs or `Referer` headers. The page lets a signed-in user join with their login, lets a guest create one,
   and sends a guest whose contact already has a login to sign in first and come back.
 
+## Account settings (T3.1)
+
+Owners (`account.settings.manage`) read and replace the account's settings:
+
+- `GET /settings` returns `timezone`, `currency`, `locale`, `receipt_prefix`, `display_name`, `rounding_mode`,
+  `rounding_unit` (minor units) and `default_grace_days`.
+- `PUT /settings` takes all eight fields (unknown fields are 400). Rules live in
+  `Settings\Domain\AccountSettings` and every invalid field is reported at once under `details.fields`:
+  timezone must be a PHP time zone identifier; currency one of EGP, SAR, AED, QAR, USD, EUR, GBP (two minor
+  digits); locale `ar` or `en`; receipt prefix 1–20 of `A-Z 0-9 - /`, starting with a letter or digit
+  (currency and prefix are upper-cased); display name up to 190 characters or null; rounding mode `half_up`
+  or `half_even`; rounding unit 1, 5, 10, 25, 50 or 100 minor units; grace days 0–90.
+- The row is locked while it is compared and written. Saving the same values writes nothing; otherwise the
+  change is audited as `settings.updated` with only the fields that changed.
+

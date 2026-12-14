@@ -33,7 +33,9 @@ is missing, it answers 503 with `Retry-After: 60` and a short Arabic notice. The
   Owners and managers get a start-side sidebar with the dashboard; renters get a home page and a bottom
   navigation bar. The header has the account switcher (when there is more than one account), the language
   select and sign out.
-- Owners see Settings (`/settings`, needs `account.users.manage`) with the users card: members with their role
+- Owners see Settings (`/settings`, needs `account.settings.manage` or `account.users.manage`). The account
+  settings card edits the fields of `PUT /settings`, marks each rejected field next to its input, and
+  refreshes `/me` after saving so a new account language applies at once. The users card lists members with their role
   (a select for other staff), remove with a confirm dialog, invite a manager by email or mobile (the link is
   shown once, with Copy), and pending invitations with revoke. `/invite#<token>` accepts an invitation. On
   small screens the owner sidebar is hidden and the same links sit under the header.

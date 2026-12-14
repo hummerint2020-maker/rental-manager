@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { Building2, LayoutDashboard, Settings } from 'lucide-react';
 import { Header } from '../components/Header';
 import { useI18n } from '../i18n';
-import type { Me } from '../me';
+import { canOpenSettings, type Me } from '../me';
 import { cn } from '../lib/utils';
 
 /** Owners and managers: a sidebar on the start side, the page beside it. */
@@ -20,7 +20,7 @@ export function OwnerLayout({ me, children }: { me: Me; children: ReactNode }) {
         <LayoutDashboard className="size-4" aria-hidden />
         {t('dashboard')}
       </NavLink>
-      {me.current?.permissions.includes('account.users.manage') ? (
+      {canOpenSettings(me.current?.permissions) ? (
         <NavLink to="/settings" className={link}>
           <Settings className="size-4" aria-hidden />
           {t('settings')}

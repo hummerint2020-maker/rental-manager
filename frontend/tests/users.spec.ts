@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import ar from '../src/locales/ar.json' with { type: 'json' };
-import { error, me, membership, mockApi } from './support/api-mock';
+import { error, me, membership, mockApi, SETTINGS } from './support/api-mock';
 
 const owner = membership('owner');
 const members = [
@@ -16,6 +16,7 @@ const pending = [
 test('owner manages users from settings: role, remove, invite and revoke', async ({ page }) => {
   const requests = await mockApi(page, {
     'GET me': () => ({ status: 200, body: { data: me([owner], owner) } }),
+    'GET settings': () => ({ status: 200, body: { data: SETTINGS } }),
     'GET members': () => ({ status: 200, body: { data: members } }),
     'GET invitations': () => ({ status: 200, body: { data: pending } }),
     'PATCH members/01MEMBERMANAGER00000000000': () => ({ status: 204 }),
@@ -63,6 +64,7 @@ test('owner manages users from settings: role, remove, invite and revoke', async
 test('a refused change shows the server message in the toast', async ({ page }) => {
   await mockApi(page, {
     'GET me': () => ({ status: 200, body: { data: me([owner], owner) } }),
+    'GET settings': () => ({ status: 200, body: { data: SETTINGS } }),
     'GET members': () => ({ status: 200, body: { data: members } }),
     'GET invitations': () => ({ status: 200, body: { data: [] } }),
     'PATCH members/01MEMBERMANAGER00000000000': () => ({
