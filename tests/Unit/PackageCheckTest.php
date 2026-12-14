@@ -19,7 +19,7 @@ final class PackageCheckTest extends TestCase
         mkdir($this->directory . '/rental-manager/migrations', 0700, true);
         foreach (
             [
-                'rental-manager.php', 'build/manifest.json', 'vendor-prefixed/autoload.php',
+                'rental-manager.php', 'build/manifest.json', 'templates/app.php', 'vendor-prefixed/autoload.php',
                 'vendor/woocommerce/action-scheduler/action-scheduler.php', 'assets/fonts/OFL.txt',
                 'assets/fonts/IBMPlexSansArabic-Regular.ttf', 'assets/fonts/IBMPlexSansArabic-Bold.ttf',
             ] as $file

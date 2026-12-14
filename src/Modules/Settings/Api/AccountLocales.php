@@ -1,0 +1,13 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RentalManager\Modules\Settings\Api;
+
+/** The language an account's app is shown in, read before a request has an account scope. */
+interface AccountLocales
+{
+    public const DEFAULT = 'ar';
+
+    public function locale(int $accountId): string;
+}

@@ -115,3 +115,6 @@ msgstr ""
 
 msgid "An account needs at least one owner."
 msgstr ""
+
+msgid "The app files are missing. Please contact support."
+msgstr ""

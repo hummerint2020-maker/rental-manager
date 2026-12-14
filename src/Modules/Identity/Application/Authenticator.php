@@ -12,4 +12,7 @@ interface Authenticator
 
     /** A REST nonce for the user who is now signed in. */
     public function restNonce(): string;
+
+    /** Ends the current session (this browser only). */
+    public function signOut(): void;
 }

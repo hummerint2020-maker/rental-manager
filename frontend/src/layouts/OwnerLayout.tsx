@@ -1,0 +1,37 @@
+import type { ReactNode } from 'react';
+import { NavLink } from 'react-router-dom';
+import { Building2, LayoutDashboard } from 'lucide-react';
+import { Header } from '../components/Header';
+import { useI18n } from '../i18n';
+import type { Me } from '../me';
+import { cn } from '../lib/utils';
+
+/** Owners and managers: a sidebar on the start side, the page beside it. */
+export function OwnerLayout({ me, children }: { me: Me; children: ReactNode }) {
+  const { t } = useI18n();
+  const link = ({ isActive }: { isActive: boolean }) =>
+    cn(
+      'flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium',
+      isActive ? 'bg-teal-50 text-teal-800' : 'text-slate-700 hover:bg-slate-100',
+    );
+  return (
+    <div className="flex min-h-screen bg-slate-50 text-start text-slate-900">
+      <aside className="hidden w-60 shrink-0 flex-col border-e border-slate-200 bg-white md:flex">
+        <div className="flex items-center gap-2 px-4 py-4 font-bold text-teal-800">
+          <Building2 className="size-5" aria-hidden />
+          {t('appName')}
+        </div>
+        <nav aria-label={t('mainNav')} className="flex flex-col gap-1 px-2">
+          <NavLink to="/" end className={link}>
+            <LayoutDashboard className="size-4" aria-hidden />
+            {t('dashboard')}
+          </NavLink>
+        </nav>
+      </aside>
+      <div className="flex min-w-0 grow flex-col">
+        <Header me={me} />
+        <main className="grow p-6">{children}</main>
+      </div>
+    </div>
+  );
+}

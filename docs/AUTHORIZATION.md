@@ -34,8 +34,9 @@ used only for the caller's own user id) and builds the `AccountContext`:
 
 The Identity gates then run with the route's permission. `GET /rental-manager/v1/me` is declared public so it
 works before an account is chosen, but answers 401 to guests. It returns the user's display name and email, every
-active membership with its account's public id and name, and `current` (account, role, permissions) when the header
-or a single membership picks an account; with several memberships and no header `current` is null.
+active membership with its account's public id and name, and `current` (account, role, permissions and the
+account's `locale` setting) when the header or a single membership picks an account; with several memberships
+and no header `current` is null.
 
 ## Invitations and sign-in (T2.4)
 
@@ -51,7 +52,10 @@ or a single membership picks an account; with several memberships and no header 
 - `rm_login_identifiers` maps each login's email and normalized mobile (E.164, Egyptian `01…` numbers become
   `+201…`) to its WordPress user. An `authenticate` filter lets core sign-in accept a mobile number, and
   `POST /auth/login` (public, 10 a minute) takes `identifier` and `password`, sets the auth cookie and
-  returns a REST nonce. Every failure answers the same 401 `invalid_credentials`.
+  returns a REST nonce tied to the new session. Every failure answers the same 401 `invalid_credentials`.
+- `POST /auth/logout` (public, T2.6) ends the current WordPress session and answers 204, also for guests.
+  `admin-ajax.php?action=rm_rest_nonce` hands a signed-in user a fresh REST nonce (401 for guests); the SPA
+  calls it once when WordPress rejects a stale nonce with `rest_cookie_invalid_nonce`, then retries.
 - Renter invitations with `renter_id` arrive in Phase 3.
 
 ## WordPress hardening (T2.5)

@@ -257,3 +257,6 @@ msgstr "رقم الموبايل أو البريد الإلكتروني أو كل
 
 msgid "An account needs at least one owner."
 msgstr "يجب أن يكون للحساب مالك واحد على الأقل."
+
+msgid "The app files are missing. Please contact support."
+msgstr "ملفات التطبيق غير موجودة. يُرجى التواصل مع الدعم."

@@ -11,7 +11,9 @@ use RentalManager\Kernel\Container\ModuleDefinition;
 use RentalManager\Kernel\Db\Connection;
 use RentalManager\Kernel\Db\TablePrefix;
 use RentalManager\Kernel\Tenancy\AccountContext;
+use RentalManager\Modules\Settings\Api\AccountLocales;
 use RentalManager\Modules\Settings\Api\AccountSettingsInitializer;
+use RentalManager\Modules\Settings\Infrastructure\CrossAccount\WpdbAccountLocales;
 use RentalManager\Modules\Settings\Infrastructure\WpdbAccountSettings;
 
 return new ModuleDefinition('Settings', static function (Container $root): void {
@@ -26,4 +28,11 @@ return new ModuleDefinition('Settings', static function (Container $root): void 
         $prefix = $scope->get(TablePrefix::class);
         return new WpdbAccountSettings($connection, $context, $prefix->table('account_settings'), $clock);
     }, Lifetime::Scoped);
+    $root->factory(AccountLocales::class, static function (Container $c): AccountLocales {
+        /** @var Connection $connection */
+        $connection = $c->get(Connection::class);
+        /** @var TablePrefix $prefix */
+        $prefix = $c->get(TablePrefix::class);
+        return new WpdbAccountLocales($connection, $prefix->table('account_settings'));
+    });
 });

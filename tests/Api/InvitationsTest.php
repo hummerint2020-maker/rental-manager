@@ -25,6 +25,7 @@ final class InvitationsTest extends DatabaseTestCase
 
     protected function tearDown(): void
     {
+        unset($_COOKIE[LOGGED_IN_COOKIE]);
         $GLOBALS['wp_rest_server'] = null;
         parent::tearDown();
     }
@@ -123,6 +124,12 @@ final class InvitationsTest extends DatabaseTestCase
         self::assertSame(200, $status, (string) wp_json_encode($body));
         self::assertIsString($body['data']['nonce']);
         self::assertSame($user->ID, get_current_user_id());
+        self::assertSame(1, wp_verify_nonce($body['data']['nonce'], 'wp_rest'), 'Nonce belongs to the new session.');
+        self::assertNotSame('', wp_get_session_token());
+
+        self::assertSame(204, $this->call(null, 'POST', '/auth/logout')[0]);
+        self::assertSame(0, get_current_user_id());
+        self::assertSame(204, $this->call(null, 'POST', '/auth/logout')[0], 'Signing out twice is harmless.');
     }
 
     public function testMobileOnlyInvitationUsesAPlaceholderEmailAndMobileSignIn(): void
