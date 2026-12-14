@@ -369,6 +369,12 @@ msgstr "المستأجر مؤرشف. استرجعه قبل تفعيل العقد
 msgid "The termination day must fall between the start and end dates."
 msgstr "يجب أن يقع يوم الإنهاء بين تاريخ البداية وتاريخ النهاية."
 
+msgid "The effective date must fall between the start and end dates."
+msgstr "يجب أن يقع تاريخ السريان بين تاريخ البداية وتاريخ النهاية."
+
+msgid "A period from the effective date is already paid. Reverse the payment first."
+msgstr "توجد فترة مدفوعة بعد تاريخ السريان. ألغِ الدفعة أولًا."
+
 msgid "A renewal stays on the unit it renews."
 msgstr "التجديد يبقى على نفس الوحدة."
 

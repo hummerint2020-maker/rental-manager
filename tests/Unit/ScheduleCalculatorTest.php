@@ -265,6 +265,47 @@ final class ScheduleCalculatorTest extends TestCase
         $calculator->prorate($rent, $start, $end, new LocalDate('2026-04-01'));
     }
 
+    public function testAnAmendmentChargesFromTheFirstPeriodOnOrAfterItsDate(): void
+    {
+        $calculator = new ScheduleCalculator(RoundingMode::HalfUp, 100);
+        $describe = static fn (array $lines): array => array_map(self::describe(...), $lines);
+        $amend = static fn (array $terms, string $effective, int $rent): array => $describe($calculator->amended(
+            self::terms($terms),
+            new LocalDate($effective),
+            new Money($rent, 'EGP')
+        ));
+        $lines = $amend(['2026-01-01', '2026-12-31', 100000], '2026-04-01', 120000);
+        self::assertCount(9, $lines);
+        self::assertSame('rent 2026-04-01..2026-04-30 due 2026-04-01 120000', $lines[0]);
+        self::assertSame('rent 2026-12-01..2026-12-31 due 2026-12-01 120000', $lines[8]);
+        $raised = $amend(['2026-01-01', '2027-12-31', 100000, 'increase' => ['percent', 1000]], '2026-07-15', 200000);
+        self::assertCount(17, $raised);
+        self::assertSame('rent 2026-08-01..2026-08-31 due 2026-08-01 200000', $raised[0]);
+        self::assertSame('rent 2026-12-01..2026-12-31 due 2026-12-01 200000', $raised[4]);
+        self::assertSame('rent 2027-01-01..2027-01-31 due 2027-01-01 220000', $raised[5]);
+        self::assertSame(
+            ['rent 2027-03-01..2027-03-31 due 2027-03-01 300000'],
+            array_slice($amend(
+                ['2026-01-01', '2027-12-31', 100000, 'increase' => ['fixed', 5000]],
+                '2027-03-01',
+                300000
+            ), 0, 1)
+        );
+        self::assertSame(
+            ['rent 2026-12-01..2026-12-15 due 2026-12-01 150000 prorated'],
+            $amend(['2026-01-01', '2026-12-15', 100000], '2026-11-20', 310000)
+        );
+        $tracked = $amend(['2026-01-01', '2026-12-31', 100000, 'tracking' => '2026-06-01'], '2026-03-01', 90000);
+        self::assertSame('rent 2026-06-01..2026-06-30 due 2026-06-01 90000', $tracked[0]);
+        self::assertSame([], $amend(['2026-01-01', '2026-12-31', 100000], '2026-12-02', 90000));
+        $this->expectException(\InvalidArgumentException::class);
+        $calculator->amended(
+            self::terms(['2026-01-01', '2026-12-31', 100000]),
+            new LocalDate('2026-02-01'),
+            new Money(0, 'EGP')
+        );
+    }
+
     /** @param array<string|int, mixed> $terms */
     private static function terms(array $terms): ScheduleTerms
     {

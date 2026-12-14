@@ -38,7 +38,7 @@ final class ContractActivationConcurrencyTest extends CommittedDatabaseTestCase
         foreach (
             ['0011_create_units', '0012_create_renters', '0014_create_charges', '0015_create_deposit_transfers',
             '0016_create_contracts', '0017_create_transactions', '0018_create_allocations',
-            '0019_create_contract_openings'] as $id
+            '0019_create_contract_openings', '0020_create_contract_amendments'] as $id
         ) {
             $session->withLock(static fn () => $catalog[$id]->up($session->schema()));
         }

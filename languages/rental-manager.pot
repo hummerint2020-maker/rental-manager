@@ -227,6 +227,12 @@ msgstr ""
 msgid "The termination day must fall between the start and end dates."
 msgstr ""
 
+msgid "The effective date must fall between the start and end dates."
+msgstr ""
+
+msgid "A period from the effective date is already paid. Reverse the payment first."
+msgstr ""
+
 msgid "A renewal stays on the unit it renews."
 msgstr ""
 

@@ -72,6 +72,21 @@ interface ChargeScheduler
     public function endContractOn(int $contractId, LocalDate $on): array;
 
     /**
+     * Applies a rent amendment (DOMAIN §6): unpaid rent from the first period starting on or after $effective is
+     * cancelled and charged again from $newRent, with later anniversaries raised by the contract's increase rule.
+     *
+     * @return list<ChargeRef> the new rent charges
+     * @throws DomainRuleException amendment_paid_period when a rent charge in that range is paid or partly paid
+     * @throws ValidationFailed validation_failed when the terms no longer give a schedule
+     */
+    public function amendRent(
+        ContractChargeLinks $links,
+        ContractSchedule $terms,
+        LocalDate $effective,
+        Money $newRent
+    ): array;
+
+    /**
      * Records that a renewal keeps the deposit of the contract it renews (DOMAIN §6, renewal).
      *
      * @throws Conflict deposit_already_transferred when that deposit already moved to another contract

@@ -343,6 +343,78 @@ final class ContractLifecycleTest extends DatabaseTestCase
         )));
     }
 
+    public function testAnAmendmentRechargesUnpaidRentFromItsEffectiveDate(): void
+    {
+        $draft = $this->draft($this->months(-2), $this->months(10)->addDays(-1));
+        $this->expectCode('contract_not_active', fn () => $this->lifecycle()->amend($draft->publicId, [
+            'effective_date' => $this->months(1)->value,
+            'rent_amount' => 600000,
+        ]));
+        $active = $this->lifecycle()->activate($draft->publicId);
+        try {
+            $this->lifecycle()->amend($active->publicId, ['effective_date' => '2026-13-01', 'rent_amount' => 0]);
+            self::fail('The amendment should be refused.');
+        } catch (ValidationFailed $error) {
+            self::assertEquals(
+                ['effective_date' => 'invalid', 'rent_amount' => 'not_positive'],
+                $error->details()['fields']
+            );
+        }
+        $this->expectCode('invalid_effective_date', fn () => $this->lifecycle()->amend($active->publicId, [
+            'effective_date' => $this->months(10)->value,
+            'rent_amount' => 600000,
+        ]));
+        $this->expectCode('not_found', fn () => $this->lifecycle('b')->amend($active->publicId, [
+            'effective_date' => $this->months(1)->value,
+            'rent_amount' => 600000,
+        ]));
+
+        $amendment = $this->lifecycle()->amend($active->publicId, [
+            'effective_date' => $this->months(1)->value,
+            'rent_amount' => '600000',
+        ]);
+
+        self::assertSame(9, $amendment->chargesReplaced);
+        $live = array_values(array_filter(
+            $this->charges($active),
+            static fn (ChargeRef $charge): bool => $charge->status !== 'cancelled'
+        ));
+        self::assertCount(12, $live);
+        self::assertSame(
+            array_merge(array_fill(0, 3, 500000), array_fill(0, 9, 600000)),
+            array_map(static fn (ChargeRef $charge): int => $charge->amount->amount, $live)
+        );
+        self::assertSame($this->months(1)->value, $live[3]->periodStart?->value);
+        self::assertCount(21, $this->charges($active));
+        self::assertSame(1, $this->audits('contract.amended'));
+
+        $paid = $live[8];
+        $this->db->update($this->db->prefix . 'rm_charges', ['paid_amount_cache' => 1000], ['id' => $paid->id]);
+        try {
+            $this->lifecycle()->amend($active->publicId, [
+                'effective_date' => $this->months(3)->value,
+                'rent_amount' => 700000,
+            ]);
+            self::fail('A partly paid period should block the amendment.');
+        } catch (ApplicationError $error) {
+            self::assertSame('amendment_paid_period', $error->errorCode());
+            self::assertInstanceOf(\RentalManager\Kernel\Errors\DomainRuleException::class, $error);
+        }
+        self::assertCount(21, $this->charges($active), 'A refused amendment changes nothing.');
+        $later = $this->lifecycle()->amend($active->publicId, [
+            'effective_date' => $paid->periodEnd?->addDays(1)->value,
+            'rent_amount' => 700000,
+        ]);
+        self::assertSame(3, $later->chargesReplaced);
+        self::assertSame(
+            [600000, 700000],
+            array_map(
+                static fn ($amendment): int => $amendment->rent->amount,
+                $this->lifecycle()->amendments($active->publicId)
+            )
+        );
+    }
+
     /** @param array<string, mixed> $extra */
     private function draft(LocalDate $start, LocalDate $end, array $extra = []): Contract
     {

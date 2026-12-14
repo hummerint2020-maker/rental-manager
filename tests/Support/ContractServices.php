@@ -19,6 +19,7 @@ use RentalManager\Modules\Billing\Infrastructure\WpdbCharges;
 use RentalManager\Modules\Billing\Infrastructure\WpdbDepositTransfers;
 use RentalManager\Modules\Billing\Infrastructure\WpdbTransactions;
 use RentalManager\Modules\Leasing\Application\ContractLifecycle;
+use RentalManager\Modules\Leasing\Infrastructure\WpdbAmendments;
 use RentalManager\Modules\Leasing\Infrastructure\WpdbContracts;
 use RentalManager\Modules\Leasing\Infrastructure\WpdbOpenings;
 use RentalManager\Modules\Renters\Infrastructure\RenterLookup;
@@ -31,8 +32,8 @@ final class ContractServices
 {
     public const ACCOUNT = 7;
     public const TABLES = [
-        'units', 'renters', 'contracts', 'contract_openings', 'charges', 'deposit_transfers', 'transactions',
-        'allocations',
+        'units', 'renters', 'contracts', 'contract_openings', 'contract_amendments', 'charges', 'deposit_transfers',
+        'transactions', 'allocations',
     ];
 
     /**
@@ -94,6 +95,7 @@ final class ContractServices
                 $context,
                 $clock
             )),
+            new WpdbAmendments($db, $context, $tables['contract_amendments'], $ids),
             $rules,
             $context,
             $clock
