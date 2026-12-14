@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace RentalManager\Modules\Platform\Infrastructure\CrossAccount;
 
 use RentalManager\Kernel\Db\Connection;
+use RentalManager\Kernel\Tenancy\AccountPublicIds;
 use RentalManager\Kernel\Tenancy\CrossAccount;
+use RuntimeException;
 use RentalManager\Modules\Platform\Application\AccountDirectory;
 use RentalManager\Modules\Platform\Domain\AccountSummary;
 
 /** rm_accounts is a platform table without account_id; reads here never return tenant data. */
-final class WpdbAccountDirectory implements AccountDirectory, CrossAccount
+final class WpdbAccountDirectory implements AccountDirectory, AccountPublicIds, CrossAccount
 {
     public function __construct(private readonly Connection $db, private readonly string $table)
     {
@@ -32,6 +34,11 @@ final class WpdbAccountDirectory implements AccountDirectory, CrossAccount
             $this->table,
             $publicId
         ));
+    }
+
+    public function publicId(int $accountId): string
+    {
+        return $this->find($accountId)?->publicId ?? throw new RuntimeException('Unknown account.');
     }
 
     /** @param array<string, mixed>|null $row */

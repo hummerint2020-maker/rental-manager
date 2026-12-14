@@ -18,12 +18,13 @@ final class HarnessTest extends DatabaseTestCase
         self::assertCount(13, $kernel->modules());
         foreach ($kernel->modules() as $name => $definition) {
             self::assertSame($name, $definition->name);
-            if (in_array($name, ['Platform', 'Identity', 'Settings', 'Units', 'Renters', 'Leasing'], true)) {
+            $withServices = ['Platform', 'Identity', 'Settings', 'Units', 'Renters', 'Leasing', 'Documents'];
+            if (in_array($name, $withServices, true)) {
                 self::assertNotNull($definition->services);
             } else {
                 self::assertNull($definition->services);
             }
-            self::assertSame(in_array($name, ['Platform', 'Identity'], true), $definition->hooks !== null);
+            self::assertSame(in_array($name, ['Platform', 'Identity', 'Documents'], true), $definition->hooks !== null);
             self::assertSame(
                 match ($name) {
                     'Platform' => ['GET /me'],
@@ -41,6 +42,9 @@ final class HarnessTest extends DatabaseTestCase
                         'GET /renters', 'POST /renters', 'GET /renters/(?P<id>[^/]+)', 'PATCH /renters/(?P<id>[^/]+)',
                         'POST /renters/(?P<id>[^/]+)/archive', 'POST /renters/(?P<id>[^/]+)/restore',
                         'POST /renters/(?P<id>[^/]+)/reveal-id', 'POST /renters/(?P<id>[^/]+)/invite',
+                    ],
+                    'Documents' => [
+                        'POST /documents', 'GET /documents/(?P<id>[^/]+)', 'GET /documents/(?P<id>[^/]+)/download',
                     ],
                     default => [],
                 },

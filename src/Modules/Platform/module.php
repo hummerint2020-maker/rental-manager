@@ -15,6 +15,7 @@ use RentalManager\Kernel\Migrations\SchemaGate;
 use RentalManager\Kernel\Http\RouteAuthorizer;
 use RentalManager\Kernel\Id\Ulid;
 use RentalManager\Kernel\Outbox\DueEvents;
+use RentalManager\Kernel\Tenancy\AccountPublicIds;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Platform\Application\AccountActivation;
 use RentalManager\Modules\Platform\Application\AccountDirectory;
@@ -65,6 +66,14 @@ return new ModuleDefinition(
             /** @var TablePrefix $prefix */
             $prefix = $c->get(TablePrefix::class);
             return new WpdbAccountDirectory($connection, $prefix->table('accounts'));
+        });
+        $root->factory(AccountPublicIds::class, static function (Container $c): AccountPublicIds {
+            /** @var AccountDirectory $directory */
+            $directory = $c->get(AccountDirectory::class);
+            if (!$directory instanceof AccountPublicIds) {
+                throw new \LogicException('The account directory must also look up public ids.');
+            }
+            return $directory;
         });
         $root->set(UserProfiles::class, new WpUserProfiles());
         // Autowired so this file names no other module's Api (Wiring may only see its own module).

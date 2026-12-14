@@ -4,6 +4,74 @@ declare(strict_types=1);
 
 namespace RentalManager\Modules\Documents;
 
+use RentalManager\Kernel\Container\Container;
+use RentalManager\Kernel\Container\Lifetime;
 use RentalManager\Kernel\Container\ModuleDefinition;
+use RentalManager\Kernel\Db\Connection;
+use RentalManager\Kernel\Db\TablePrefix;
+use RentalManager\Kernel\Http\RateLimit;
+use RentalManager\Kernel\Http\Route;
+use RentalManager\Kernel\Id\Ulid;
+use RentalManager\Kernel\Migrations\SchemaGate;
+use RentalManager\Kernel\Tenancy\AccountContext;
+use RentalManager\Modules\Documents\Api\DocumentLinker;
+use RentalManager\Modules\Documents\Api\StorageUsage;
+use RentalManager\Modules\Documents\Application\DocumentAccess;
+use RentalManager\Modules\Documents\Application\DocumentStore;
+use RentalManager\Modules\Documents\Application\DownloadDocument;
+use RentalManager\Modules\Documents\Application\FileSanitizer;
+use RentalManager\Modules\Documents\Application\GetDocument;
+use RentalManager\Modules\Documents\Application\LinkDocuments;
+use RentalManager\Modules\Documents\Application\PurgeStaleDocuments;
+use RentalManager\Modules\Documents\Application\UploadDocument;
+use RentalManager\Modules\Documents\Infrastructure\CrossAccount\WpdbStaleDocumentAccounts;
+use RentalManager\Modules\Documents\Infrastructure\DocumentLinks;
+use RentalManager\Modules\Documents\Infrastructure\DocumentSweep;
+use RentalManager\Modules\Documents\Infrastructure\ImageSanitizer;
+use RentalManager\Modules\Documents\Infrastructure\WpdbDocuments;
+use RentalManager\Modules\Documents\Presentation\DocumentsController;
 
-return new ModuleDefinition('Documents');
+$id = '(?P<id>[^/]+)';
+
+return new ModuleDefinition('Documents', static function (Container $root): void {
+    $root->factory(DocumentStore::class, static function (Container $scope): DocumentStore {
+        /** @var Connection $connection */
+        $connection = $scope->get(Connection::class);
+        /** @var AccountContext $context */
+        $context = $scope->get(AccountContext::class);
+        /** @var TablePrefix $prefix */
+        $prefix = $scope->get(TablePrefix::class);
+        /** @var Ulid $ids */
+        $ids = $scope->get(Ulid::class);
+        return new WpdbDocuments($connection, $context, $prefix->table('documents'), $ids);
+    }, Lifetime::Scoped);
+    $root->factory(FileSanitizer::class, static fn (): FileSanitizer => ImageSanitizer::inTemporaryFolder());
+    $root->factory(WpdbStaleDocumentAccounts::class, static function (Container $c): WpdbStaleDocumentAccounts {
+        /** @var Connection $connection */
+        $connection = $c->get(Connection::class);
+        /** @var TablePrefix $prefix */
+        $prefix = $c->get(TablePrefix::class);
+        return new WpdbStaleDocumentAccounts($connection, $prefix->table('documents'));
+    });
+    foreach (
+        [DocumentAccess::class, UploadDocument::class, GetDocument::class, DownloadDocument::class,
+        LinkDocuments::class, PurgeStaleDocuments::class, DocumentsController::class] as $service
+    ) {
+        $root->set($service, $service, Lifetime::Scoped);
+    }
+    $root->set(DocumentLinker::class, DocumentLinks::class, Lifetime::Scoped);
+    $root->set(StorageUsage::class, DocumentLinks::class, Lifetime::Scoped);
+}, routes: [
+    new Route(
+        'POST',
+        '/documents',
+        DocumentsController::class,
+        'store',
+        'documents.manage',
+        rateLimit: new RateLimit(60, 60)
+    ),
+    new Route('GET', '/documents/' . $id, DocumentsController::class, 'show', 'documents.view'),
+    new Route('GET', '/documents/' . $id . '/download', DocumentsController::class, 'download', 'documents.view'),
+], hooks: static function (Container $root): void {
+    (new DocumentSweep($root, new SchemaGate(dirname(__DIR__, 3) . '/rental-manager.php')))->register();
+});
