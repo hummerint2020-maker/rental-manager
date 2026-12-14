@@ -1,0 +1,293 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RentalManager\Modules\Leasing\Application;
+
+use DateTimeZone;
+use InvalidArgumentException;
+use RentalManager\Kernel\Audit\AuditLog;
+use RentalManager\Kernel\Clock\Clock;
+use RentalManager\Kernel\Db\UnitOfWork;
+use RentalManager\Kernel\Errors\Conflict;
+use RentalManager\Kernel\Errors\DomainRuleException;
+use RentalManager\Kernel\Errors\NotFound;
+use RentalManager\Kernel\Errors\ValidationFailed;
+use RentalManager\Kernel\Tenancy\AccountContext;
+use RentalManager\Kernel\Time\LocalDate;
+use RentalManager\Modules\Billing\Api\ChargeLine;
+use RentalManager\Modules\Billing\Api\ChargeScheduler;
+use RentalManager\Modules\Billing\Api\ContractChargeLinks;
+use RentalManager\Modules\Billing\Api\ContractSchedule;
+use RentalManager\Modules\Leasing\Domain\Contract;
+use RentalManager\Modules\Leasing\Domain\ContractTerms;
+use RentalManager\Modules\Renters\Api\RenterRegistry;
+use RentalManager\Modules\Settings\Api\AccountRules;
+use RentalManager\Modules\Units\Api\UnitRegistry;
+
+/**
+ * Drafts, activation, termination, closing, discarding and renewal of contracts (DOMAIN §6, PLAN T4.3). Each call
+ * is one unit of work; activation stores the contract and its charges together.
+ */
+final class ContractLifecycle
+{
+    public function __construct(
+        private readonly UnitOfWork $work,
+        private readonly AuditLog $audit,
+        private readonly ContractStore $contracts,
+        private readonly UnitRegistry $units,
+        private readonly RenterRegistry $renters,
+        private readonly ChargeScheduler $charges,
+        private readonly AccountRules $rules,
+        private readonly AccountContext $context,
+        private readonly Clock $clock
+    ) {
+    }
+
+    /** @param array<string, mixed> $input unit_id and renter_id are public ids; see ContractInput for the rest */
+    public function create(array $input): Contract
+    {
+        return $this->work->run(function () use ($input): Contract {
+            $terms = $this->terms($input, null, false);
+            $contract = $this->contracts->add($terms, null, $this->context->userId, $this->clock->now());
+            $this->audit->record('contract.created', 'contract', $contract->id, [], $terms->toArray());
+            return $contract;
+        });
+    }
+
+    /** @param array<string, mixed> $changes the fields to change; the rest keep their values */
+    public function update(string $publicId, array $changes): Contract
+    {
+        return $this->work->run(function () use ($publicId, $changes): Contract {
+            $contract = $this->load($publicId, true);
+            $before = $contract->terms()->toArray();
+            $current = $before + [
+                'unit_id' => $this->units->byIds([$contract->terms()->unitId])[$contract->terms()->unitId]->publicId
+                    ?? null,
+                'renter_id' => $this->renters->byId($contract->terms()->renterId)?->publicId,
+            ];
+            if ($contract->renewsContractId !== null) {
+                unset($changes['unit_id'], $changes['renter_id']);
+            }
+            $merged = array_intersect_key($changes, $current) + $current;
+            $terms = $this->terms($merged, $contract->renewsContractId, $contract->terms()->depositCarriedOver);
+            $contract->revise($terms);
+            $this->contracts->save($contract, $this->clock->now());
+            $after = $terms->toArray();
+            $changed = array_keys(array_diff_assoc(array_map('strval', $after), array_map('strval', $before)));
+            if ($changed !== []) {
+                $this->audit->record(
+                    'contract.updated',
+                    'contract',
+                    $contract->id,
+                    array_intersect_key($before, array_flip($changed)),
+                    array_intersect_key($after, array_flip($changed))
+                );
+            }
+            return $contract;
+        });
+    }
+
+    /**
+     * Activates a draft: locks the unit row, refuses an overlap, then stores the contract and its charges in the
+     * same unit of work, so two activations on one unit cannot both succeed.
+     */
+    public function activate(string $publicId): Contract
+    {
+        return $this->work->run(function () use ($publicId): Contract {
+            // Only locking reads may come before the unit lock: the transaction's snapshot is taken at its first
+            // plain read, and the overlap check below must see a contract that another session activated while this
+            // one waited for the unit (ContractActivationConcurrencyTest).
+            $contract = $this->load($publicId, true);
+            if ($contract->status()->value !== 'draft') {
+                throw new DomainRuleException('contract_not_draft', 'Only a draft contract can be activated.');
+            }
+            $terms = $contract->terms();
+            $unit = $this->units->lock($terms->unitId);
+            $renter = $this->renters->byId($terms->renterId);
+            if ($unit === null || $unit->archived) {
+                throw new DomainRuleException('contract_unit_unavailable', 'The unit is archived or gone.');
+            }
+            if ($renter === null || $renter->archived) {
+                throw new DomainRuleException('contract_renter_unavailable', 'The renter is archived or gone.');
+            }
+            $lines = $this->charges->schedule(self::schedule($terms));
+            if ($this->contracts->overlaps($terms->unitId, $terms->startDate, $terms->endDate, $contract->id)) {
+                throw new Conflict('contract_overlap', 'Another contract holds this unit for some of these dates.');
+            }
+            if ($terms->depositCarriedOver && $contract->renewsContractId !== null) {
+                $this->charges->transferDeposit($contract->renewsContractId, $contract->id);
+            }
+            $now = $this->clock->now();
+            $contract->activate($now);
+            $this->contracts->save($contract, $now);
+            $this->charges->generateForContract(
+                new ContractChargeLinks($contract->id, $terms->renterId, $terms->unitId, $terms->graceDays),
+                $lines
+            );
+            $this->audit->record('contract.activated', 'contract', $contract->id, ['status' => 'draft'], [
+                'status' => 'active',
+                'charges' => count($lines),
+            ]);
+            return $contract;
+        });
+    }
+
+    /** @return list<ChargeLine> the charges activation would create, without storing anything */
+    public function preview(string $publicId): array
+    {
+        return $this->charges->schedule(self::schedule($this->load($publicId)->terms()));
+    }
+
+    public function terminate(string $publicId, string $on): Contract
+    {
+        try {
+            $day = new LocalDate($on);
+        } catch (InvalidArgumentException) {
+            throw ValidationFailed::fields(['termination_date' => 'invalid']);
+        }
+        return $this->work->run(function () use ($publicId, $day): Contract {
+            $contract = $this->load($publicId, true);
+            $now = $this->clock->now();
+            $contract->terminate($day, $now);
+            $this->contracts->save($contract, $now);
+            $changed = $this->charges->endContractOn($contract->id, $day);
+            $this->audit->record('contract.terminated', 'contract', $contract->id, ['status' => 'active'], [
+                'status' => 'terminated',
+                'termination_date' => $day->value,
+                'charges_changed' => count($changed),
+            ]);
+            return $contract;
+        });
+    }
+
+    public function close(string $publicId): Contract
+    {
+        return $this->work->run(function () use ($publicId): Contract {
+            $contract = $this->load($publicId, true);
+            $now = $this->clock->now();
+            $contract->close($this->today(), $now);
+            $this->contracts->save($contract, $now);
+            $this->audit->record('contract.closed', 'contract', $contract->id, ['status' => 'active'], [
+                'status' => 'ended',
+            ]);
+            return $contract;
+        });
+    }
+
+    public function discard(string $publicId): Contract
+    {
+        return $this->work->run(function () use ($publicId): Contract {
+            $contract = $this->load($publicId, true);
+            $now = $this->clock->now();
+            $contract->discard($now);
+            $this->contracts->save($contract, $now);
+            $this->audit->record('contract.discarded', 'contract', $contract->id, ['status' => 'draft'], [
+                'status' => 'discarded',
+            ]);
+            return $contract;
+        });
+    }
+
+    /**
+     * Starts a renewal: a new draft on the same unit and renter that points at the contract it renews. The old
+     * contract is not changed. With $keepDeposit the renewal makes no deposit charge and takes over the held one.
+     *
+     * @param array<string, mixed> $input the new terms; unit_id and renter_id are taken from the old contract
+     */
+    public function renew(string $publicId, array $input, bool $keepDeposit): Contract
+    {
+        return $this->work->run(function () use ($publicId, $input, $keepDeposit): Contract {
+            $source = $this->load($publicId, true);
+            if (!$source->renewable()) {
+                throw new DomainRuleException(
+                    'contract_not_renewable',
+                    'Only an active or ended contract can be renewed.'
+                );
+            }
+            if ($this->contracts->renewalOf($source->id) !== null) {
+                throw new Conflict('contract_already_renewed', 'This contract already has a renewal.');
+            }
+            $old = $source->terms();
+            $input['unit_id'] = $this->units->byIds([$old->unitId])[$old->unitId]->publicId ?? null;
+            $input['renter_id'] = $this->renters->byId($old->renterId)?->publicId;
+            if ($keepDeposit) {
+                $input['deposit_amount'] = $old->deposit->amount;
+            }
+            $terms = $this->terms($input, $source->id, $keepDeposit);
+            $contract = $this->contracts->add($terms, $source->id, $this->context->userId, $this->clock->now());
+            $this->audit->record('contract.renewal_created', 'contract', $contract->id, [], $terms->toArray(), [
+                'renews_contract_id' => $source->id,
+            ]);
+            return $contract;
+        });
+    }
+
+    public function load(string $publicId, bool $forUpdate = false): Contract
+    {
+        return $this->contracts->find($publicId, $forUpdate) ?? throw new NotFound('not_found', 'Contract not found.');
+    }
+
+    public function today(): LocalDate
+    {
+        return $this->clock->today(new DateTimeZone($this->rules->current()->timezone));
+    }
+
+    /** @param array<string, mixed> $input */
+    private function terms(array $input, ?int $renewsContractId, bool $keepDeposit): ContractTerms
+    {
+        $errors = [];
+        $unitId = is_string($input['unit_id'] ?? null) ? $this->units->byPublicId($input['unit_id']) : null;
+        $renterId = is_string($input['renter_id'] ?? null) ? $this->renters->byPublicId($input['renter_id']) : null;
+        if ($unitId === null) {
+            $errors['unit_id'] = isset($input['unit_id']) ? 'not_found' : 'required';
+        } elseif ($unitId->archived && $renewsContractId === null) {
+            $errors['unit_id'] = 'archived';
+        }
+        if ($renterId === null) {
+            $errors['renter_id'] = isset($input['renter_id']) ? 'not_found' : 'required';
+        } elseif ($renterId->archived) {
+            $errors['renter_id'] = 'archived';
+        }
+        $rules = $this->rules->current();
+        [$terms, $inputErrors] = ContractInput::read(
+            $input,
+            $unitId->id ?? 0,
+            $renterId->id ?? 0,
+            $rules->currency,
+            $rules->defaultGraceDays,
+            $keepDeposit
+        );
+        $errors += $inputErrors;
+        if ($terms !== null) {
+            $errors += $terms->errors();
+            try {
+                $this->charges->schedule(self::schedule($terms));
+            } catch (ValidationFailed $invalid) {
+                /** @var array{fields?: array<string, string>} $details */
+                $details = $invalid->details();
+                $errors += $details['fields'] ?? [];
+            }
+        }
+        if ($errors !== [] || $terms === null) {
+            throw ValidationFailed::fields($errors);
+        }
+        return $terms;
+    }
+
+    private static function schedule(ContractTerms $terms): ContractSchedule
+    {
+        return new ContractSchedule(
+            $terms->startDate,
+            $terms->endDate,
+            $terms->rent,
+            $terms->frequency,
+            $terms->dueDay,
+            $terms->increaseType,
+            $terms->increaseValue,
+            $terms->deposit,
+            $terms->depositCarriedOver,
+            $terms->trackingStartDate
+        );
+    }
+}

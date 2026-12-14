@@ -25,6 +25,8 @@ use RentalManager\Modules\Renters\Application\RenterSecrets;
 use RentalManager\Modules\Renters\Application\RenterStore;
 use RentalManager\Modules\Renters\Application\RevealRenterId;
 use RentalManager\Modules\Renters\Application\UpdateRenter;
+use RentalManager\Modules\Renters\Api\RenterRegistry;
+use RentalManager\Modules\Renters\Infrastructure\RenterLookup;
 use RentalManager\Modules\Renters\Infrastructure\WpdbRenters;
 use RentalManager\Modules\Renters\Presentation\RentersController;
 
@@ -43,6 +45,15 @@ return new ModuleDefinition('Renters', static function (Container $root): void {
         /** @var Ulid $ids */
         $ids = $scope->get(Ulid::class);
         return new WpdbRenters($connection, $context, $prefix->table('renters'), $ids);
+    }, Lifetime::Scoped);
+    $root->factory(RenterRegistry::class, static function (Container $scope): RenterRegistry {
+        /** @var Connection $connection */
+        $connection = $scope->get(Connection::class);
+        /** @var AccountContext $context */
+        $context = $scope->get(AccountContext::class);
+        /** @var TablePrefix $prefix */
+        $prefix = $scope->get(TablePrefix::class);
+        return new RenterLookup($connection, $context, $prefix->table('renters'));
     }, Lifetime::Scoped);
     foreach (
         [RenterSecrets::class, RenterAccess::class, ListRenters::class, GetRenter::class, CreateRenter::class,

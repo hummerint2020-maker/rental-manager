@@ -199,3 +199,36 @@ msgstr ""
 
 msgid "This charge is closed and cannot take payments."
 msgstr ""
+
+msgid "Only a draft contract can be changed this way."
+msgstr ""
+
+msgid "Only an active contract can be changed this way."
+msgstr ""
+
+msgid "A contract can be closed after its end date."
+msgstr ""
+
+msgid "Only an active or ended contract can be renewed."
+msgstr ""
+
+msgid "This contract already has a renewal."
+msgstr ""
+
+msgid "Another contract holds this unit for some of these dates."
+msgstr ""
+
+msgid "The unit is archived. Restore it before activating the contract."
+msgstr ""
+
+msgid "The renter is archived. Restore them before activating the contract."
+msgstr ""
+
+msgid "The termination day must fall between the start and end dates."
+msgstr ""
+
+msgid "A renewal stays on the unit it renews."
+msgstr ""
+
+msgid "This deposit already moved to another contract."
+msgstr ""

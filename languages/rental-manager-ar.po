@@ -341,3 +341,36 @@ msgstr "الدفعة أكبر من المتبقي على المستحق."
 
 msgid "This charge is closed and cannot take payments."
 msgstr "هذا المستحق مغلق ولا يقبل مدفوعات."
+
+msgid "Only a draft contract can be changed this way."
+msgstr "يمكن تعديل العقد بهذه الطريقة وهو مسودة فقط."
+
+msgid "Only an active contract can be changed this way."
+msgstr "يمكن تعديل العقد بهذه الطريقة وهو ساري فقط."
+
+msgid "A contract can be closed after its end date."
+msgstr "يمكن إغلاق العقد بعد تاريخ انتهائه."
+
+msgid "Only an active or ended contract can be renewed."
+msgstr "يمكن تجديد العقد الساري أو المنتهي فقط."
+
+msgid "This contract already has a renewal."
+msgstr "هذا العقد له تجديد بالفعل."
+
+msgid "Another contract holds this unit for some of these dates."
+msgstr "يوجد عقد آخر على هذه الوحدة في بعض هذه التواريخ."
+
+msgid "The unit is archived. Restore it before activating the contract."
+msgstr "الوحدة مؤرشفة. استرجعها قبل تفعيل العقد."
+
+msgid "The renter is archived. Restore them before activating the contract."
+msgstr "المستأجر مؤرشف. استرجعه قبل تفعيل العقد."
+
+msgid "The termination day must fall between the start and end dates."
+msgstr "يجب أن يقع يوم الإنهاء بين تاريخ البداية وتاريخ النهاية."
+
+msgid "A renewal stays on the unit it renews."
+msgstr "التجديد يبقى على نفس الوحدة."
+
+msgid "This deposit already moved to another contract."
+msgstr "هذا التأمين انتقل بالفعل إلى عقد آخر."

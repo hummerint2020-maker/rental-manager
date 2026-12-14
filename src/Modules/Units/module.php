@@ -20,6 +20,8 @@ use RentalManager\Modules\Units\Application\UnitAccess;
 use RentalManager\Modules\Units\Application\UnitQuota;
 use RentalManager\Modules\Units\Application\UnitStore;
 use RentalManager\Modules\Units\Application\UpdateUnit;
+use RentalManager\Modules\Units\Api\UnitRegistry;
+use RentalManager\Modules\Units\Infrastructure\UnitLookup;
 use RentalManager\Modules\Units\Infrastructure\WpdbUnits;
 use RentalManager\Modules\Units\Presentation\UnitsController;
 
@@ -36,6 +38,15 @@ return new ModuleDefinition('Units', static function (Container $root): void {
         /** @var Ulid $ids */
         $ids = $scope->get(Ulid::class);
         return new WpdbUnits($connection, $context, $prefix->table('units'), $ids);
+    }, Lifetime::Scoped);
+    $root->factory(UnitRegistry::class, static function (Container $scope): UnitRegistry {
+        /** @var Connection $connection */
+        $connection = $scope->get(Connection::class);
+        /** @var AccountContext $context */
+        $context = $scope->get(AccountContext::class);
+        /** @var TablePrefix $prefix */
+        $prefix = $scope->get(TablePrefix::class);
+        return new UnitLookup($connection, $context, $prefix->table('units'));
     }, Lifetime::Scoped);
     foreach (
         [UnitQuota::class, UnitAccess::class, ListUnits::class, GetUnit::class, CreateUnit::class,
