@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Building2, LayoutDashboard } from 'lucide-react';
+import { Building2, LayoutDashboard, Settings } from 'lucide-react';
 import { Header } from '../components/Header';
 import { useI18n } from '../i18n';
 import type { Me } from '../me';
@@ -14,6 +14,20 @@ export function OwnerLayout({ me, children }: { me: Me; children: ReactNode }) {
       'flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium',
       isActive ? 'bg-teal-50 text-teal-800' : 'text-slate-700 hover:bg-slate-100',
     );
+  const links = (
+    <>
+      <NavLink to="/" end className={link}>
+        <LayoutDashboard className="size-4" aria-hidden />
+        {t('dashboard')}
+      </NavLink>
+      {me.current?.permissions.includes('account.users.manage') ? (
+        <NavLink to="/settings" className={link}>
+          <Settings className="size-4" aria-hidden />
+          {t('settings')}
+        </NavLink>
+      ) : null}
+    </>
+  );
   return (
     <div className="flex min-h-screen bg-slate-50 text-start text-slate-900">
       <aside className="hidden w-60 shrink-0 flex-col border-e border-slate-200 bg-white md:flex">
@@ -22,14 +36,15 @@ export function OwnerLayout({ me, children }: { me: Me; children: ReactNode }) {
           {t('appName')}
         </div>
         <nav aria-label={t('mainNav')} className="flex flex-col gap-1 px-2">
-          <NavLink to="/" end className={link}>
-            <LayoutDashboard className="size-4" aria-hidden />
-            {t('dashboard')}
-          </NavLink>
+          {links}
         </nav>
       </aside>
       <div className="flex min-w-0 grow flex-col">
         <Header me={me} />
+        {/* On small screens the sidebar is hidden; the same links sit under the header. */}
+        <nav aria-label={t('mainNav')} className="flex gap-1 overflow-x-auto border-b border-slate-200 bg-white px-2 py-1 md:hidden">
+          {links}
+        </nav>
         <main className="grow p-6">{children}</main>
       </div>
     </div>

@@ -34,10 +34,17 @@ final class CompleteInvitation
             if ($invitation === null || !$invitation->isUsable($now)) {
                 throw new NotFound('invitation_invalid', 'The invitation is unknown, used, revoked or expired.');
             }
-            if ($this->memberships->isMember($userId)) {
+            $existing = $this->memberships->findByUser($userId);
+            if ($existing !== null && $existing->status === 'active') {
                 throw new Conflict('already_member', 'The user already belongs to this account.');
             }
-            $membership = $this->memberships->add($userId, $invitation->role, $invitation->renterId);
+            if ($existing !== null) {
+                // (account_id, user_id) is unique: a removed member who is invited again gets their row back.
+                $this->memberships->reactivate($existing, $invitation->role, $invitation->renterId, $now);
+                $membership = new MembershipKey($existing->id, $existing->publicId);
+            } else {
+                $membership = $this->memberships->add($userId, $invitation->role, $invitation->renterId);
+            }
             $this->invitations->markAccepted($invitation, $userId, $now);
             $this->audit->record(
                 'invitation.accepted',
@@ -46,10 +53,16 @@ final class CompleteInvitation
                 ['status' => 'pending'],
                 ['status' => 'accepted', 'accepted_user_id' => $userId]
             );
-            $this->audit->record('membership.created', 'membership', $membership->id, [], [
-                'public_id' => $membership->publicId, 'user_id' => $userId, 'role' => $invitation->role,
-                'status' => 'active',
-            ]);
+            $this->audit->record(
+                $existing === null ? 'membership.created' : 'membership.reactivated',
+                'membership',
+                $membership->id,
+                $existing === null ? [] : ['status' => $existing->status, 'role' => $existing->role],
+                [
+                    'public_id' => $membership->publicId, 'user_id' => $userId, 'role' => $invitation->role,
+                    'status' => 'active',
+                ]
+            );
             return $membership;
         });
     }

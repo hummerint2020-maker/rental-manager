@@ -70,6 +70,9 @@ final class ErrorMapper
             'already_member' => __('You are already a member of this account.', 'rental-manager'),
             'invalid_credentials' => __('The mobile number, email or password is incorrect.', 'rental-manager'),
             'last_owner' => __('An account needs at least one owner.', 'rental-manager'),
+            'own_role' => __('You cannot change your own role.', 'rental-manager'),
+            'own_membership' => __('You cannot remove yourself from the account.', 'rental-manager'),
+            'role_change_not_allowed' => __('A renter\'s role cannot be changed here.', 'rental-manager'),
             'account_required' => __('Choose an account to continue.', 'rental-manager'),
             'account_read_only' => __(
                 'This account is read-only. You can view data but not change it.',

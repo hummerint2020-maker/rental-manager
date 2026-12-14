@@ -68,3 +68,22 @@ XML-RPC is off, and application passwords are unavailable to `rm_client` users. 
 (`RemoveMembership`, endpoint in T2.7) refuses the last active owner with 422 `last_owner` and destroys the
 user's WordPress sessions when they have no active membership left in any account.
 
+## Users management (T2.7)
+
+Owners (`account.users.manage`) manage who can open the account:
+
+- `GET /members` lists active members: public id, role, display name, email (null for mobile-only logins,
+  whose address is a placeholder), mobile, and `is_me`.
+- `PATCH /members/{id}` with `role` `owner` or `manager` changes a staff member's role. Nobody changes their own
+  role (422 `own_role`), nobody grants or changes a role above their own (403), renter memberships keep their
+  role (422 `role_change_not_allowed`), and the last active owner cannot be demoted (422 `last_owner`). The
+  same role is a no-op. Changes are audited as `membership.role_changed`.
+- `DELETE /members/{id}` removes a member through `RemoveMembership` (last owner 422 `last_owner`; removing
+  yourself 422 `own_membership`).
+- A removed member who accepts a new invitation gets their old membership row back with the invited role
+  (`membership.reactivated`), because `(account_id, user_id)` is unique; an active member still gets 409
+  `already_member`.
+- Invitation links are `/app/invite#<token>`: the token stays in the URL fragment, so it never reaches server
+  logs or `Referer` headers. The page lets a signed-in user join with their login, lets a guest create one,
+  and sends a guest whose contact already has a login to sign in first and come back.
+

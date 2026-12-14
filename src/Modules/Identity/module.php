@@ -20,6 +20,7 @@ use RentalManager\Modules\Identity\Api\UserMemberships;
 use RentalManager\Modules\Identity\Application\AcceptInvitation;
 use RentalManager\Modules\Identity\Application\AccessModes;
 use RentalManager\Modules\Identity\Application\Authenticator;
+use RentalManager\Modules\Identity\Application\ChangeMemberRole;
 use RentalManager\Modules\Identity\Application\CompleteInvitation;
 use RentalManager\Modules\Identity\Application\CreateInvitation;
 use RentalManager\Modules\Identity\Application\FullAccessModes;
@@ -27,9 +28,11 @@ use RentalManager\Modules\Identity\Application\InvitationCompletion;
 use RentalManager\Modules\Identity\Application\InvitationLookup;
 use RentalManager\Modules\Identity\Application\InvitationStore;
 use RentalManager\Modules\Identity\Application\ListInvitations;
+use RentalManager\Modules\Identity\Application\ListMembers;
 use RentalManager\Modules\Identity\Application\LogIn;
 use RentalManager\Modules\Identity\Application\LogOut;
 use RentalManager\Modules\Identity\Application\LoginIdentifiers;
+use RentalManager\Modules\Identity\Application\MemberProfiles;
 use RentalManager\Modules\Identity\Application\MembershipStore;
 use RentalManager\Modules\Identity\Application\RemoveMembership;
 use RentalManager\Modules\Identity\Application\RevokeInvitation;
@@ -44,10 +47,12 @@ use RentalManager\Modules\Identity\Infrastructure\WpAuthenticator;
 use RentalManager\Modules\Identity\Infrastructure\WpdbInvitations;
 use RentalManager\Modules\Identity\Infrastructure\WpdbLoginIdentifiers;
 use RentalManager\Modules\Identity\Infrastructure\WpdbMemberships;
+use RentalManager\Modules\Identity\Infrastructure\WpMemberProfiles;
 use RentalManager\Modules\Identity\Infrastructure\WpSessions;
 use RentalManager\Modules\Identity\Infrastructure\WpUserAccounts;
 use RentalManager\Modules\Identity\Presentation\AuthController;
 use RentalManager\Modules\Identity\Presentation\InvitationsController;
+use RentalManager\Modules\Identity\Presentation\MembersController;
 
 $id = '(?P<id>[^/]+)';
 
@@ -112,6 +117,13 @@ return new ModuleDefinition(
                 $table($c, 'login_identifiers')
             )
         );
+        $root->factory(
+            MemberProfiles::class,
+            static fn (Container $c): MemberProfiles => new WpMemberProfiles(
+                $connection($c),
+                $table($c, 'login_identifiers')
+            )
+        );
         $root->set(UserAccounts::class, WpUserAccounts::class);
         $root->factory(
             InvitationCompletion::class,
@@ -127,6 +139,9 @@ return new ModuleDefinition(
         $root->set(ListInvitations::class, ListInvitations::class, Lifetime::Scoped);
         $root->set(CompleteInvitation::class, CompleteInvitation::class, Lifetime::Scoped);
         $root->set(RemoveMembership::class, RemoveMembership::class, Lifetime::Scoped);
+        $root->set(ListMembers::class, ListMembers::class, Lifetime::Scoped);
+        $root->set(ChangeMemberRole::class, ChangeMemberRole::class, Lifetime::Scoped);
+        $root->set(MembersController::class, MembersController::class, Lifetime::Scoped);
         $root->set(InvitationsController::class, InvitationsController::class, Lifetime::Scoped);
         $root->set(AcceptInvitation::class, AcceptInvitation::class);
         $root->set(LogIn::class, LogIn::class);
@@ -134,6 +149,9 @@ return new ModuleDefinition(
         $root->set(AuthController::class, AuthController::class);
     },
     routes: [
+        new Route('GET', '/members', MembersController::class, 'index', 'account.users.manage'),
+        new Route('PATCH', '/members/' . $id, MembersController::class, 'update', 'account.users.manage'),
+        new Route('DELETE', '/members/' . $id, MembersController::class, 'remove', 'account.users.manage'),
         new Route('GET', '/invitations', InvitationsController::class, 'index', 'account.users.manage'),
         new Route('POST', '/invitations', InvitationsController::class, 'create', 'account.users.manage'),
         new Route('DELETE', '/invitations/' . $id, InvitationsController::class, 'revoke', 'account.users.manage'),
