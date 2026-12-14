@@ -98,6 +98,30 @@ final class WpdbCharges extends TenantRepository implements ChargeStore
         return array_map(self::charge(...), $rows);
     }
 
+    public function lock(array $ids, ?int $openOfRenter = null): array
+    {
+        $ids = array_values(array_unique(array_filter($ids, static fn (int $id): bool => $id > 0)));
+        if ($ids === [] && $openOfRenter === null) {
+            return [];
+        }
+        $match = [];
+        $params = [$this->table, $this->context->accountId];
+        if ($ids !== []) {
+            $match[] = 'id IN (' . implode(', ', array_fill(0, count($ids), '%d')) . ')';
+            array_push($params, ...$ids);
+        }
+        if ($openOfRenter !== null) {
+            $match[] = '(renter_id = %d AND status = %s)';
+            array_push($params, $openOfRenter, ChargeStatus::Open->value);
+        }
+        $rows = $this->db->fetchAll(
+            'SELECT ' . self::COLUMNS . ' FROM %i WHERE account_id = %d AND (' . implode(' OR ', $match) . ')'
+                . ' ORDER BY id FOR UPDATE',
+            ...$params
+        );
+        return array_map(self::charge(...), $rows);
+    }
+
     public function save(Charge $charge, ?int $actor, DateTimeImmutable $now): void
     {
         $closed = in_array($charge->status(), [ChargeStatus::Waived, ChargeStatus::Cancelled], true);

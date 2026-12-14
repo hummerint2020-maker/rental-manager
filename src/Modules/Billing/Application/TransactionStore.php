@@ -6,6 +6,8 @@ namespace RentalManager\Modules\Billing\Application;
 
 use DateTimeImmutable;
 use RentalManager\Kernel\Money\Money;
+use RentalManager\Modules\Billing\Domain\Ledger\Allocation;
+use RentalManager\Modules\Billing\Domain\Ledger\Transaction;
 use RentalManager\Modules\Billing\Domain\TransactionDraft;
 
 /** Transactions and allocations of the current account. Writes run inside the caller's unit of work. */
@@ -22,4 +24,34 @@ interface TransactionStore
         ?int $createdBy,
         DateTimeImmutable $now
     ): void;
+
+    public function find(string $publicId): ?Transaction;
+
+    public function byId(int $id): ?Transaction;
+
+    /**
+     * Locks the given transactions and, when a renter is given, every transaction of that renter, in ascending id
+     * order.
+     *
+     * @param list<int> $ids
+     * @return list<Transaction>
+     */
+    public function lock(array $ids, ?int $ofRenter = null): array;
+
+    /**
+     * Live allocations of any of the given transactions or charges.
+     *
+     * @param list<int> $transactionIds
+     * @param list<int> $chargeIds
+     * @return list<Allocation>
+     */
+    public function liveAllocations(array $transactionIds, array $chargeIds): array;
+
+    /** @param list<Allocation> $allocations */
+    public function storeAllocations(array $allocations, ?int $createdBy, DateTimeImmutable $now): void;
+
+    /** @param list<Allocation> $allocations stored allocations a reversal released */
+    public function release(array $allocations, DateTimeImmutable $now): void;
+
+    public function saveStatus(Transaction $transaction, DateTimeImmutable $now): void;
 }

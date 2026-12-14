@@ -24,6 +24,14 @@ interface ChargeStore
      */
     public function ofContract(int $contractId, bool $forUpdate = false): array;
 
+    /**
+     * Locks the given charges and, when a renter is given, that renter's open charges, in ascending id order.
+     *
+     * @param list<int> $ids
+     * @return list<Charge>
+     */
+    public function lock(array $ids, ?int $openOfRenter = null): array;
+
     /** Writes the charge's status, amount, period end, paid amount and waive or cancel details. */
     public function save(Charge $charge, ?int $actor, DateTimeImmutable $now): void;
 }
