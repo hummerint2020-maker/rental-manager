@@ -46,6 +46,14 @@ final class HarnessTest extends DatabaseTestCase
                     'Documents' => [
                         'POST /documents', 'GET /documents/(?P<id>[^/]+)', 'GET /documents/(?P<id>[^/]+)/download',
                     ],
+                    'Leasing' => [
+                        'GET /contracts', 'POST /contracts', 'POST /contracts/preview', 'GET /contracts/(?P<id>[^/]+)',
+                        'PATCH /contracts/(?P<id>[^/]+)', 'GET /contracts/(?P<id>[^/]+)/schedule',
+                        'PUT /contracts/(?P<id>[^/]+)/opening-balance', 'POST /contracts/(?P<id>[^/]+)/activate',
+                        'POST /contracts/(?P<id>[^/]+)/terminate', 'POST /contracts/(?P<id>[^/]+)/amendments',
+                        'POST /contracts/(?P<id>[^/]+)/renew', 'POST /contracts/(?P<id>[^/]+)/close',
+                        'POST /contracts/(?P<id>[^/]+)/discard',
+                    ],
                     default => [],
                 },
                 array_map(

@@ -73,15 +73,37 @@ export async function api<T>(method: string, path: string, body?: unknown, retry
   return (await request<T>(method, path, body, retry)).data;
 }
 
+/**
+ * A financial write: sends a fresh Idempotency-Key, and the same key again on the nonce retry, so the server runs
+ * it once even when the request is repeated.
+ */
+export async function apiOnce<T>(method: string, path: string, body?: unknown): Promise<T> {
+  return (await request<T>(method, path, body, true, newKey())).data;
+}
+
+function newKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
 /** A list endpoint's page and its {page, per_page, total}. */
 export async function apiPage<T>(path: string): Promise<{ data: T[]; meta: PageMeta }> {
   const { data, meta } = await request<T[]>('GET', path);
   return { data, meta: meta as PageMeta };
 }
 
-async function request<T>(method: string, path: string, body?: unknown, retry = true): Promise<{ data: T; meta?: unknown }> {
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  retry = true,
+  key?: string,
+): Promise<{ data: T; meta?: unknown }> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (nonce) headers['X-WP-Nonce'] = nonce;
+  if (key) headers['Idempotency-Key'] = key;
   if (account) headers['X-RM-Account'] = account;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const response = await fetch(restUrl(path), {
@@ -97,7 +119,7 @@ async function request<T>(method: string, path: string, body?: unknown, retry = 
     const code = error?.code ?? payload?.code ?? 'internal_error';
     // WordPress rejects a stale cookie nonce before our code runs; fetch a fresh one and try once more.
     if (code === 'rest_cookie_invalid_nonce' && retry && (await refreshNonce())) {
-      return request<T>(method, path, body, false);
+      return request<T>(method, path, body, false, key);
     }
     throw new ApiError(
       response.status,

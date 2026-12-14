@@ -134,6 +134,32 @@ final class WpdbContracts extends TenantRepository implements ContractStore
         return array_map(static fn (array $row): int => (int) $row['renews_contract_id'], $rows);
     }
 
+    public function search(array $statuses, ?int $unitId, ?int $renterId, int $offset, int $limit): array
+    {
+        $where = 'account_id = %d';
+        $params = [$this->context->accountId];
+        if ($statuses !== []) {
+            $where .= ' AND status IN (' . implode(', ', array_fill(0, count($statuses), '%s')) . ')';
+            array_push($params, ...$statuses);
+        }
+        if ($unitId !== null) {
+            $where .= ' AND unit_id = %d';
+            $params[] = $unitId;
+        }
+        if ($renterId !== null) {
+            $where .= ' AND renter_id = %d';
+            $params[] = $renterId;
+        }
+        $total = (int) $this->db->fetchValue('SELECT COUNT(*) FROM %i WHERE ' . $where, $this->table, ...$params);
+        $rows = $this->db->fetchAll(
+            'SELECT ' . self::COLUMNS . ' FROM %i WHERE ' . $where
+                . ' ORDER BY start_date DESC, id DESC LIMIT %d OFFSET %d',
+            $this->table,
+            ...[...$params, $limit, $offset]
+        );
+        return [array_map(self::contract(...), $rows), $total];
+    }
+
     /** @return array<string, int|string|null> */
     private static function columns(ContractTerms $terms): array
     {

@@ -206,6 +206,18 @@ final class ContractLifecycle
         return $this->charges->schedule(self::schedule($this->load($publicId)->terms()));
     }
 
+    /**
+     * The charges that terms would create, checked like a new draft but without storing anything: the wizard's
+     * schedule preview (PLAN T4.6).
+     *
+     * @param array<string, mixed> $input as for create()
+     * @return list<ChargeLine>
+     */
+    public function previewTerms(array $input): array
+    {
+        return $this->charges->schedule(self::schedule($this->terms($input, null, false)));
+    }
+
     public function terminate(string $publicId, string $on): Contract
     {
         try {

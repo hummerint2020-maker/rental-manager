@@ -9,18 +9,25 @@ use RentalManager\Kernel\Container\Lifetime;
 use RentalManager\Kernel\Container\ModuleDefinition;
 use RentalManager\Kernel\Db\Connection;
 use RentalManager\Kernel\Db\TablePrefix;
+use RentalManager\Kernel\Http\Route;
 use RentalManager\Kernel\Id\Ulid;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Leasing\Api\Query\RenterContracts;
 use RentalManager\Modules\Leasing\Api\Query\UnitOccupancy;
 use RentalManager\Modules\Leasing\Application\AmendmentStore;
 use RentalManager\Modules\Leasing\Application\ContractLifecycle;
+use RentalManager\Modules\Leasing\Application\ContractReads;
 use RentalManager\Modules\Leasing\Application\ContractStore;
 use RentalManager\Modules\Leasing\Application\OpeningStore;
 use RentalManager\Modules\Leasing\Infrastructure\ContractQueries;
 use RentalManager\Modules\Leasing\Infrastructure\WpdbAmendments;
 use RentalManager\Modules\Leasing\Infrastructure\WpdbContracts;
 use RentalManager\Modules\Leasing\Infrastructure\WpdbOpenings;
+use RentalManager\Modules\Leasing\Presentation\ContractsController;
+
+$id = '(?P<id>[^/]+)';
+$contract = '/contracts/' . $id;
+$controller = ContractsController::class;
 
 return new ModuleDefinition('Leasing', static function (Container $root): void {
     $root->factory(ContractStore::class, static function (Container $scope): ContractStore {
@@ -66,4 +73,20 @@ return new ModuleDefinition('Leasing', static function (Container $root): void {
         Lifetime::Scoped
     );
     $root->set(ContractLifecycle::class, ContractLifecycle::class, Lifetime::Scoped);
-});
+    $root->set(ContractReads::class, ContractReads::class, Lifetime::Scoped);
+    $root->set(ContractsController::class, ContractsController::class, Lifetime::Scoped);
+}, routes: [
+    new Route('GET', '/contracts', $controller, 'index', 'contracts.view'),
+    new Route('POST', '/contracts', $controller, 'store', 'contracts.manage'),
+    new Route('POST', '/contracts/preview', $controller, 'preview', 'contracts.manage'),
+    new Route('GET', $contract, $controller, 'show', 'contracts.view'),
+    new Route('PATCH', $contract, $controller, 'update', 'contracts.manage'),
+    new Route('GET', $contract . '/schedule', $controller, 'schedule', 'contracts.manage'),
+    new Route('PUT', $contract . '/opening-balance', $controller, 'openingBalance', 'contracts.manage'),
+    new Route('POST', $contract . '/activate', $controller, 'activate', 'contracts.manage', idempotent: true),
+    new Route('POST', $contract . '/terminate', $controller, 'terminate', 'contracts.manage', idempotent: true),
+    new Route('POST', $contract . '/amendments', $controller, 'amend', 'contracts.manage', idempotent: true),
+    new Route('POST', $contract . '/renew', $controller, 'renew', 'contracts.manage'),
+    new Route('POST', $contract . '/close', $controller, 'close', 'contracts.manage'),
+    new Route('POST', $contract . '/discard', $controller, 'discard', 'contracts.manage'),
+]);

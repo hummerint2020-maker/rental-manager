@@ -8,7 +8,7 @@ use RentalManager\Kernel\Db\Connection;
 use RentalManager\Kernel\Tenancy\CrossAccount;
 use RentalManager\Modules\Settings\Api\AccountLocales;
 
-/** Reads one account's locale for GET /me, after the resolver has proved the caller's membership. */
+/** Reads one account's locale and currency for GET /me, after the resolver has proved the caller's membership. */
 final class WpdbAccountLocales implements AccountLocales, CrossAccount
 {
     public function __construct(private readonly Connection $db, private readonly string $table)
@@ -23,5 +23,15 @@ final class WpdbAccountLocales implements AccountLocales, CrossAccount
             $accountId
         );
         return is_string($locale) && $locale !== '' ? $locale : self::DEFAULT;
+    }
+
+    public function currency(int $accountId): string
+    {
+        $currency = $this->db->fetchValue(
+            'SELECT currency FROM %i WHERE account_id = %d',
+            $this->table,
+            $accountId
+        );
+        return is_string($currency) && $currency !== '' ? $currency : self::DEFAULT_CURRENCY;
     }
 }
