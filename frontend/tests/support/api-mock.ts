@@ -18,9 +18,12 @@ export function me(memberships: Membership[], current: Membership | null, locale
       account_id: current.account.id,
       role: current.role,
       permissions: {
-        owner: ['account.settings.manage', 'account.users.manage', 'units.view', 'units.manage'],
-        manager: ['units.view', 'units.manage'],
-        renter: ['units.view'],
+        owner: [
+          'account.settings.manage', 'account.users.manage', 'units.view', 'units.manage',
+          'renters.view', 'renters.manage', 'renters.sensitive.view',
+        ],
+        manager: ['units.view', 'units.manage', 'renters.view', 'renters.manage', 'renters.sensitive.view'],
+        renter: ['units.view', 'renters.view', 'renters.sensitive.view'],
       }[current.role],
       locale,
     },

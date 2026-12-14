@@ -122,3 +122,30 @@ Owners and managers hold `units.view` and `units.manage`; renters hold `units.vi
   `details.key` and `details.limit`. The check runs under the account's `units.quota` sequence row lock, so two
   creates in one account wait for each other (tests/Integration/UnitQuotaConcurrencyTest.php).
 
+## Renters (T3.3)
+
+Owners and managers hold `renters.view`, `renters.manage` and `renters.sensitive.view`; renters hold `renters.view`
+and `renters.sensitive.view` for their own record only.
+
+- `GET /renters` lists active renters by name, 25 a page. Filters: `party_type` (`individual`, `company`),
+  `archived=1`, and `q` for part of the name, mobile or email.
+- `GET /renters/{id}`, `POST /renters` (`party_type`, `full_name`, optional `mobile`, `email`, `employer`,
+  `emergency_contact` {`name`, `mobile`, `relation`} and `id_number`), `PATCH /renters/{id}` (any of those;
+  `id_number: null` clears it), `POST /renters/{id}/archive` and `/restore`. Changes are audited (`renter.created`,
+  `renter.updated`, `renter.archived`, `renter.restored`). A renter with an active contract cannot be archived
+  (422 `renter_has_active_contract`, through `Leasing\Api\Query\RenterContracts`; no contracts until Phase 4).
+- Mobile numbers and emails are stored in sign-in form (`01…` becomes `+201…`), so they can become the
+  renter's portal login unchanged.
+- The id number (national id, or a company's registration number: 4 to 32 letters or digits after spaces and
+  dashes are dropped) is sealed with libsodium XChaCha20-Poly1305, bound to the account, and never returned by
+  list or detail: they show `id_number_last4` only. Audit entries carry the last four, never the number.
+- `POST /renters/{id}/reveal-id` returns `{id_number}` and writes `renter.id_revealed` with the actor; 20 a
+  minute per user. Renters can reveal their own.
+- `POST /renters/{id}/invite` issues a renter invitation to the renter's own email and/or mobile (400
+  `contact` required when both are empty, 422 `renter_archived` for an archived renter) and returns `{id, token,
+  expires_at}` once. A new invitation revokes the renter's earlier pending ones. Accepting ties the new member to
+  the renter record; a renter that a member already holds answers 409 `renter_already_linked`, on invite and on
+  accept. `portal` in the staff view is `none`, `invited` or `active`, read from Identity
+  (`Identity\Api\RenterPortal`), so removing the member turns it back to `none`.
+- A renter sees their own record without `portal` and the dates, and anything else answers 404.
+

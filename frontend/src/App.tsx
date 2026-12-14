@@ -10,6 +10,8 @@ import { AcceptInvitePage } from './pages/AcceptInvitePage';
 import { LoginPage } from './pages/LoginPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { UnitDetailPage } from './pages/UnitDetailPage';
+import { RenterDetailPage } from './pages/RenterDetailPage';
+import { NewRenterPage, RentersPage } from './pages/RentersPage';
 import { NewUnitPage, UnitsPage } from './pages/UnitsPage';
 import { Dashboard, Failed, Loading, NotFound, RenterHome } from './pages/Screens';
 import { useQueryClient } from '@tanstack/react-query';
@@ -77,6 +79,15 @@ function Guarded() {
             <Route path="/units" element={<UnitsPage />} />
             {data.current.permissions.includes('units.manage') ? <Route path="/units/new" element={<NewUnitPage />} /> : null}
             <Route path="/units/:id" element={<UnitDetailPage />} />
+          </>
+        ) : null}
+        {data.current.permissions.includes('renters.view') ? (
+          <>
+            <Route path="/renters" element={<RentersPage />} />
+            {data.current.permissions.includes('renters.manage') ? (
+              <Route path="/renters/new" element={<NewRenterPage />} />
+            ) : null}
+            <Route path="/renters/:id" element={<RenterDetailPage />} />
           </>
         ) : null}
         {canOpenSettings(data.current.permissions) ? (

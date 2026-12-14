@@ -1,0 +1,241 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useParams } from 'react-router-dom';
+import { Archive, ArchiveRestore, ArrowLeft, Eye, EyeOff, Pencil, Send } from 'lucide-react';
+import { api, ApiError } from '../api';
+import { boot } from '../boot';
+import { ConfirmDialog } from '../components/ui/alert-dialog';
+import { Button } from '../components/ui/button';
+import { Card } from '../components/ui/card';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
+import { useI18n } from '../i18n';
+import { useMe } from '../me';
+import { maskedId, partyLabels, portalLabels, type Renter } from '../renters';
+import { NotFound } from './Screens';
+import { RenterForm } from './RenterForm';
+
+function Field({ label, children, wide = false }: { label: string; children: React.ReactNode; wide?: boolean }) {
+  return (
+    <div className={wide ? 'sm:col-span-2' : undefined}>
+      <dt className="text-slate-500">{label}</dt>
+      <dd className="font-medium">{children}</dd>
+    </div>
+  );
+}
+
+function IdNumber({ renter }: { renter: Renter }) {
+  const { t } = useI18n();
+  const canReveal = useMe().data?.current?.permissions.includes('renters.sensitive.view') ?? false;
+  const [shown, setShown] = useState<string | null>(null);
+  const reveal = useMutation({
+    mutationFn: () => api<{ id_number: string }>('POST', `renters/${renter.id}/reveal-id`),
+    onSuccess: ({ id_number }) => setShown(id_number),
+  });
+  const masked = maskedId(renter.id_number_last4);
+  if (masked === null) return <Field label={t('idNumber')}>{t('noIdNumber')}</Field>;
+
+  return (
+    <Field label={t('idNumber')}>
+      <span className="flex flex-wrap items-center gap-2">
+        <span dir="ltr" className="font-mono">
+          {shown ?? masked}
+        </span>
+        {canReveal ? (
+          shown === null ? (
+            <Button variant="outline" onClick={() => reveal.mutate()} disabled={reveal.isPending}>
+              <Eye className="size-4" aria-hidden />
+              {t('revealId')}
+            </Button>
+          ) : (
+            <Button variant="outline" onClick={() => setShown(null)}>
+              <EyeOff className="size-4" aria-hidden />
+              {t('hideId')}
+            </Button>
+          )
+        ) : null}
+      </span>
+      {canReveal && shown === null ? <span className="mt-1 block text-xs font-normal text-slate-500">{t('revealIdHint')}</span> : null}
+    </Field>
+  );
+}
+
+function PortalCard({ renter, onInvited }: { renter: Renter; onInvited: () => void }) {
+  const { t } = useI18n();
+  const canManage = useMe().data?.current?.permissions.includes('renters.manage') ?? false;
+  const [link, setLink] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const invite = useMutation({
+    mutationFn: () => api<{ token: string }>('POST', `renters/${renter.id}/invite`),
+    onSuccess: ({ token }) => {
+      // The token rides in the fragment, so it never reaches server logs or Referer headers.
+      setLink(`${window.location.origin}${boot.basePath}invite#${token}`);
+      setCopied(false);
+      onInvited();
+    },
+  });
+  const copy = async () => {
+    if (link === null) return;
+    await navigator.clipboard.writeText(link);
+    setCopied(true);
+  };
+  if (renter.portal === undefined) return null;
+  const hasContact = renter.mobile !== null || renter.email !== null;
+  const canInvite = canManage && renter.portal !== 'active' && !renter.archived_at;
+
+  return (
+    <Card className="flex flex-col gap-3">
+      <h2 className="text-lg font-bold">{t('portalAccess')}</h2>
+      <p className="text-sm">{t(portalLabels[renter.portal])}</p>
+      {canInvite ? (
+        hasContact ? (
+          <>
+            <p className="text-sm text-slate-600">{t('inviteRenterHint')}</p>
+            {renter.portal === 'invited' ? <p className="text-xs text-slate-500">{t('newInviteReplaces')}</p> : null}
+            <div>
+              <Button onClick={() => invite.mutate()} disabled={invite.isPending}>
+                <Send className="size-4 rtl:-scale-x-100" aria-hidden />
+                {t('createInvite')}
+              </Button>
+            </div>
+          </>
+        ) : (
+          <p className="text-sm text-slate-600">{t('inviteNeedsContact')}</p>
+        )
+      ) : null}
+      {link !== null ? (
+        <div>
+          <Label htmlFor="renter-invite-link">{t('inviteLink')}</Label>
+          <div className="flex gap-2">
+            <Input id="renter-invite-link" readOnly dir="ltr" value={link} onFocus={(event) => event.target.select()} />
+            <Button type="button" variant="outline" onClick={() => void copy()}>
+              {copied ? t('copied') : t('copy')}
+            </Button>
+          </div>
+          <p className="mt-2 text-xs text-slate-600">{t('inviteLinkOnce')}</p>
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
+export function RenterDetailPage() {
+  const { id = '' } = useParams();
+  const { t, locale } = useI18n();
+  const client = useQueryClient();
+  const canManage = useMe().data?.current?.permissions.includes('renters.manage') ?? false;
+  const [editing, setEditing] = useState(false);
+  const key = ['renter', id];
+  const renter = useQuery({
+    queryKey: key,
+    queryFn: () => api<Renter>('GET', `renters/${id}`),
+    retry: false,
+    meta: { silent: true },
+  });
+  const saved = (next: Renter) => {
+    client.setQueryData(key, next);
+    void client.invalidateQueries({ queryKey: ['renters'] });
+    setEditing(false);
+  };
+  const refresh = () => {
+    void client.invalidateQueries({ queryKey: key });
+    void client.invalidateQueries({ queryKey: ['renters'] });
+  };
+  const archive = useMutation({ mutationFn: () => api<Renter>('POST', `renters/${id}/archive`), onSuccess: saved });
+  const restore = useMutation({ mutationFn: () => api<Renter>('POST', `renters/${id}/restore`), onSuccess: saved });
+
+  if (renter.error instanceof ApiError && renter.error.status === 404) return <NotFound />;
+  if (!renter.data) return <p className="text-sm text-slate-600">{t('loading')}</p>;
+  const data = renter.data;
+  const date = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium' });
+  const contact = data.emergency_contact;
+
+  return (
+    <section className="flex flex-col gap-4">
+      {canManage ? (
+        <Link to="/renters" className="flex items-center gap-1 text-sm text-teal-800 hover:underline">
+          <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden />
+          {t('backToRenters')}
+        </Link>
+      ) : null}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-bold">{data.full_name}</h1>
+          {data.archived_at ? (
+            <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{t('archived')}</span>
+          ) : null}
+        </div>
+        {canManage && !editing ? (
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setEditing(true)}>
+              <Pencil className="size-4" aria-hidden />
+              {t('edit')}
+            </Button>
+            {data.archived_at ? (
+              <Button variant="outline" onClick={() => restore.mutate()} disabled={restore.isPending}>
+                <ArchiveRestore className="size-4" aria-hidden />
+                {t('restore')}
+              </Button>
+            ) : (
+              <ConfirmDialog
+                trigger={
+                  <Button variant="outline">
+                    <Archive className="size-4" aria-hidden />
+                    {t('archive')}
+                  </Button>
+                }
+                title={t('archiveRenterTitle')}
+                description={t('archiveRenterHint')}
+                confirm={t('archive')}
+                cancel={t('cancel')}
+                onConfirm={() => archive.mutate()}
+              />
+            )}
+          </div>
+        ) : null}
+      </div>
+
+      <Card>
+        {editing ? (
+          <RenterForm renter={data} onSaved={saved} onCancel={() => setEditing(false)} />
+        ) : (
+          <>
+            <h2 className="mb-4 text-lg font-bold">{t('renterProfile')}</h2>
+            <dl className="grid gap-4 text-sm sm:grid-cols-2">
+              <Field label={t('partyType')}>{t(partyLabels[data.party_type])}</Field>
+              <IdNumber renter={data} />
+              <Field label={t('mobile')}>
+                <span dir="ltr">{data.mobile ?? '—'}</span>
+              </Field>
+              <Field label={t('email')}>
+                <span dir="ltr">{data.email ?? '—'}</span>
+              </Field>
+              <Field label={t('employer')} wide>
+                {data.employer ?? '—'}
+              </Field>
+              <Field label={t('emergencyContact')} wide>
+                {contact ? (
+                  <>
+                    {[contact.name, contact.relation].filter(Boolean).join(' · ')}
+                    {contact.mobile ? (
+                      <>
+                        {contact.name || contact.relation ? ' · ' : null}
+                        <span dir="ltr">{contact.mobile}</span>
+                      </>
+                    ) : null}
+                  </>
+                ) : (
+                  '—'
+                )}
+              </Field>
+              {data.created_at ? <Field label={t('addedOn')}>{date.format(new Date(data.created_at))}</Field> : null}
+              {data.archived_at ? <Field label={t('archivedOn')}>{date.format(new Date(data.archived_at))}</Field> : null}
+            </dl>
+          </>
+        )}
+      </Card>
+
+      <PortalCard renter={data} onInvited={refresh} />
+    </section>
+  );
+}

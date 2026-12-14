@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Building2, House, LayoutDashboard, Settings } from 'lucide-react';
+import { Building2, House, LayoutDashboard, Settings, Users } from 'lucide-react';
 import { Header } from '../components/Header';
 import { useI18n } from '../i18n';
 import { canOpenSettings, type Me } from '../me';
@@ -24,6 +24,12 @@ export function OwnerLayout({ me, children }: { me: Me; children: ReactNode }) {
         <NavLink to="/units" className={link}>
           <House className="size-4" aria-hidden />
           {t('units')}
+        </NavLink>
+      ) : null}
+      {me.current?.permissions.includes('renters.view') ? (
+        <NavLink to="/renters" className={link}>
+          <Users className="size-4" aria-hidden />
+          {t('renters')}
         </NavLink>
       ) : null}
       {canOpenSettings(me.current?.permissions) ? (

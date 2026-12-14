@@ -16,6 +16,7 @@ use RentalManager\Kernel\Id\Ulid;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Identity\Api\Authorizer;
 use RentalManager\Modules\Identity\Api\Memberships;
+use RentalManager\Modules\Identity\Api\RenterPortal;
 use RentalManager\Modules\Identity\Api\UserMemberships;
 use RentalManager\Modules\Identity\Application\AcceptInvitation;
 use RentalManager\Modules\Identity\Application\AccessModes;
@@ -23,6 +24,7 @@ use RentalManager\Modules\Identity\Application\Authenticator;
 use RentalManager\Modules\Identity\Application\ChangeMemberRole;
 use RentalManager\Modules\Identity\Application\CompleteInvitation;
 use RentalManager\Modules\Identity\Application\CreateInvitation;
+use RentalManager\Modules\Identity\Application\CreateRenterInvitation;
 use RentalManager\Modules\Identity\Application\FullAccessModes;
 use RentalManager\Modules\Identity\Application\InvitationCompletion;
 use RentalManager\Modules\Identity\Application\InvitationLookup;
@@ -47,6 +49,7 @@ use RentalManager\Modules\Identity\Infrastructure\WpAuthenticator;
 use RentalManager\Modules\Identity\Infrastructure\WpdbInvitations;
 use RentalManager\Modules\Identity\Infrastructure\WpdbLoginIdentifiers;
 use RentalManager\Modules\Identity\Infrastructure\WpdbMemberships;
+use RentalManager\Modules\Identity\Infrastructure\WpdbRenterPortal;
 use RentalManager\Modules\Identity\Infrastructure\WpMemberProfiles;
 use RentalManager\Modules\Identity\Infrastructure\WpSessions;
 use RentalManager\Modules\Identity\Infrastructure\WpUserAccounts;
@@ -135,6 +138,23 @@ return new ModuleDefinition(
         $root->set(Sessions::class, WpSessions::class);
 
         $root->set(CreateInvitation::class, CreateInvitation::class, Lifetime::Scoped);
+        $root->set(CreateRenterInvitation::class, CreateRenterInvitation::class, Lifetime::Scoped);
+        $root->factory(RenterPortal::class, static function (Container $scope) use ($connection, $table): RenterPortal {
+            /** @var AccountContext $context */
+            $context = $scope->get(AccountContext::class);
+            /** @var Clock $clock */
+            $clock = $scope->get(Clock::class);
+            /** @var CreateRenterInvitation $create */
+            $create = $scope->get(CreateRenterInvitation::class);
+            return new WpdbRenterPortal(
+                $connection($scope),
+                $context,
+                $table($scope, 'memberships'),
+                $table($scope, 'invitations'),
+                $clock,
+                $create
+            );
+        }, Lifetime::Scoped);
         $root->set(RevokeInvitation::class, RevokeInvitation::class, Lifetime::Scoped);
         $root->set(ListInvitations::class, ListInvitations::class, Lifetime::Scoped);
         $root->set(CompleteInvitation::class, CompleteInvitation::class, Lifetime::Scoped);

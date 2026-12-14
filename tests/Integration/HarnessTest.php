@@ -18,7 +18,7 @@ final class HarnessTest extends DatabaseTestCase
         self::assertCount(13, $kernel->modules());
         foreach ($kernel->modules() as $name => $definition) {
             self::assertSame($name, $definition->name);
-            if (in_array($name, ['Platform', 'Identity', 'Settings', 'Units', 'Leasing'], true)) {
+            if (in_array($name, ['Platform', 'Identity', 'Settings', 'Units', 'Renters', 'Leasing'], true)) {
                 self::assertNotNull($definition->services);
             } else {
                 self::assertNull($definition->services);
@@ -36,6 +36,11 @@ final class HarnessTest extends DatabaseTestCase
                     'Units' => [
                         'GET /units', 'POST /units', 'GET /units/(?P<id>[^/]+)', 'PATCH /units/(?P<id>[^/]+)',
                         'POST /units/(?P<id>[^/]+)/archive', 'POST /units/(?P<id>[^/]+)/restore',
+                    ],
+                    'Renters' => [
+                        'GET /renters', 'POST /renters', 'GET /renters/(?P<id>[^/]+)', 'PATCH /renters/(?P<id>[^/]+)',
+                        'POST /renters/(?P<id>[^/]+)/archive', 'POST /renters/(?P<id>[^/]+)/restore',
+                        'POST /renters/(?P<id>[^/]+)/reveal-id', 'POST /renters/(?P<id>[^/]+)/invite',
                     ],
                     default => [],
                 },

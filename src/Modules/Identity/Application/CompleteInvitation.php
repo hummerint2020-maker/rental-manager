@@ -34,6 +34,11 @@ final class CompleteInvitation
             if ($invitation === null || !$invitation->isUsable($now)) {
                 throw new NotFound('invitation_invalid', 'The invitation is unknown, used, revoked or expired.');
             }
+            $renterId = $invitation->renterId;
+            if ($renterId !== null && $this->memberships->activeUserForRenter($renterId) !== null) {
+                // One portal user per renter record: a second accepted link would share one renter's data.
+                throw new Conflict('renter_already_linked', 'This renter already has portal access.');
+            }
             $existing = $this->memberships->findByUser($userId);
             if ($existing !== null && $existing->status === 'active') {
                 throw new Conflict('already_member', 'The user already belongs to this account.');

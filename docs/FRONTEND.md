@@ -43,6 +43,13 @@ is missing, it answers 503 with `Retry-After: 60` and a short Arabic notice. The
   "show archived" switch and paging, all kept in the address so Back returns to the same list. `/units/new`
   (needs `units.manage`) adds a unit; `/units/<id>` shows the details card, edit in place, archive with a
   confirm dialog or restore, and a contract card that stays empty until Phase 4.
+- Owners and managers see Renters (`/renters`, needs `renters.view`): search by name, mobile or email, a party
+  type filter, "show archived" and paging, kept in the address like Units. `/renters/new` (needs
+  `renters.manage`) adds one; `/renters/<id>` shows the profile with the id number masked as `•••• 1234`.
+  Users with `renters.sensitive.view` can press Reveal, which calls `reveal-id` (audited on the server) and
+  keeps the number only in that card's state until Hide or leaving the page. The portal card shows the
+  derived status and, for `renters.manage`, creates an invite link (shown once, with Copy) when the renter
+  has a mobile or email. Renters themselves keep their own home screen; a renter profile page comes later.
 - The account's `locale` from `/me` sets the language; the language select overrides it for the visit.
   Copy lives in `src/locales/ar.json` and `en.json`, which must keep the same keys.
 - Query and mutation failures that a screen does not handle itself show the global error toast with the
