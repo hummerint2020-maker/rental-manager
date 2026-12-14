@@ -97,6 +97,10 @@ PHP);
                         'POST /contracts/(?P<id>[^/]+)/renew', 'POST /contracts/(?P<id>[^/]+)/close',
                         'POST /contracts/(?P<id>[^/]+)/discard',
                     ],
+                    'Billing' => [
+                        'GET /charges', 'POST /payments', 'GET /payments/(?P<id>[^/]+)',
+                        'GET /renters/(?P<id>[^/]+)/credit',
+                    ],
                     default => [],
                 },
                 array_map(

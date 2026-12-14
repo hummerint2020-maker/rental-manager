@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RentalManager\Modules\Billing\Presentation;
+
+use RentalManager\Kernel\Errors\ValidationFailed;
+use RentalManager\Kernel\Http\BaseController;
+use RentalManager\Kernel\Http\Input;
+use RentalManager\Kernel\Http\Request;
+use RentalManager\Kernel\Http\Response;
+use RentalManager\Kernel\Money\Money;
+use RentalManager\Modules\Billing\Application\BillingReads;
+use RentalManager\Modules\Billing\Application\RecordPayment;
+
+/**
+ * Manual payments and renter credit (PLAN T5.2). Money is {"amount", "currency"} in minor units. Without
+ * `allocations` the payment goes to the renter's oldest open charges first; with it, exactly as split. Whatever
+ * is not split stays as the renter's credit.
+ */
+final class PaymentsController extends BaseController
+{
+    public function __construct(private readonly RecordPayment $payments, private readonly BillingReads $reads)
+    {
+    }
+
+    public function store(Request $request): Response
+    {
+        $body = $request->body();
+        $input = $this->input($body)->only('renter_id', 'amount', 'received_on', 'method', 'reference', 'allocations');
+        $renter = $input->string('renter_id', true, 26);
+        $amount = $input->money('amount');
+        $received = $input->date('received_on');
+        $method = $input->enum('method', RecordPayment::methods());
+        $reference = $input->string('reference', false, 190);
+        [$split, $errors] = $this->split($body['allocations'] ?? null, array_key_exists('allocations', $body));
+        try {
+            $input->validate();
+        } catch (ValidationFailed $failed) {
+            /** @var array{fields?: array<string, string>} $details */
+            $details = $failed->details();
+            $errors += $details['fields'] ?? [];
+        }
+        if ($errors !== [] || $renter === null || $amount === null || $received === null || $method === null) {
+            ksort($errors);
+            throw ValidationFailed::fields($errors);
+        }
+        $id = $this->payments->record($renter, $amount, $received, $method, $reference, $split);
+        return $this->created($this->reads->payment($id));
+    }
+
+    public function show(Request $request): Response
+    {
+        return $this->ok($this->reads->payment($this->publicId($request)));
+    }
+
+    public function credit(Request $request): Response
+    {
+        return $this->ok($this->reads->credit($this->publicId($request)));
+    }
+
+    /**
+     * The manual split and its field errors; a null split means "oldest charges first".
+     *
+     * @return array{0: list<array{charge_id: string, amount: Money}>|null, 1: array<string, string>}
+     */
+    private function split(mixed $value, bool $given): array
+    {
+        if (!$given || $value === null) {
+            return [null, []];
+        }
+        if (!is_array($value) || !array_is_list($value)) {
+            return [null, ['allocations' => 'invalid']];
+        }
+        if (count($value) > RecordPayment::MAX_LINES) {
+            return [null, ['allocations' => 'too_large']];
+        }
+        $errors = [];
+        $lines = [];
+        foreach ($value as $index => $line) {
+            $field = 'allocations.' . $index;
+            if (!is_array($line) || array_is_list($line)) {
+                $errors[$field] = 'invalid';
+                continue;
+            }
+            /** @var array<string, mixed> $line */
+            $input = new Input($line);
+            $input->only('charge_id', 'amount');
+            $charge = $input->string('charge_id', true, 26);
+            $amount = $input->money('amount');
+            try {
+                $input->validate();
+            } catch (ValidationFailed $failed) {
+                /** @var array{fields?: array<string, string>} $details */
+                $details = $failed->details();
+                foreach ($details['fields'] ?? [] as $name => $reason) {
+                    $errors[$field . '.' . $name] = $reason;
+                }
+                continue;
+            }
+            if ($charge !== null && $amount !== null) {
+                $lines[] = ['charge_id' => $charge, 'amount' => $amount];
+            }
+        }
+        return [$errors === [] ? $lines : null, $errors];
+    }
+}

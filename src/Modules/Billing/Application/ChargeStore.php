@@ -25,6 +25,22 @@ interface ChargeStore
     public function ofContract(int $contractId, bool $forUpdate = false): array;
 
     /**
+     * The given charges, without locks, by ascending id.
+     *
+     * @param list<int> $ids
+     * @return list<Charge>
+     */
+    public function byIds(array $ids): array;
+
+    /**
+     * A page of charges, oldest due date first, with the total count.
+     *
+     * @param list<string> $statuses empty for all
+     * @return array{list<Charge>, int}
+     */
+    public function search(?int $renterId, ?int $contractId, array $statuses, int $offset, int $limit): array;
+
+    /**
      * Locks the given charges and, when a renter is given, that renter's open charges, in ascending id order.
      *
      * @param list<int> $ids

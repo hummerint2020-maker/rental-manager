@@ -11,6 +11,9 @@ Presentation and wiring layers for every module. ApplicationPorts are interfaces
 that module's Application namespace. Application cannot import infrastructure implementations.
 Presentation cannot import Domain objects directly. Module registration files may compose their
 own layers; they do not gain cross-module access to implementation details.
+The one exception is Leasing's registration file, which may name Billing's Api so that it can bind
+`Billing\Api\PayerDirectory` to its own implementation (T5.2). Billing may not read Renters, and
+Leasing may read both, so Leasing tells Billing who the account's renters are.
 
 Cross-module dependencies target Api only, in exactly the directions in AGENTS.md. Settings and
 Identity APIs are shared; Reporting is never a dependency of another module. Units can use only
