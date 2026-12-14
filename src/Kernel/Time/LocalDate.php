@@ -36,6 +36,27 @@ final class LocalDate
         return new self(sprintf('%04d-%02d-%02d', $year, $month, $day));
     }
 
+    public function addDays(int $days): self
+    {
+        $date = (new DateTimeImmutable($this->value, new DateTimeZone('UTC')))->modify(sprintf('%+d days', $days));
+        return new self($date->format('Y-m-d'));
+    }
+
+    /** The number of days in this date's month. */
+    public function daysInMonth(): int
+    {
+        return (int) (new DateTimeImmutable($this->value, new DateTimeZone('UTC')))->format('t');
+    }
+
+    /** The same month, on $day or on the month's last day when it is shorter. */
+    public function withDayClamped(int $day): self
+    {
+        if ($day < 1 || $day > 31) {
+            throw new InvalidArgumentException('Expected a day of the month from 1 to 31.');
+        }
+        return new self(substr($this->value, 0, 8) . sprintf('%02d', min($day, $this->daysInMonth())));
+    }
+
     public function daysUntil(self $other): int
     {
         $utc = new DateTimeZone('UTC');
