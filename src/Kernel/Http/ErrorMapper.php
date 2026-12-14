@@ -95,6 +95,22 @@ final class ErrorMapper
                 'rental-manager'
             ),
             'document_already_attached' => __('This document is already attached elsewhere.', 'rental-manager'),
+            'charge_already_exists' => __('This period already has a charge.', 'rental-manager'),
+            'charge_type_not_addable' => __(
+                'Rent, deposits and late fees come from the contract and cannot be added by hand.',
+                'rental-manager'
+            ),
+            'invalid_charge_type' => __('Choose a valid charge type.', 'rental-manager'),
+            'deposit_not_waivable' => __('A deposit cannot be waived.', 'rental-manager'),
+            'charge_not_open' => __('Only an open charge with an amount left can be changed.', 'rental-manager'),
+            'waive_reason_required' => __('Write a reason for the waiver.', 'rental-manager'),
+            'charge_has_payments' => __('This charge has payments, so it cannot be cancelled.', 'rental-manager'),
+            'charge_paid_beyond_period' => __(
+                'More was paid on this charge than the new period allows.',
+                'rental-manager'
+            ),
+            'allocation_exceeds_charge' => __('The payment is more than what is left on the charge.', 'rental-manager'),
+            'charge_closed' => __('This charge is closed and cannot take payments.', 'rental-manager'),
             'account_required' => __('Choose an account to continue.', 'rental-manager'),
             'account_read_only' => __(
                 'This account is read-only. You can view data but not change it.',

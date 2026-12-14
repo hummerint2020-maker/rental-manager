@@ -169,3 +169,33 @@ msgstr ""
 
 msgid "Fileinfo extension"
 msgstr ""
+
+msgid "This period already has a charge."
+msgstr ""
+
+msgid "Rent, deposits and late fees come from the contract and cannot be added by hand."
+msgstr ""
+
+msgid "Choose a valid charge type."
+msgstr ""
+
+msgid "A deposit cannot be waived."
+msgstr ""
+
+msgid "Only an open charge with an amount left can be changed."
+msgstr ""
+
+msgid "Write a reason for the waiver."
+msgstr ""
+
+msgid "This charge has payments, so it cannot be cancelled."
+msgstr ""
+
+msgid "More was paid on this charge than the new period allows."
+msgstr ""
+
+msgid "The payment is more than what is left on the charge."
+msgstr ""
+
+msgid "This charge is closed and cannot take payments."
+msgstr ""

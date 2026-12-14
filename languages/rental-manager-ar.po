@@ -311,3 +311,33 @@ msgstr "هذا المستند مرتبط بعنصر آخر بالفعل."
 
 msgid "Fileinfo extension"
 msgstr "إضافة Fileinfo"
+
+msgid "This period already has a charge."
+msgstr "هذه الفترة عليها مستحق بالفعل."
+
+msgid "Rent, deposits and late fees come from the contract and cannot be added by hand."
+msgstr "الإيجار والتأمين وغرامات التأخير تُحسب من العقد ولا تُضاف يدويًا."
+
+msgid "Choose a valid charge type."
+msgstr "اختر نوع مستحق صحيحًا."
+
+msgid "A deposit cannot be waived."
+msgstr "لا يمكن الإعفاء من التأمين."
+
+msgid "Only an open charge with an amount left can be changed."
+msgstr "يمكن تعديل المستحق المفتوح الذي عليه مبلغ متبقٍ فقط."
+
+msgid "Write a reason for the waiver."
+msgstr "اكتب سبب الإعفاء."
+
+msgid "This charge has payments, so it cannot be cancelled."
+msgstr "هذا المستحق عليه مدفوعات، فلا يمكن إلغاؤه."
+
+msgid "More was paid on this charge than the new period allows."
+msgstr "المدفوع على هذا المستحق أكثر مما تسمح به الفترة الجديدة."
+
+msgid "The payment is more than what is left on the charge."
+msgstr "الدفعة أكبر من المتبقي على المستحق."
+
+msgid "This charge is closed and cannot take payments."
+msgstr "هذا المستحق مغلق ولا يقبل مدفوعات."
