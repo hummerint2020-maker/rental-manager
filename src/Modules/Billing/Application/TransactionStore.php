@@ -47,6 +47,20 @@ interface TransactionStore
      */
     public function liveAllocations(array $transactionIds, array $chargeIds): array;
 
+    /**
+     * Every allocation of the transaction, live and released, oldest first.
+     *
+     * @return list<Allocation>
+     */
+    public function allocationsOf(int $transactionId): array;
+
+    /**
+     * Every transaction of the renter, without locks, for reading credit.
+     *
+     * @return list<Transaction>
+     */
+    public function ofRenter(int $renterId): array;
+
     /** @param list<Allocation> $allocations */
     public function storeAllocations(array $allocations, ?int $createdBy, DateTimeImmutable $now): void;
 

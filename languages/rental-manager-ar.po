@@ -342,6 +342,18 @@ msgstr "الدفعة أكبر من المتبقي على المستحق."
 msgid "This charge is closed and cannot take payments."
 msgstr "هذا المستحق مغلق ولا يقبل مدفوعات."
 
+msgid "A payment can only pay its own renter's charges."
+msgstr "لا يمكن أن تسدد الدفعة إلا مستحقات المستأجر نفسه."
+
+msgid "The split is more than the payment."
+msgstr "التوزيع أكبر من مبلغ الدفعة."
+
+msgid "Each charge can appear only once in a split."
+msgstr "يظهر كل مستحق مرة واحدة فقط في التوزيع."
+
+msgid "The renter does not have this much credit."
+msgstr "رصيد المستأجر لا يكفي لهذا المبلغ."
+
 msgid "Only a draft contract can be changed this way."
 msgstr "يمكن تعديل العقد بهذه الطريقة وهو مسودة فقط."
 

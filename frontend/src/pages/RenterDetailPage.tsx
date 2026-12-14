@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { Archive, ArchiveRestore, ArrowLeft, Eye, EyeOff, Pencil, Send } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowLeft, Eye, EyeOff, Pencil, Send, Wallet } from 'lucide-react';
 import { api, ApiError } from '../api';
 import { boot } from '../boot';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
@@ -123,7 +123,9 @@ export function RenterDetailPage() {
   const { id = '' } = useParams();
   const { t, locale } = useI18n();
   const client = useQueryClient();
-  const canManage = useMe().data?.current?.permissions.includes('renters.manage') ?? false;
+  const permissions = useMe().data?.current?.permissions ?? [];
+  const canManage = permissions.includes('renters.manage');
+  const canRecord = permissions.includes('payments.approve');
   const [editing, setEditing] = useState(false);
   const key = ['renter', id];
   const renter = useQuery({
@@ -165,32 +167,44 @@ export function RenterDetailPage() {
             <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{t('archived')}</span>
           ) : null}
         </div>
-        {canManage && !editing ? (
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setEditing(true)}>
-              <Pencil className="size-4" aria-hidden />
-              {t('edit')}
-            </Button>
-            {data.archived_at ? (
-              <Button variant="outline" onClick={() => restore.mutate()} disabled={restore.isPending}>
-                <ArchiveRestore className="size-4" aria-hidden />
-                {t('restore')}
+        {(canManage || canRecord) && !editing ? (
+          <div className="flex flex-wrap gap-2">
+            {canRecord ? (
+              <Button asChild>
+                <Link to={`/renters/${id}/payment`}>
+                  <Wallet className="size-4" aria-hidden />
+                  {t('recordPayment')}
+                </Link>
               </Button>
-            ) : (
-              <ConfirmDialog
-                trigger={
-                  <Button variant="outline">
-                    <Archive className="size-4" aria-hidden />
-                    {t('archive')}
+            ) : null}
+            {canManage ? (
+              <>
+                <Button variant="outline" onClick={() => setEditing(true)}>
+                  <Pencil className="size-4" aria-hidden />
+                  {t('edit')}
+                </Button>
+                {data.archived_at ? (
+                  <Button variant="outline" onClick={() => restore.mutate()} disabled={restore.isPending}>
+                    <ArchiveRestore className="size-4" aria-hidden />
+                    {t('restore')}
                   </Button>
-                }
-                title={t('archiveRenterTitle')}
-                description={t('archiveRenterHint')}
-                confirm={t('archive')}
-                cancel={t('cancel')}
-                onConfirm={() => archive.mutate()}
-              />
-            )}
+                ) : (
+                  <ConfirmDialog
+                    trigger={
+                      <Button variant="outline">
+                        <Archive className="size-4" aria-hidden />
+                        {t('archive')}
+                      </Button>
+                    }
+                    title={t('archiveRenterTitle')}
+                    description={t('archiveRenterHint')}
+                    confirm={t('archive')}
+                    cancel={t('cancel')}
+                    onConfirm={() => archive.mutate()}
+                  />
+                )}
+              </>
+            ) : null}
           </div>
         ) : null}
       </div>

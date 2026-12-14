@@ -77,11 +77,12 @@ export async function api<T>(method: string, path: string, body?: unknown, retry
  * A financial write: sends a fresh Idempotency-Key, and the same key again on the nonce retry, so the server runs
  * it once even when the request is repeated.
  */
-export async function apiOnce<T>(method: string, path: string, body?: unknown): Promise<T> {
-  return (await request<T>(method, path, body, true, newKey())).data;
+export async function apiOnce<T>(method: string, path: string, body?: unknown, key = newKey()): Promise<T> {
+  return (await request<T>(method, path, body, true, key)).data;
 }
 
-function newKey(): string {
+/** A fresh Idempotency-Key; a form keeps one per submission so a repeated submit is run once. */
+export function newKey(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);

@@ -15,6 +15,8 @@ import { ContractsPage } from './pages/ContractsPage';
 import { ContractWizard, EditContractPage } from './pages/ContractWizard';
 import { RenterDetailPage } from './pages/RenterDetailPage';
 import { NewRenterPage, RentersPage } from './pages/RentersPage';
+import { PaymentDetailPage } from './pages/PaymentDetailPage';
+import { RecordPaymentPage } from './pages/RecordPaymentPage';
 import { NewUnitPage, UnitsPage } from './pages/UnitsPage';
 import { Dashboard, Failed, Loading, NotFound, RenterHome } from './pages/Screens';
 import { useQueryClient } from '@tanstack/react-query';
@@ -91,7 +93,13 @@ function Guarded() {
               <Route path="/renters/new" element={<NewRenterPage />} />
             ) : null}
             <Route path="/renters/:id" element={<RenterDetailPage />} />
+            {data.current.permissions.includes('payments.approve') ? (
+              <Route path="/renters/:id/payment" element={<RecordPaymentPage />} />
+            ) : null}
           </>
+        ) : null}
+        {data.current.permissions.includes('payments.view') ? (
+          <Route path="/payments/:id" element={<PaymentDetailPage />} />
         ) : null}
         {data.current.permissions.includes('contracts.view') ? (
           <>

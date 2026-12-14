@@ -7,6 +7,8 @@ const fieldMessages: Record<string, MessageKey> = {
   too_large: 'fieldOutOfRange',
   too_small: 'fieldOutOfRange',
   invalid: 'fieldInvalid',
+  not_found: 'fieldNotFound',
+  currency_mismatch: 'fieldCurrency',
 };
 
 /** Field-level messages from a 400 validation_failed answer, or null when the error is not about fields. */

@@ -98,6 +98,47 @@ final class WpdbCharges extends TenantRepository implements ChargeStore
         return array_map(self::charge(...), $rows);
     }
 
+    public function byIds(array $ids): array
+    {
+        $ids = array_values(array_unique($ids));
+        if ($ids === []) {
+            return [];
+        }
+        $rows = $this->db->fetchAll(
+            'SELECT ' . self::COLUMNS . ' FROM %i WHERE account_id = %d AND id IN ('
+                . implode(', ', array_fill(0, count($ids), '%d')) . ') ORDER BY id',
+            $this->table,
+            $this->context->accountId,
+            ...$ids
+        );
+        return array_map(self::charge(...), $rows);
+    }
+
+    public function search(?int $renterId, ?int $contractId, array $statuses, int $offset, int $limit): array
+    {
+        $where = 'account_id = %d';
+        $params = [$this->context->accountId];
+        if ($renterId !== null) {
+            $where .= ' AND renter_id = %d';
+            $params[] = $renterId;
+        }
+        if ($contractId !== null) {
+            $where .= ' AND contract_id = %d';
+            $params[] = $contractId;
+        }
+        if ($statuses !== []) {
+            $where .= ' AND status IN (' . implode(', ', array_fill(0, count($statuses), '%s')) . ')';
+            array_push($params, ...$statuses);
+        }
+        $total = (int) $this->db->fetchValue('SELECT COUNT(*) FROM %i WHERE ' . $where, $this->table, ...$params);
+        $rows = $this->db->fetchAll(
+            'SELECT ' . self::COLUMNS . ' FROM %i WHERE ' . $where . ' ORDER BY due_date, id LIMIT %d OFFSET %d',
+            $this->table,
+            ...[...$params, $limit, $offset]
+        );
+        return [array_map(self::charge(...), $rows), $total];
+    }
+
     public function lock(array $ids, ?int $openOfRenter = null): array
     {
         $ids = array_values(array_unique(array_filter($ids, static fn (int $id): bool => $id > 0)));

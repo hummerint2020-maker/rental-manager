@@ -49,6 +49,9 @@ final class WpdbTransactions extends TenantRepository implements TransactionStor
             'amount' => $draft->amount->amount,
             'currency' => $draft->amount->currency,
             'received_on' => $draft->receivedOn->value,
+            'method' => $draft->method?->value,
+            'reference' => $draft->reference,
+            'reverses_transaction_id' => $draft->reversesTransactionId,
             'created_by' => $createdBy,
             'created_at' => $stamp,
             'updated_at' => $stamp,
@@ -151,6 +154,40 @@ final class WpdbTransactions extends TenantRepository implements TransactionStor
             (int) $row['charge_id'],
             new Money((int) $row['amount'], (string) $row['currency'])
         ), $rows);
+    }
+
+    public function allocationsOf(int $transactionId): array
+    {
+        $rows = $this->db->fetchAll(
+            'SELECT id, transaction_id, charge_id, amount, currency, reversed_at FROM %i'
+                . ' WHERE account_id = %d AND transaction_id = %d ORDER BY id',
+            $this->allocations,
+            $this->context->accountId,
+            $transactionId
+        );
+        return array_map(static function (array $row): Allocation {
+            $allocation = new Allocation(
+                (int) $row['id'],
+                (int) $row['transaction_id'],
+                (int) $row['charge_id'],
+                new Money((int) $row['amount'], (string) $row['currency'])
+            );
+            if ($row['reversed_at'] !== null) {
+                $allocation->release();
+            }
+            return $allocation;
+        }, $rows);
+    }
+
+    public function ofRenter(int $renterId): array
+    {
+        $rows = $this->db->fetchAll(
+            'SELECT ' . self::COLUMNS . ' FROM %i WHERE account_id = %d AND renter_id = %d ORDER BY id',
+            $this->transactions,
+            $this->context->accountId,
+            $renterId
+        );
+        return array_map(self::transaction(...), $rows);
     }
 
     public function storeAllocations(array $allocations, ?int $createdBy, DateTimeImmutable $now): void

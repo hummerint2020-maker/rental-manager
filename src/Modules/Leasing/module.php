@@ -12,6 +12,7 @@ use RentalManager\Kernel\Db\TablePrefix;
 use RentalManager\Kernel\Http\Route;
 use RentalManager\Kernel\Id\Ulid;
 use RentalManager\Kernel\Tenancy\AccountContext;
+use RentalManager\Modules\Billing\Api\PayerDirectory;
 use RentalManager\Modules\Leasing\Api\Query\RenterContracts;
 use RentalManager\Modules\Leasing\Api\Query\UnitOccupancy;
 use RentalManager\Modules\Leasing\Application\AmendmentStore;
@@ -19,6 +20,7 @@ use RentalManager\Modules\Leasing\Application\ContractLifecycle;
 use RentalManager\Modules\Leasing\Application\ContractReads;
 use RentalManager\Modules\Leasing\Application\ContractStore;
 use RentalManager\Modules\Leasing\Application\OpeningStore;
+use RentalManager\Modules\Leasing\Infrastructure\BillingPayers;
 use RentalManager\Modules\Leasing\Infrastructure\ContractQueries;
 use RentalManager\Modules\Leasing\Infrastructure\WpdbAmendments;
 use RentalManager\Modules\Leasing\Infrastructure\WpdbContracts;
@@ -75,6 +77,8 @@ return new ModuleDefinition('Leasing', static function (Container $root): void {
     $root->set(ContractLifecycle::class, ContractLifecycle::class, Lifetime::Scoped);
     $root->set(ContractReads::class, ContractReads::class, Lifetime::Scoped);
     $root->set(ContractsController::class, ContractsController::class, Lifetime::Scoped);
+    // Leasing may read both Billing and Renters, so it tells Billing who its renters are.
+    $root->set(PayerDirectory::class, BillingPayers::class, Lifetime::Scoped);
 }, routes: [
     new Route('GET', '/contracts', $controller, 'index', 'contracts.view'),
     new Route('POST', '/contracts', $controller, 'store', 'contracts.manage'),
