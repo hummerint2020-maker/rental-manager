@@ -20,3 +20,8 @@ export function useMe() {
     meta: { silent: true },
   });
 }
+
+/** The settings page holds the account settings card and the users card; either permission opens it. */
+export function canOpenSettings(permissions: string[] | undefined): boolean {
+  return (permissions ?? []).some((permission) => permission === 'account.settings.manage' || permission === 'account.users.manage');
+}

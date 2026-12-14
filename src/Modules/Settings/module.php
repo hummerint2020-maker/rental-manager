@@ -14,10 +14,15 @@ use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Settings\Api\AccountLocales;
 use RentalManager\Modules\Settings\Api\AccountSettingsInitializer;
 use RentalManager\Modules\Settings\Infrastructure\CrossAccount\WpdbAccountLocales;
+use RentalManager\Modules\Settings\Application\GetSettings;
+use RentalManager\Modules\Settings\Application\SettingsStore;
+use RentalManager\Modules\Settings\Application\UpdateSettings;
 use RentalManager\Modules\Settings\Infrastructure\WpdbAccountSettings;
+use RentalManager\Modules\Settings\Presentation\SettingsController;
+use RentalManager\Kernel\Http\Route;
 
 return new ModuleDefinition('Settings', static function (Container $root): void {
-    $root->factory(AccountSettingsInitializer::class, static function (Container $scope): AccountSettingsInitializer {
+    $settings = static function (Container $scope): WpdbAccountSettings {
         /** @var Connection $connection */
         $connection = $scope->get(Connection::class);
         /** @var AccountContext $context */
@@ -27,7 +32,12 @@ return new ModuleDefinition('Settings', static function (Container $root): void 
         /** @var TablePrefix $prefix */
         $prefix = $scope->get(TablePrefix::class);
         return new WpdbAccountSettings($connection, $context, $prefix->table('account_settings'), $clock);
-    }, Lifetime::Scoped);
+    };
+    $root->factory(AccountSettingsInitializer::class, $settings, Lifetime::Scoped);
+    $root->factory(SettingsStore::class, $settings, Lifetime::Scoped);
+    $root->set(GetSettings::class, GetSettings::class, Lifetime::Scoped);
+    $root->set(UpdateSettings::class, UpdateSettings::class, Lifetime::Scoped);
+    $root->set(SettingsController::class, SettingsController::class, Lifetime::Scoped);
     $root->factory(AccountLocales::class, static function (Container $c): AccountLocales {
         /** @var Connection $connection */
         $connection = $c->get(Connection::class);
@@ -35,4 +45,7 @@ return new ModuleDefinition('Settings', static function (Container $root): void 
         $prefix = $c->get(TablePrefix::class);
         return new WpdbAccountLocales($connection, $prefix->table('account_settings'));
     });
-});
+}, routes: [
+    new Route('GET', '/settings', SettingsController::class, 'show', 'account.settings.manage'),
+    new Route('PUT', '/settings', SettingsController::class, 'update', 'account.settings.manage'),
+]);

@@ -4,7 +4,7 @@ import { ApiError, currentAccount, setAccount } from './api';
 import { toLocale, useI18n } from './i18n';
 import { OwnerLayout } from './layouts/OwnerLayout';
 import { RenterLayout } from './layouts/RenterLayout';
-import { ME_KEY, useMe } from './me';
+import { canOpenSettings, ME_KEY, useMe } from './me';
 import { AccountPicker, NoAccess } from './pages/AccountPicker';
 import { AcceptInvitePage } from './pages/AcceptInvitePage';
 import { LoginPage } from './pages/LoginPage';
@@ -70,7 +70,7 @@ function Guarded() {
     <OwnerLayout me={data}>
       <Routes>
         <Route path="/" element={<Dashboard />} />
-        {data.current.permissions.includes('account.users.manage') ? (
+        {canOpenSettings(data.current.permissions) ? (
           <Route path="/settings" element={<SettingsPage />} />
         ) : null}
         <Route path="*" element={<NotFound />} />
