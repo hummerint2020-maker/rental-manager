@@ -36,6 +36,37 @@ final class ContractCharges implements ChargeScheduler
 
     public function schedule(ContractSchedule $terms): array
     {
+        return array_map(static fn (ScheduledCharge $line): ChargeLine => new ChargeLine(
+            $line->type->value,
+            $line->periodStart,
+            $line->periodEnd,
+            $line->dueDate,
+            $line->amount
+        ), $this->calculator()->schedule($this->terms($terms)));
+    }
+
+    public function amendRent(
+        ContractChargeLinks $links,
+        ContractSchedule $terms,
+        LocalDate $effective,
+        Money $newRent
+    ): array {
+        $drafts = array_map(static fn (ScheduledCharge $line): ChargeDraft => new ChargeDraft(
+            ChargeType::Rent,
+            $links->renterId,
+            $links->contractId,
+            $links->unitId,
+            $line->periodStart,
+            $line->periodEnd,
+            $line->dueDate,
+            $line->amount,
+            $links->graceDays
+        ), $this->calculator()->amended($this->terms($terms), $effective, $newRent));
+        return array_map(self::ref(...), $this->ledger->amendRent($links->contractId, $effective, $drafts));
+    }
+
+    private function terms(ContractSchedule $terms): ScheduleTerms
+    {
         $increase = IncreaseType::tryFrom($terms->increaseType);
         $schedule = new ScheduleTerms(
             $terms->startDate,
@@ -56,13 +87,7 @@ final class ContractCharges implements ChargeScheduler
         if ($errors !== []) {
             throw ValidationFailed::fields($errors);
         }
-        return array_map(static fn (ScheduledCharge $line): ChargeLine => new ChargeLine(
-            $line->type->value,
-            $line->periodStart,
-            $line->periodEnd,
-            $line->dueDate,
-            $line->amount
-        ), $this->calculator()->schedule($schedule));
+        return $schedule;
     }
 
     public function endContractOn(int $contractId, LocalDate $on): array

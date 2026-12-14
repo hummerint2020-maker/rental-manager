@@ -129,6 +129,14 @@ final class ErrorMapper
                 'The termination day must fall between the start and end dates.',
                 'rental-manager'
             ),
+            'invalid_effective_date' => __(
+                'The effective date must fall between the start and end dates.',
+                'rental-manager'
+            ),
+            'amendment_paid_period' => __(
+                'A period from the effective date is already paid. Reverse the payment first.',
+                'rental-manager'
+            ),
             'renewal_unit_fixed' => __('A renewal stays on the unit it renews.', 'rental-manager'),
             'deposit_already_transferred' => __('This deposit already moved to another contract.', 'rental-manager'),
             'opening_deposit_without_charge' => __(

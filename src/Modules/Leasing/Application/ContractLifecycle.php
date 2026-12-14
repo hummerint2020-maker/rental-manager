@@ -13,6 +13,7 @@ use RentalManager\Kernel\Errors\Conflict;
 use RentalManager\Kernel\Errors\DomainRuleException;
 use RentalManager\Kernel\Errors\NotFound;
 use RentalManager\Kernel\Errors\ValidationFailed;
+use RentalManager\Kernel\Money\Money;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Kernel\Time\LocalDate;
 use RentalManager\Modules\Billing\Api\ChargeLine;
@@ -22,6 +23,7 @@ use RentalManager\Modules\Billing\Api\ContractOpening;
 use RentalManager\Modules\Billing\Api\ContractSchedule;
 use RentalManager\Modules\Billing\Api\OpeningArrear;
 use RentalManager\Modules\Billing\Api\OpeningBalances;
+use RentalManager\Modules\Leasing\Domain\Amendment;
 use RentalManager\Modules\Leasing\Domain\Contract;
 use RentalManager\Modules\Leasing\Domain\ContractTerms;
 use RentalManager\Modules\Leasing\Domain\OpeningBalance;
@@ -45,6 +47,7 @@ final class ContractLifecycle
         private readonly ChargeScheduler $charges,
         private readonly OpeningStore $openings,
         private readonly OpeningBalances $openingBalances,
+        private readonly AmendmentStore $amendments,
         private readonly AccountRules $rules,
         private readonly AccountContext $context,
         private readonly Clock $clock
@@ -223,6 +226,70 @@ final class ContractLifecycle
             ]);
             return $contract;
         });
+    }
+
+    /**
+     * Changes the rent of an active contract from an effective date (DOMAIN §6, amendment; MVP: rent only). Unpaid
+     * rent from the first period starting on that day is charged again at the new rent; a paid or partly paid period
+     * in that range refuses the amendment with amendment_paid_period.
+     *
+     * @param array<string, mixed> $input effective_date (YYYY-MM-DD) and rent_amount (minor units)
+     */
+    public function amend(string $publicId, array $input): Amendment
+    {
+        $errors = [];
+        $effective = null;
+        try {
+            $effective = is_string($input['effective_date'] ?? null)
+                ? new LocalDate($input['effective_date'])
+                : throw new InvalidArgumentException();
+        } catch (InvalidArgumentException) {
+            $errors['effective_date'] = isset($input['effective_date']) ? 'invalid' : 'required';
+        }
+        $rent = $input['rent_amount'] ?? null;
+        if (is_string($rent) && preg_match('/^-?[0-9]{1,18}$/D', $rent) === 1) {
+            $rent = (int) $rent;
+        }
+        if (!is_int($rent)) {
+            $errors['rent_amount'] = $rent === null || $rent === '' ? 'required' : 'invalid';
+        } elseif ($rent <= 0) {
+            $errors['rent_amount'] = 'not_positive';
+        }
+        if ($errors !== [] || $effective === null || !is_int($rent)) {
+            throw ValidationFailed::fields($errors);
+        }
+        return $this->work->run(function () use ($publicId, $effective, $rent): Amendment {
+            $contract = $this->load($publicId, true);
+            $contract->checkAmendment($effective);
+            $terms = $contract->terms();
+            $newRent = new Money($rent, $terms->rent->currency);
+            $created = $this->charges->amendRent(
+                new ContractChargeLinks($contract->id, $terms->renterId, $terms->unitId, $terms->graceDays),
+                self::schedule($terms),
+                $effective,
+                $newRent
+            );
+            $amendment = $this->amendments->add(
+                $contract->id,
+                $effective,
+                $newRent,
+                count($created),
+                $this->context->userId,
+                $this->clock->now()
+            );
+            $this->audit->record('contract.amended', 'contract', $contract->id, [], [
+                'effective_date' => $effective->value,
+                'rent_amount' => $rent,
+                'charges_replaced' => count($created),
+            ]);
+            return $amendment;
+        });
+    }
+
+    /** @return list<Amendment> the contract's rent amendments, oldest first */
+    public function amendments(string $publicId): array
+    {
+        return $this->amendments->ofContract($this->load($publicId)->id);
     }
 
     public function close(string $publicId): Contract

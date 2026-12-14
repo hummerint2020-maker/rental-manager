@@ -106,6 +106,19 @@ final class Contract
         $this->closedAt = $now;
     }
 
+    /** Checks that a rent amendment from $effective can apply (DOMAIN §6): active, and the day inside the contract. */
+    public function checkAmendment(LocalDate $effective): void
+    {
+        $this->requireActive();
+        if ($effective->compare($this->terms->startDate) < 0 || $effective->compare($this->terms->endDate) > 0) {
+            throw new DomainRuleException(
+                'invalid_effective_date',
+                'The effective date must fall between the start and end dates.',
+                ['start_date' => $this->terms->startDate->value, 'end_date' => $this->terms->endDate->value]
+            );
+        }
+    }
+
     public function renewable(): bool
     {
         return $this->status === ContractStatus::Active || $this->status === ContractStatus::Ended;

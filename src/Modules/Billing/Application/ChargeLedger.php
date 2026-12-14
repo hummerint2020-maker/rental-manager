@@ -134,6 +134,60 @@ final class ChargeLedger
         return array_merge($changed, $this->cancelFutureUnpaid($contractId, $on, [ChargeType::Rent]));
     }
 
+    /**
+     * Applies a rent amendment (DOMAIN §6): the open, unpaid rent charges whose period starts on or after $effective
+     * are cancelled and charged again from $amended. A paid or partly paid charge in that range blocks the
+     * amendment; a waived one stays and its period is not charged again.
+     *
+     * @param list<ChargeDraft> $amended rent drafts for every period from $effective, in period order
+     * @return list<Charge> the new charges
+     */
+    public function amendRent(int $contractId, LocalDate $effective, array $amended): array
+    {
+        $now = $this->clock->now();
+        $affected = [];
+        foreach ($this->charges->ofContract($contractId, true) as $charge) {
+            if (
+                $charge->type !== ChargeType::Rent || $charge->periodStart === null
+                || $charge->status() === ChargeStatus::Cancelled || $charge->periodStart->compare($effective) < 0
+            ) {
+                continue;
+            }
+            if ($charge->paid()->amount > 0) {
+                throw new DomainRuleException(
+                    'amendment_paid_period',
+                    'A period from the effective date is already paid. Reverse the payment first.',
+                    ['period_start' => $charge->periodStart->value]
+                );
+            }
+            $affected[] = $charge;
+        }
+        $replaced = [];
+        foreach ($affected as $charge) {
+            if ($charge->status() === ChargeStatus::Waived) {
+                continue;
+            }
+            $charge->cancel($now);
+            $this->charges->save($charge, $this->context->userId, $now);
+            $replaced[(string) $charge->periodStart?->value] = true;
+        }
+        $created = [];
+        foreach ($amended as $draft) {
+            if ($draft->type !== ChargeType::Rent || $draft->contractId !== $contractId) {
+                throw new \InvalidArgumentException('An amendment only charges rent of the contract.');
+            }
+            if (isset($replaced[(string) $draft->periodStart?->value])) {
+                $created[] = $this->charges->add($draft, $this->context->userId, $now);
+            }
+        }
+        $this->audit->record('charges.amended', 'contract', $contractId, [], [
+            'effective_date' => $effective->value,
+            'cancelled' => count($replaced),
+            'created' => count($created),
+        ]);
+        return $created;
+    }
+
     public function transferDeposit(int $fromContractId, int $toContractId): void
     {
         $this->transfers->record($fromContractId, $toContractId, $this->context->userId, $this->clock->now());

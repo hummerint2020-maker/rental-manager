@@ -59,6 +59,15 @@ final class PausingCharges implements ChargeScheduler
         return $this->inner->endContractOn($contractId, $on);
     }
 
+    public function amendRent(
+        ContractChargeLinks $links,
+        ContractSchedule $terms,
+        LocalDate $effective,
+        Money $newRent
+    ): array {
+        return $this->inner->amendRent($links, $terms, $effective, $newRent);
+    }
+
     public function transferDeposit(int $fromContractId, int $toContractId): void
     {
         $this->inner->transferDeposit($fromContractId, $toContractId);

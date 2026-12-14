@@ -42,15 +42,56 @@ final class ScheduleCalculator
                 $deposit
             );
         }
+        return array_merge($lines, $this->rent(
+            $terms,
+            null,
+            fn (int $year): Money => $this->rentInYear($terms, $year)
+        ));
+    }
+
+    /**
+     * The rent charges an amendment makes (DOMAIN §6, amendment): every scheduled rent period that starts on or after
+     * $effective, charged from $newRent. The new rent is the rent of the first such period's contract year; later
+     * anniversaries raise it with the contract's increase rule, and the last period is prorated as usual.
+     *
+     * @return list<ScheduledCharge> rent in period order
+     */
+    public function amended(ScheduleTerms $terms, LocalDate $effective, Money $newRent): array
+    {
+        if ($terms->errors() !== []) {
+            throw new InvalidArgumentException('Check the schedule terms before calculating.');
+        }
+        if ($newRent->amount <= 0 || $newRent->currency !== $terms->rent->currency) {
+            throw new InvalidArgumentException('The new rent must be positive and in the contract currency.');
+        }
+        $firstYear = null;
+        return $this->rent($terms, $effective, function (int $year) use ($terms, $newRent, &$firstYear): Money {
+            $firstYear ??= $year;
+            return $this->increased($newRent, $terms, $year - $firstYear);
+        });
+    }
+
+    /**
+     * Rent lines in period order, skipping periods before the tracking start and, when given, before $from.
+     *
+     * @param callable(int): Money $rentForYear the full-period rent in a contract year (0 = the first year)
+     * @return list<ScheduledCharge>
+     */
+    private function rent(ScheduleTerms $terms, ?LocalDate $from, callable $rentForYear): array
+    {
+        $lines = [];
         $count = $terms->periodCount();
         for ($period = 0; $period < $count; ++$period) {
             $start = $terms->startDate->addMonthsClamped($period * $terms->frequency);
-            if ($terms->trackingStartDate !== null && $start->compare($terms->trackingStartDate) < 0) {
+            if (
+                ($terms->trackingStartDate !== null && $start->compare($terms->trackingStartDate) < 0)
+                || ($from !== null && $start->compare($from) < 0)
+            ) {
                 continue;
             }
             $next = $terms->startDate->addMonthsClamped(($period + 1) * $terms->frequency);
             $fullEnd = $next->addDays(-1);
-            $rent = $this->rentInYear($terms, intdiv($period * $terms->frequency, 12));
+            $rent = $rentForYear(intdiv($period * $terms->frequency, 12));
             $end = $fullEnd;
             $prorated = false;
             if ($fullEnd->compare($terms->endDate) > 0) {
@@ -81,7 +122,11 @@ final class ScheduleCalculator
     /** The rent after $years anniversaries, each increase rounded and then compounded on. */
     public function rentInYear(ScheduleTerms $terms, int $years): Money
     {
-        $rent = $terms->rent;
+        return $this->increased($terms->rent, $terms, $years);
+    }
+
+    private function increased(Money $rent, ScheduleTerms $terms, int $years): Money
+    {
         for ($year = 0; $year < $years; ++$year) {
             $rent = match ($terms->increaseType) {
                 IncreaseType::None => $rent,
