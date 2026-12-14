@@ -45,15 +45,15 @@ It does not change the tenant schema or commit the caller's transaction. CREATE/
 are required; cleanup failure makes the probe fail. A forcibly terminated PHP process may need
 an administrator to inspect leftover scratch tables; never delete business tables.
 
-The private-file spike exercises the planned protected-uploads fallback until T3.4 supplies the
-real PrivateStorage adapter. A random diagnostic directory below the actual uploads base has
-a harmless public control marker and a child protected by `.htaccess` and `index.php`.
-The public control must return HTTP 200 with exactly its marker. The private marker must return
-403/404 without marker leakage. HTTP requests have a five-second timeout, no redirects/cookies,
-and normal TLS verification. Network errors, blocked public controls, redirects/login responses,
-exposed markers and cleanup failures do not pass. Only known probe files/directories are removed.
-There is no renter data. Nginx does not enforce `.htaccess`: an exposed marker is a hosting failure.
-T3.4 must switch this probe to actual configured storage, including `RM_STORAGE_PATH`.
+The private-storage canary uses the real storage (T3.4). It writes a random marker through
+`PrivateLocalStorage` into the reserved all-zero account folder, reads it back, and removes it.
+When the storage lives in the uploads fallback, it also fetches the marker by its URL and requires
+403/404 without marker leakage, after a public control file in the uploads folder returned HTTP 200
+with exactly its marker. HTTP requests have a five-second timeout, no redirects/cookies, and normal
+TLS verification. Network errors, blocked public controls, redirects/login responses, exposed
+markers and cleanup failures do not pass. A root outside the web root has no URL, so it passes once
+the write/read/delete round trip works, with the detail "Outside the web root".
+Nginx does not enforce `.htaccess`: an exposed marker is a hosting failure; set `RM_STORAGE_PATH`.
 
 The scheduler probe queues only `rm_health_canary` in `rm-health`, with a random token and no
 tenant/business payload. **Pending** is not success. Run checks again after the normal runner
@@ -148,3 +148,25 @@ Without the constant the plugin creates one random key on first use and keeps it
 is safe: new values use it, and the stored key keeps opening the older ones. Keep a copy of the constant with your
 backups; without the key that sealed a value, that id number cannot be read again (its last four digits stay).
 
+
+## Private storage (T3.4)
+
+Uploaded files never live in a public folder by name. `Kernel\Storage\PrivateLocalStorage` keeps them in one
+folder per account, named by the account's public id, under random 32-hex names without an extension, and
+writes each file to a temporary name first and renames it, so a reader never sees half a file. Folders are
+created `0750`, files `0640`. Every folder gets an `.htaccess` that denies web access and an `index.php` that
+answers 404, so Apache refuses the files and no server lists a folder.
+
+Where the root is:
+
+1. `RM_STORAGE_PATH` in `wp-config.php`, when it is an absolute path outside the web root (`ABSPATH`,
+   `WP_CONTENT_DIR` and the server's document root, with `..` and links resolved). This is the recommended
+   setup, and the only safe one on Nginx. Example: `define('RM_STORAGE_PATH', '/home/site/rm-private');`.
+   The PHP user must be able to create it.
+2. Otherwise `wp-content/uploads/rm-private-<random>/`. The random part is made once and kept in the
+   non-autoloaded option `rm_storage_dir`. A `RM_STORAGE_PATH` inside the web root is ignored, and the health
+   page says so.
+
+Moving the root later means moving the folder with it; stored keys are relative to the root. Back up the
+storage root together with the database. [AHMED] On the production server, set `RM_STORAGE_PATH` to a folder
+outside `public_html` before documents are uploaded.

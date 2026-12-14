@@ -284,3 +284,12 @@ msgstr "استرجع هذا المستأجر من الأرشيف قبل دعوت
 
 msgid "This renter already has portal access."
 msgstr "لدى هذا المستأجر وصول إلى البوابة بالفعل."
+
+msgid "Outside the web root"
+msgstr "خارج المجلد العام للموقع"
+
+msgid "Uploads fallback"
+msgstr "مجلد محمي داخل uploads"
+
+msgid "RM_STORAGE_PATH is inside the web root"
+msgstr "المسار RM_STORAGE_PATH داخل المجلد العام للموقع، فتم تجاهله"
