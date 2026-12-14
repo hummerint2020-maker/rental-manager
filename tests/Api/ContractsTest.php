@@ -143,8 +143,17 @@ final class ContractsTest extends DatabaseTestCase
         self::assertSame([200, []], [$status, $body['data']]);
         [$status] = $this->call($renter, 'GET', '/contracts/' . $draft);
         self::assertSame(404, $status);
-        [$status] = $this->call($renter, 'POST', '/contracts', $this->terms());
-        self::assertSame(403, $status);
+        $id = '/contracts/' . $draft;
+        $denied = [
+            ['POST', '/contracts'], ['POST', '/contracts/preview'], ['PATCH', $id], ['GET', $id . '/schedule'],
+            ['PUT', $id . '/opening-balance'], ['POST', $id . '/activate'], ['POST', $id . '/terminate'],
+            ['POST', $id . '/amendments'], ['POST', $id . '/renew'], ['POST', $id . '/close'],
+            ['POST', $id . '/discard'],
+        ];
+        foreach ($denied as [$method, $path]) {
+            [$status] = $this->call($renter, $method, $path, $method === 'GET' ? null : [], [], 'a', 'denied-key-1');
+            self::assertSame(403, $status, $method . ' ' . $path);
+        }
 
         $this->call($owner, 'POST', '/contracts/' . $draft . '/activate', [], [], 'a', 'contract-key-r');
         [$status, $body] = $this->call($renter, 'GET', '/contracts');
