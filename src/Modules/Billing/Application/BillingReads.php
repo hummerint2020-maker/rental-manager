@@ -26,6 +26,7 @@ final class BillingReads
     public function __construct(
         private readonly TransactionStore $transactions,
         private readonly ChargeStore $charges,
+        private readonly ReceiptStore $receipts,
         private readonly Parties $parties,
         private readonly AccountContext $context,
         private readonly AccountRules $rules,
@@ -101,6 +102,11 @@ final class BillingReads
                 $payment->amount->currency
             )),
             'allocations' => $lines,
+            'receipt' => ($receipt = $this->receipts->byTransaction($payment->id)) === null ? null : [
+                'id' => $receipt->publicId,
+                'number' => $receipt->number,
+                'status' => $receipt->status()->value,
+            ],
             'created_at' => $payment->createdAt?->format('Y-m-d\TH:i:s\Z'),
         ];
     }

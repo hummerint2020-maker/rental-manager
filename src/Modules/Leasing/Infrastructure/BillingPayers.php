@@ -4,16 +4,23 @@ declare(strict_types=1);
 
 namespace RentalManager\Modules\Leasing\Infrastructure;
 
+use RentalManager\Modules\Billing\Api\Lease;
 use RentalManager\Modules\Billing\Api\Payer;
 use RentalManager\Modules\Billing\Api\PayerDirectory;
+use RentalManager\Modules\Leasing\Application\ContractStore;
+use RentalManager\Modules\Leasing\Domain\Contract;
 use RentalManager\Modules\Renters\Api\RenterRef;
 use RentalManager\Modules\Renters\Api\RenterRegistry;
+use RentalManager\Modules\Units\Api\UnitRegistry;
 
-/** Lets Billing find the renters it records money for, through the Renters API. */
+/** Lets Billing find the renters it records money for, and the contracts and units its receipts name. */
 final class BillingPayers implements PayerDirectory
 {
-    public function __construct(private readonly RenterRegistry $renters)
-    {
+    public function __construct(
+        private readonly RenterRegistry $renters,
+        private readonly ContractStore $contracts,
+        private readonly UnitRegistry $units
+    ) {
     }
 
     public function byPublicId(string $publicId): ?Payer
@@ -24,6 +31,26 @@ final class BillingPayers implements PayerDirectory
     public function byId(int $renterId): ?Payer
     {
         return self::payer($this->renters->byId($renterId));
+    }
+
+    public function leases(array $contractIds): array
+    {
+        $contracts = [];
+        foreach (array_values(array_unique($contractIds)) as $id) {
+            $contract = $this->contracts->findById($id);
+            if ($contract !== null) {
+                $contracts[$id] = $contract;
+            }
+        }
+        $units = $this->units->byIds(array_values(array_unique(array_map(
+            static fn (Contract $contract): int => $contract->terms()->unitId,
+            array_values($contracts)
+        ))));
+        $leases = [];
+        foreach ($contracts as $id => $contract) {
+            $leases[$id] = new Lease($id, $contract->publicId, ($units[$contract->terms()->unitId] ?? null)?->name);
+        }
+        return $leases;
     }
 
     private static function payer(?RenterRef $renter): ?Payer

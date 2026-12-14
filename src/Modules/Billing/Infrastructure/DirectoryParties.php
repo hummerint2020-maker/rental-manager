@@ -8,8 +8,9 @@ use RentalManager\Modules\Billing\Api\Payer;
 use RentalManager\Modules\Billing\Api\PayerDirectory;
 use RentalManager\Modules\Billing\Application\Parties;
 use RentalManager\Modules\Billing\Domain\Party;
+use RentalManager\Modules\Billing\Domain\Tenancy;
 
-/** Reads renters through the directory Leasing provides. */
+/** Reads renters, contracts and units through the directory Leasing provides. */
 final class DirectoryParties implements Parties
 {
     public function __construct(private readonly PayerDirectory $directory)
@@ -24,6 +25,15 @@ final class DirectoryParties implements Parties
     public function byId(int $renterId): ?Party
     {
         return self::party($this->directory->byId($renterId));
+    }
+
+    public function tenancies(array $contractIds): array
+    {
+        $tenancies = [];
+        foreach ($this->directory->leases($contractIds) as $id => $lease) {
+            $tenancies[$id] = new Tenancy($lease->contractId, $lease->contractPublicId, $lease->unitName);
+        }
+        return $tenancies;
     }
 
     private static function party(?Payer $payer): ?Party

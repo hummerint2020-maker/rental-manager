@@ -13,6 +13,7 @@ use RentalManager\Modules\Billing\Domain\Ledger\AllocationLine;
 use RentalManager\Modules\Billing\Domain\Ledger\Transaction;
 use RentalManager\Modules\Billing\Domain\Party;
 use RentalManager\Modules\Billing\Domain\PaymentMethod;
+use RentalManager\Modules\Billing\Domain\Receipt;
 use RentalManager\Modules\Billing\Domain\TransactionDirection;
 use RentalManager\Modules\Billing\Domain\TransactionDraft;
 use RentalManager\Modules\Billing\Domain\TransactionKind;
@@ -20,12 +21,13 @@ use RentalManager\Modules\Billing\Domain\TransactionKind;
 /**
  * The core of taking money from a renter (DOMAIN §9, §10), shared by the owner's manual payment and, later, the
  * approval of a renter's submission: post the payment, lock the renter's charges, allocate it (the given split, or
- * FIFO by due date) and leave the rest as credit. Runs inside the caller's unit of work.
+ * FIFO by due date), leave the rest as credit and issue the receipt. Runs inside the caller's unit of work.
  */
 final class PaymentPosting
 {
     public function __construct(
         private readonly Ledgers $ledgers,
+        private readonly ReceiptIssuer $receipts,
         private readonly AuditLog $audit,
         private readonly EventRecorder $events
     ) {
@@ -33,7 +35,8 @@ final class PaymentPosting
 
     /**
      * @param list<array{charge: int, amount: Money}>|null $split null for FIFO
-     * @return array{Transaction, list<Allocation>, Money} the payment, its allocations and what stayed as credit
+     * @return array{Transaction, list<Allocation>, Money, Receipt} the payment, its allocations, what stayed as
+     *     credit and its receipt
      */
     public function post(
         Party $renter,
@@ -82,6 +85,11 @@ final class PaymentPosting
             'amount' => $amount->amount,
             'currency' => $amount->currency,
         ]);
-        return [$payment, $allocations, $credit];
+        $charges = [];
+        foreach ($allocations as $allocation) {
+            $charges[$allocation->chargeId] = $ledger->charge($allocation->chargeId);
+        }
+        $receipt = $this->receipts->issue($payment, $renter, $allocations, $charges);
+        return [$payment, $allocations, $credit, $receipt];
     }
 }

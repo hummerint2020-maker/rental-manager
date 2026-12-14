@@ -154,3 +154,71 @@ test('a renter cannot open the payment form', async ({ page }) => {
   await page.goto(`/app/renters/${RENTER}/payment`);
   await expect(page.getByRole('heading', { name: ar.notFound })).toBeVisible();
 });
+
+const RECEIPT = '01RECE1PTAAAAAAAAAAAAAAAAA';
+const summary = (over: Record<string, unknown> = {}) => ({
+  id: RECEIPT,
+  number: 'RCPT-2026-000001',
+  status: 'issued',
+  renter: { id: RENTER, name: 'منى حسن' },
+  payment_id: PAYMENT,
+  received_on: '2026-12-01',
+  amount: egp(1200000),
+  issued_at: '2026-12-14T10:00:00Z',
+  voided_at: null,
+  ...over,
+});
+const snapshot = {
+  version: 1,
+  number: 'RCPT-2026-000001',
+  issued_on: '2026-12-14',
+  issuer: { name: 'شركة الدلتا للعقارات', locale: 'ar' },
+  renter: { id: RENTER, name: 'منى حسن' },
+  contracts: [{ id: '01C0NTRACTAAAAAAAAAAAAAAAA', unit: 'شقة 12' }],
+  payment: { id: PAYMENT, received_on: '2026-12-01', method: 'instapay', reference: 'TX-99' },
+  currency: 'EGP',
+  amount: 1200000,
+  lines: [
+    { charge_id: DEPOSIT, type: 'deposit', description: null, period_start: null, period_end: null, due_date: '2027-01-01', contract_id: null, unit: 'شقة 12', amount: 1000000 },
+    { charge_id: JANUARY, type: 'rent', description: null, period_start: '2027-01-01', period_end: '2027-01-31', due_date: '2027-01-01', contract_id: null, unit: 'شقة 12', amount: 150000 },
+  ],
+  unallocated: 50000,
+  approved_at: '2026-12-14T10:00:00Z',
+  approved_by: 'أحمد',
+  replaces: null,
+};
+
+test('staff filter the receipt register and open a receipt drawn from its snapshot', async ({ page }) => {
+  const queries: Record<string, string>[] = [];
+  await mockApi(page, {
+    'GET me': () => ({ status: 200, body: { data: me([manager], manager) } }),
+    'GET receipts': (request) => {
+      const query = Object.fromEntries(new URL(request.url()).searchParams);
+      queries.push(query);
+      const rows = query.status === 'voided' ? [] : [summary()];
+      return { status: 200, body: { data: rows, meta: { page: 1, per_page: 25, total: rows.length } } };
+    },
+    [`GET receipts/${RECEIPT}`]: () => ({
+      status: 200,
+      body: { data: { ...summary({ status: 'voided' }), void_reason: 'خطأ في المبلغ', snapshot } },
+    }),
+  });
+
+  await page.goto('/app/');
+  await page.getByRole('navigation', { name: ar.mainNav }).getByRole('link', { name: ar.receipts }).click();
+  await expect(page.getByRole('heading', { name: ar.receipts })).toBeVisible();
+  await page.getByLabel(ar.receiptStatus).selectOption('voided');
+  await expect(page.getByText(ar.noReceipts)).toBeVisible();
+  await page.getByLabel(ar.receiptStatus).selectOption('');
+  await page.getByLabel(ar.fromDate).fill('2026-12-01');
+  await expect.poll(() => queries.at(-1)?.from).toBe('2026-12-01');
+
+  await page.getByRole('link', { name: /RCPT-2026-000001/ }).click();
+  await expect(page.getByRole('heading', { name: /RCPT-2026-000001/ })).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('خطأ في المبلغ');
+  await expect(page.getByText('شركة الدلتا للعقارات')).toBeVisible();
+  await expect(page.getByRole('cell', { name: ar.chargeDeposit })).toBeVisible();
+  await expect(page.getByRole('cell', { name: ar.keptAsCredit })).toBeVisible();
+  await expect(page.getByText('This receipt is not a tax invoice.')).toBeVisible();
+  await expect(page.getByText('هذا الإيصال ليس فاتورة ضريبية.', { exact: false })).toBeVisible();
+});
