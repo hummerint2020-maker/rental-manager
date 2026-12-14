@@ -1,14 +1,15 @@
-import { useEffect, useMemo, useState, type FormEvent, type SelectHTMLAttributes } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Save } from 'lucide-react';
-import { api, ApiError } from '../api';
+import { api } from '../api';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
-import { useI18n, type MessageKey } from '../i18n';
+import { Select } from '../components/ui/select';
+import { useI18n } from '../i18n';
 import { messageOf } from '../lib/errors';
-import { cn } from '../lib/utils';
+import { fieldErrors } from '../lib/fields';
 import { ME_KEY } from '../me';
 
 export type AccountSettings = {
@@ -26,25 +27,10 @@ type Field = keyof AccountSettings;
 /** Mirrors AccountSettings::CURRENCIES and ::ROUNDING_UNITS on the server. */
 const CURRENCIES = ['EGP', 'SAR', 'AED', 'QAR', 'USD', 'EUR', 'GBP'];
 const ROUNDING_UNITS = [1, 5, 10, 25, 50, 100];
-const fieldMessages: Record<string, MessageKey> = {
-  required: 'fieldRequired',
-  too_long: 'fieldTooLong',
-  too_large: 'fieldOutOfRange',
-  too_small: 'fieldOutOfRange',
-};
 
 function timezones(current: string): string[] {
   const zones = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
   return zones.includes(current) ? zones : [current, ...zones];
-}
-
-function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return (
-    <select
-      className={cn('min-h-10 w-full rounded-md border border-slate-300 bg-white ps-3 pe-8 text-sm', className)}
-      {...props}
-    />
-  );
 }
 
 export function AccountSettingsCard() {
@@ -79,13 +65,9 @@ function SettingsForm({ initial }: { initial: AccountSettings }) {
       setSaved(true);
     },
     onError: (error) => {
-      const fields = error instanceof ApiError ? (error.details.fields as Record<string, string> | undefined) : undefined;
+      const fields = fieldErrors(error, t);
       if (fields) {
-        setErrors(
-          Object.fromEntries(
-            Object.entries(fields).map(([field, code]) => [field, t(fieldMessages[code] ?? 'fieldNotAllowed')]),
-          ),
-        );
+        setErrors(fields);
       } else {
         setProblem(messageOf(error, t('somethingWrong')));
       }

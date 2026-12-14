@@ -9,6 +9,8 @@ import { AccountPicker, NoAccess } from './pages/AccountPicker';
 import { AcceptInvitePage } from './pages/AcceptInvitePage';
 import { LoginPage } from './pages/LoginPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { UnitDetailPage } from './pages/UnitDetailPage';
+import { NewUnitPage, UnitsPage } from './pages/UnitsPage';
 import { Dashboard, Failed, Loading, NotFound, RenterHome } from './pages/Screens';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -70,6 +72,13 @@ function Guarded() {
     <OwnerLayout me={data}>
       <Routes>
         <Route path="/" element={<Dashboard />} />
+        {data.current.permissions.includes('units.view') ? (
+          <>
+            <Route path="/units" element={<UnitsPage />} />
+            {data.current.permissions.includes('units.manage') ? <Route path="/units/new" element={<NewUnitPage />} /> : null}
+            <Route path="/units/:id" element={<UnitDetailPage />} />
+          </>
+        ) : null}
         {canOpenSettings(data.current.permissions) ? (
           <Route path="/settings" element={<SettingsPage />} />
         ) : null}

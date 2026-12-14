@@ -269,3 +269,9 @@ msgstr "لا يمكنك إزالة نفسك من الحساب."
 
 msgid "A renter's role cannot be changed here."
 msgstr "لا يمكن تغيير دور المستأجر من هنا."
+
+msgid "Your plan's limit for this item has been reached."
+msgstr "وصلت إلى الحد المسموح به في خطتك لهذا العنصر."
+
+msgid "A unit with an active contract cannot be archived."
+msgstr "لا يمكن أرشفة وحدة عليها عقد ساري."
