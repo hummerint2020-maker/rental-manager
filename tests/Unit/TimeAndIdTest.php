@@ -29,6 +29,20 @@ final class TimeAndIdTest extends TestCase
         new LocalDate('2023-02-29');
     }
 
+    public function testDaysAndDayOfMonthHelpers(): void
+    {
+        $date = new LocalDate('2028-02-28');
+        self::assertSame('2028-02-29', $date->addDays(1)->value);
+        self::assertSame('2028-03-01', $date->addDays(2)->value);
+        self::assertSame('2027-12-31', (new LocalDate('2028-01-01'))->addDays(-1)->value);
+        self::assertSame(29, $date->daysInMonth());
+        self::assertSame(28, (new LocalDate('2026-02-10'))->daysInMonth());
+        self::assertSame('2028-02-29', $date->withDayClamped(31)->value);
+        self::assertSame('2028-02-05', $date->withDayClamped(5)->value);
+        $this->expectException(InvalidArgumentException::class);
+        $date->withDayClamped(32);
+    }
+
     public function testTodayUsesAccountTimezoneForTheSameInstant(): void
     {
         $clock = new FrozenClock(new DateTimeImmutable('2026-07-01T01:00:00.123+03:00'));
