@@ -131,6 +131,10 @@ final class ErrorMapper
             ),
             'renewal_unit_fixed' => __('A renewal stays on the unit it renews.', 'rental-manager'),
             'deposit_already_transferred' => __('This deposit already moved to another contract.', 'rental-manager'),
+            'opening_deposit_without_charge' => __(
+                'The contract has no deposit charge to hold this amount.',
+                'rental-manager'
+            ),
             'account_required' => __('Choose an account to continue.', 'rental-manager'),
             'account_read_only' => __(
                 'This account is read-only. You can view data but not change it.',

@@ -27,7 +27,7 @@ if (!preg_match('/^' . preg_quote($wpdb->prefix, '/') . 'rm_test_migrations_[a-f
 }
 $db = new Connection($wpdb);
 $tables = [];
-foreach (['units', 'renters', 'contracts', 'charges', 'deposit_transfers'] as $name) {
+foreach (ContractServices::TABLES as $name) {
     $tables[$name] = $prefix . $name;
 }
 $lifecycle = ContractServices::lifecycle($db, $tables);

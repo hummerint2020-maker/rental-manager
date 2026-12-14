@@ -36,6 +36,7 @@ final class BoundaryInspector
         'account_settings' => 'Settings', 'memberships' => 'Identity', 'invitations' => 'Identity',
         'support_grants' => 'Identity', 'login_identifiers' => 'Identity', 'units' => 'Units',
         'renters' => 'Renters', 'contracts' => 'Leasing', 'contract_amendments' => 'Leasing',
+        'contract_openings' => 'Leasing',
         'charges' => 'Billing', 'payment_submissions' => 'Billing', 'submission_items' => 'Billing',
         'submission_events' => 'Billing', 'transactions' => 'Billing', 'allocations' => 'Billing',
         'receipts' => 'Billing', 'deposit_settlements' => 'Billing', 'deposit_settlement_lines' => 'Billing',

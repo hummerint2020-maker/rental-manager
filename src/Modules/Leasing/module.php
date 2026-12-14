@@ -15,8 +15,10 @@ use RentalManager\Modules\Leasing\Api\Query\RenterContracts;
 use RentalManager\Modules\Leasing\Api\Query\UnitOccupancy;
 use RentalManager\Modules\Leasing\Application\ContractLifecycle;
 use RentalManager\Modules\Leasing\Application\ContractStore;
+use RentalManager\Modules\Leasing\Application\OpeningStore;
 use RentalManager\Modules\Leasing\Infrastructure\ContractQueries;
 use RentalManager\Modules\Leasing\Infrastructure\WpdbContracts;
+use RentalManager\Modules\Leasing\Infrastructure\WpdbOpenings;
 
 return new ModuleDefinition('Leasing', static function (Container $root): void {
     $root->factory(ContractStore::class, static function (Container $scope): ContractStore {
@@ -29,6 +31,15 @@ return new ModuleDefinition('Leasing', static function (Container $root): void {
         /** @var Ulid $ids */
         $ids = $scope->get(Ulid::class);
         return new WpdbContracts($connection, $context, $prefix->table('contracts'), $ids);
+    }, Lifetime::Scoped);
+    $root->factory(OpeningStore::class, static function (Container $scope): OpeningStore {
+        /** @var Connection $connection */
+        $connection = $scope->get(Connection::class);
+        /** @var AccountContext $context */
+        $context = $scope->get(AccountContext::class);
+        /** @var TablePrefix $prefix */
+        $prefix = $scope->get(TablePrefix::class);
+        return new WpdbOpenings($connection, $context, $prefix->table('contract_openings'));
     }, Lifetime::Scoped);
     $root->set(ContractQueries::class, ContractQueries::class, Lifetime::Scoped);
     $root->factory(
