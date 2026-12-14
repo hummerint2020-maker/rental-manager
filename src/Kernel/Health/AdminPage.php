@@ -78,7 +78,9 @@ final class AdminPage
         foreach ($results as $result) {
             echo '<tr><td>' . esc_html(__($result->message, 'rental-manager')) . '</td><td>';
             $detail = $result->status === 'info' && $result->detail === ''
-                ? __('Not reported', 'rental-manager') : $result->detail;
+                ? __('Not reported', 'rental-manager')
+                // Versions have no catalog entry and come back unchanged; fixed notes such as storage modes translate.
+                : __($result->detail, 'rental-manager');
             echo esc_html($statuses[$result->status]) . '</td><td>' . esc_html($detail) . '</td></tr>';
         }
         echo '</tbody></table>';

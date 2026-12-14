@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace RentalManager\Kernel\Health;
 
+use RentalManager\Kernel\Storage\PrivateLocalStorage;
+use RentalManager\Kernel\Storage\StorageRoot;
 use RuntimeException;
 use Throwable;
 use wpdb;
@@ -66,6 +68,41 @@ final class Checks
         return $results;
     }
 
+    private static function storage(): Result
+    {
+        try {
+            $uploads = wp_upload_dir(null, false);
+            if ($uploads['error'] || !wp_mkdir_p($uploads['basedir'])) {
+                throw new RuntimeException('Uploads unavailable.');
+            }
+            $location = StorageRoot::location();
+        } catch (Throwable $error) {
+            return self::result('private_storage', false, 'Private storage HTTP canary');
+        }
+        $request = static function (string $url): array {
+            $response = wp_remote_get($url, [
+                'timeout' => 5,
+                'redirection' => 0,
+                'limit_response_size' => 4096,
+                'headers' => ['Cache-Control' => 'no-cache'],
+            ]);
+            if (is_wp_error($response)) {
+                throw new RuntimeException('Loopback failed.');
+            }
+            return [
+                'status' => wp_remote_retrieve_response_code($response),
+                'body' => wp_remote_retrieve_body($response),
+            ];
+        };
+        return (new StorageProbe(
+            new PrivateLocalStorage($location->path),
+            $location,
+            (string) $uploads['basedir'],
+            (string) $uploads['baseurl'],
+            $request
+        ))->run();
+    }
+
     public static function result(string $id, bool $passed, string $message, string $detail = ''): Result
     {
         return new Result($id, $passed ? 'pass' : 'fail', $message, $detail);
@@ -116,27 +153,7 @@ final class Checks
                 $results[] = self::result($id, false, 'Database diagnostic could not complete');
             }
         }
-        $uploads = wp_upload_dir(null, false);
-        if ($uploads['error'] || !wp_mkdir_p($uploads['basedir'])) {
-            $results[] = self::result('private_storage', false, 'Private storage HTTP canary');
-        } else {
-            $request = static function (string $url): array {
-                $response = wp_remote_get($url, [
-                    'timeout' => 5,
-                    'redirection' => 0,
-                    'limit_response_size' => 4096,
-                    'headers' => ['Cache-Control' => 'no-cache'],
-                ]);
-                if (is_wp_error($response)) {
-                    throw new RuntimeException('Loopback failed.');
-                }
-                return [
-                    'status' => wp_remote_retrieve_response_code($response),
-                    'body' => wp_remote_retrieve_body($response),
-                ];
-            };
-            $results[] = (new StorageProbe($uploads['basedir'], $uploads['baseurl'], $request))->run();
-        }
+        $results[] = self::storage();
         try {
             $results[] = (new SchedulerProbe())->run();
         } catch (Throwable $error) {

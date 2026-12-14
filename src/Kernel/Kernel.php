@@ -28,6 +28,7 @@ final class Kernel
         $kernel = new self(new Container());
         Audit\AuditServices::register($kernel->container);
         Http\HttpServices::register($kernel->container);
+        Storage\StorageServices::register($kernel->container);
         $kernel->modules = (new ModuleLoader())->load($kernel->container, dirname(__DIR__) . '/Modules');
         $kernel->container->set(Outbox\ListenerRegistry::class, new Outbox\ListenerRegistry($kernel->modules));
         $schema = new Migrations\SchemaGate(dirname(__DIR__, 2) . '/rental-manager.php');

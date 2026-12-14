@@ -142,3 +142,12 @@ msgstr ""
 
 msgid "This renter already has portal access."
 msgstr ""
+
+msgid "Outside the web root"
+msgstr ""
+
+msgid "Uploads fallback"
+msgstr ""
+
+msgid "RM_STORAGE_PATH is inside the web root"
+msgstr ""
