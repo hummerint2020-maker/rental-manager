@@ -166,6 +166,7 @@ final class AccountResolverTest extends DatabaseTestCase
             'role' => 'manager',
             'permissions' => RolePermissions::granted('manager'),
             'locale' => 'ar',
+            'currency' => 'EGP',
         ], $body['data']['current']);
         self::assertNotContains('account.users.manage', $body['data']['current']['permissions']);
 

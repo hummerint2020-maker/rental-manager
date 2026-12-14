@@ -10,8 +10,8 @@ use RentalManager\Modules\Identity\Api\Authorizer;
 use RentalManager\Modules\Settings\Api\AccountLocales;
 
 /**
- * GET /me: the signed-in user, their memberships, and the current account's permissions and locale when one
- * is chosen.
+ * GET /me: the signed-in user, their memberships, and the current account's permissions, locale and currency
+ * when one is chosen.
  */
 final class DescribeMe
 {
@@ -53,6 +53,7 @@ final class DescribeMe
                     'role' => $context->role,
                     'permissions' => $this->authorizer->permissions($context),
                     'locale' => $this->locales->locale($context->accountId),
+                    'currency' => $this->locales->currency($context->accountId),
                 ];
             } catch (ValidationFailed) {
                 // Several memberships and no header: the app shows the account switcher.

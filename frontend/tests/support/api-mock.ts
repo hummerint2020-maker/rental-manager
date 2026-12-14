@@ -20,12 +20,16 @@ export function me(memberships: Membership[], current: Membership | null, locale
       permissions: {
         owner: [
           'account.settings.manage', 'account.users.manage', 'units.view', 'units.manage',
-          'renters.view', 'renters.manage', 'renters.sensitive.view',
+          'renters.view', 'renters.manage', 'renters.sensitive.view', 'contracts.view', 'contracts.manage',
         ],
-        manager: ['units.view', 'units.manage', 'renters.view', 'renters.manage', 'renters.sensitive.view'],
-        renter: ['units.view', 'renters.view', 'renters.sensitive.view'],
+        manager: [
+          'units.view', 'units.manage', 'renters.view', 'renters.manage', 'renters.sensitive.view', 'contracts.view',
+          'contracts.manage',
+        ],
+        renter: ['units.view', 'renters.view', 'renters.sensitive.view', 'contracts.view'],
       }[current.role],
       locale,
+      currency: 'EGP',
     },
   };
 }

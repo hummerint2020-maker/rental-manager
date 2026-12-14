@@ -10,6 +10,9 @@ import { AcceptInvitePage } from './pages/AcceptInvitePage';
 import { LoginPage } from './pages/LoginPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { UnitDetailPage } from './pages/UnitDetailPage';
+import { ContractDetailPage } from './pages/ContractDetailPage';
+import { ContractsPage } from './pages/ContractsPage';
+import { ContractWizard, EditContractPage } from './pages/ContractWizard';
 import { RenterDetailPage } from './pages/RenterDetailPage';
 import { NewRenterPage, RentersPage } from './pages/RentersPage';
 import { NewUnitPage, UnitsPage } from './pages/UnitsPage';
@@ -88,6 +91,18 @@ function Guarded() {
               <Route path="/renters/new" element={<NewRenterPage />} />
             ) : null}
             <Route path="/renters/:id" element={<RenterDetailPage />} />
+          </>
+        ) : null}
+        {data.current.permissions.includes('contracts.view') ? (
+          <>
+            <Route path="/contracts" element={<ContractsPage />} />
+            {data.current.permissions.includes('contracts.manage') ? (
+              <>
+                <Route path="/contracts/new" element={<ContractWizard />} />
+                <Route path="/contracts/:id/edit" element={<EditContractPage />} />
+              </>
+            ) : null}
+            <Route path="/contracts/:id" element={<ContractDetailPage />} />
           </>
         ) : null}
         {canOpenSettings(data.current.permissions) ? (

@@ -39,4 +39,12 @@ interface ContractStore
      * @return list<int> those that have a live renewal
      */
     public function renewed(array $contractIds): array;
+
+    /**
+     * A page of contracts, newest start first.
+     *
+     * @param list<string> $statuses stored statuses to include; empty for all
+     * @return array{0: list<Contract>, 1: int} the page and the total
+     */
+    public function search(array $statuses, ?int $unitId, ?int $renterId, int $offset, int $limit): array;
 }

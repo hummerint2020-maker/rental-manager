@@ -6,7 +6,7 @@ export type Membership = { id: string; role: Role; account: { id: string; name: 
 export type Me = {
   user: { display_name: string; email: string };
   memberships: Membership[];
-  current: { account_id: string | null; role: Role; permissions: string[]; locale: string } | null;
+  current: { account_id: string | null; role: Role; permissions: string[]; locale: string; currency?: string } | null;
 };
 
 export const ME_KEY = ['me'] as const;

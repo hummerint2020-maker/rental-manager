@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { Archive, ArchiveRestore, ArrowLeft, Pencil } from 'lucide-react';
-import { api, ApiError } from '../api';
+import { Archive, ArchiveRestore, ArrowLeft, Pencil, Plus } from 'lucide-react';
+import { api, apiPage, ApiError } from '../api';
+import { formatDate, formatMoney, type Contract } from '../contracts';
+import { ContractStateBadge } from './ContractsPage';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
@@ -122,10 +124,56 @@ export function UnitDetailPage() {
         )}
       </Card>
 
+      <CurrentContract unitId={data.id} archived={data.archived_at !== null} />
+
       <Card>
-        <h2 className="mb-2 text-lg font-bold">{t('currentContract')}</h2>
-        <p className="text-sm text-slate-600">{t('noContractYet')}</p>
+        <h2 className="mb-2 text-lg font-bold">{t('unitTimeline')}</h2>
+        <p className="text-sm text-slate-600">{t('unitTimelineSoon')}</p>
       </Card>
     </section>
+  );
+}
+
+/** The unit's active contract, if any, with a way to start one (PLAN T4.6). */
+function CurrentContract({ unitId, archived }: { unitId: string; archived: boolean }) {
+  const { t, locale } = useI18n();
+  const permissions = useMe().data?.current?.permissions ?? [];
+  const canView = permissions.includes('contracts.view');
+  const canManage = permissions.includes('contracts.manage');
+  const contracts = useQuery({
+    queryKey: ['contracts', 'unit', unitId],
+    queryFn: () => apiPage<Contract>(`contracts?unit_id=${unitId}&status=active&per_page=1`),
+    enabled: canView,
+    retry: false,
+    meta: { silent: true },
+  });
+  const current = contracts.data?.data[0];
+  return (
+    <Card>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold">{t('currentContract')}</h2>
+        {canManage && !archived ? (
+          <Button variant="outline" asChild>
+            <Link to={`/contracts/new?unit=${unitId}`}>
+              <Plus className="size-4" aria-hidden />
+              {t('newContract')}
+            </Link>
+          </Button>
+        ) : null}
+      </div>
+      {current ? (
+        <Link to={`/contracts/${current.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg p-2 hover:bg-slate-50">
+          <span className="flex flex-col text-sm">
+            <span className="font-medium">{current.renter?.name ?? '—'}</span>
+            <span className="text-slate-500">
+              {formatDate(current.start_date, locale)} – {formatDate(current.end_date, locale)} · {formatMoney(current.rent, locale)}
+            </span>
+          </span>
+          <ContractStateBadge state={current.state} />
+        </Link>
+      ) : (
+        <p className="text-sm text-slate-600">{t('noContractYet')}</p>
+      )}
+    </Card>
   );
 }

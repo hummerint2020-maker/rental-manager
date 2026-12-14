@@ -35,7 +35,7 @@ used only for the caller's own user id) and builds the `AccountContext`:
 The Identity gates then run with the route's permission. `GET /rental-manager/v1/me` is declared public so it
 works before an account is chosen, but answers 401 to guests. It returns the user's display name and email, every
 active membership with its account's public id and name, and `current` (account, role, permissions and the
-account's `locale` setting) when the header or a single membership picks an account; with several memberships
+account's `locale` and `currency` settings) when the header or a single membership picks an account; with several memberships
 and no header `current` is null.
 
 ## Invitations and sign-in (T2.4)
@@ -168,3 +168,23 @@ and `renters.sensitive.view` for their own record only.
   work, naming the owner, the renter who may see it and whether it is internal. A document belongs to one owner.
 - `DocumentSweep` runs hourly through Action Scheduler and removes pending documents older than 24 hours, one
   account at a time in an explicit system context.
+
+## Contracts (T4.6)
+
+Owners and managers hold `contracts.view` and `contracts.manage`; renters hold `contracts.view` for their own
+contracts only.
+
+- `GET /contracts` lists contracts by start date, newest first, 25 a page. Filters: `status` (`draft`, `active`,
+  `terminated`, `ended`, `discarded`), `unit_id` and `renter_id` (public ids; an unknown id gives an empty page).
+- `GET /contracts/{id}` adds the opening balance (staff only), the rent amendments and the contract's charges.
+- `POST /contracts`, `PATCH /contracts/{id}` (drafts only), `POST /contracts/preview` (the charges a set of terms
+  would create; nothing is stored), `GET /contracts/{id}/schedule` (the charges a stored draft would create),
+  `PUT /contracts/{id}/opening-balance`, `POST /contracts/{id}/renew` (optional `keep_deposit`),
+  `POST /contracts/{id}/close` and `POST /contracts/{id}/discard` need `contracts.manage`.
+- `POST /contracts/{id}/activate`, `/terminate` (`termination_date`) and `/amendments` (`effective_date`, `rent`)
+  change charges, so they need an `Idempotency-Key`.
+- Money fields (`rent`, `deposit`, opening `arrears[].amount`, `deposit_held`, `credit`) are
+  `{"amount", "currency"}` in the account currency; another currency is `currency_mismatch`. `late_fee_value`
+  and `increase_value` stay plain integers: minor units for a fixed value, basis points for a percent.
+- A renter sees only their own contracts that are active, terminated or ended; drafts, discarded contracts and
+  anyone else's contract answer 404, and a renter's detail has no opening balance.
