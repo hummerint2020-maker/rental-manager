@@ -16,6 +16,7 @@ use RentalManager\Modules\Billing\Api\OpeningBalances;
 use RentalManager\Modules\Billing\Application\ChargeLedger;
 use RentalManager\Modules\Billing\Application\ChargeStore;
 use RentalManager\Modules\Billing\Application\DepositTransfers;
+use RentalManager\Modules\Billing\Application\Ledgers;
 use RentalManager\Modules\Billing\Application\Openings;
 use RentalManager\Modules\Billing\Application\TransactionStore;
 use RentalManager\Modules\Billing\Infrastructure\ContractCharges;
@@ -63,6 +64,7 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
         );
     }, Lifetime::Scoped);
     $root->set(ChargeLedger::class, ChargeLedger::class, Lifetime::Scoped);
+    $root->set(Ledgers::class, Ledgers::class, Lifetime::Scoped);
     $root->set(Openings::class, Openings::class, Lifetime::Scoped);
     $root->set(ChargeScheduler::class, ContractCharges::class, Lifetime::Scoped);
     $root->set(OpeningBalances::class, ContractOpenings::class, Lifetime::Scoped);
