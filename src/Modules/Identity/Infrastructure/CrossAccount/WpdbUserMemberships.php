@@ -11,8 +11,8 @@ use RentalManager\Modules\Identity\Api\ActiveMembership;
 use RentalManager\Modules\Identity\Api\UserMemberships;
 
 /**
- * Reads memberships by user across accounts. Only the account resolver may use it, always for the
- * authenticated user's own id, before any account context exists.
+ * Reads memberships by user across accounts. Only the account resolver (for the signed-in user, before
+ * any account context exists) and session ending after a membership removal may use it.
  */
 final class WpdbUserMemberships implements UserMemberships, CrossAccount
 {

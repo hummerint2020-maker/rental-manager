@@ -17,7 +17,7 @@ if (!is_dir($root . '/migrations')) {
 }
 foreach (
     [
-        'rental-manager.php', 'build/manifest.json', 'vendor-prefixed/autoload.php',
+        'rental-manager.php', 'build/manifest.json', 'templates/app.php', 'vendor-prefixed/autoload.php',
         'vendor/woocommerce/action-scheduler/action-scheduler.php', 'assets/fonts/OFL.txt',
     ] as $required
 ) {

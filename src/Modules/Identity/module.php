@@ -28,6 +28,7 @@ use RentalManager\Modules\Identity\Application\InvitationLookup;
 use RentalManager\Modules\Identity\Application\InvitationStore;
 use RentalManager\Modules\Identity\Application\ListInvitations;
 use RentalManager\Modules\Identity\Application\LogIn;
+use RentalManager\Modules\Identity\Application\LogOut;
 use RentalManager\Modules\Identity\Application\LoginIdentifiers;
 use RentalManager\Modules\Identity\Application\MembershipStore;
 use RentalManager\Modules\Identity\Application\RemoveMembership;
@@ -129,6 +130,7 @@ return new ModuleDefinition(
         $root->set(InvitationsController::class, InvitationsController::class, Lifetime::Scoped);
         $root->set(AcceptInvitation::class, AcceptInvitation::class);
         $root->set(LogIn::class, LogIn::class);
+        $root->set(LogOut::class, LogOut::class);
         $root->set(AuthController::class, AuthController::class);
     },
     routes: [
@@ -151,6 +153,7 @@ return new ModuleDefinition(
             public: true,
             rateLimit: new RateLimit(10, 60)
         ),
+        new Route('POST', '/auth/logout', AuthController::class, 'logout', public: true),
     ],
     hooks: static function (Container $root): void {
         /** @var MobileLoginFilter $filter */
@@ -159,5 +162,6 @@ return new ModuleDefinition(
         /** @var Hardening $hardening */
         $hardening = $root->get(Hardening::class);
         Hardening::register($hardening);
+        WpAuthenticator::registerNonceRefresh();
     }
 );

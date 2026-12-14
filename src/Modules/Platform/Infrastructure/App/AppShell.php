@@ -1,0 +1,146 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RentalManager\Modules\Platform\Infrastructure\App;
+
+use RentalManager\Kernel\Migrations\SchemaGate;
+use RuntimeException;
+
+/**
+ * Serves the single-page app at /app/* from templates/app.php (PLAN T2.6): no theme and no wp_head, only the
+ * built bundle from build/manifest.json and the boot data. While the schema is not ready it answers 503.
+ */
+final class AppShell
+{
+    public const QUERY_VAR = 'rm_app';
+    public const REWRITE_OPTION = 'rm_app_rewrite';
+    private const REWRITE_VERSION = '1';
+    private const RULE = '^app(?:/.*)?$';
+
+    public function __construct(private readonly SchemaGate $schema, private readonly string $pluginFile)
+    {
+    }
+
+    public static function register(self $shell): void
+    {
+        add_action('init', [$shell, 'addRewrite']);
+        add_filter('query_vars', [$shell, 'queryVars']);
+        add_action('template_redirect', [$shell, 'serve'], 0);
+    }
+
+    public function addRewrite(): void
+    {
+        add_rewrite_rule(self::RULE, 'index.php?' . self::QUERY_VAR . '=1', 'top');
+        if (get_option(self::REWRITE_OPTION) !== self::REWRITE_VERSION) {
+            flush_rewrite_rules(false);
+            update_option(self::REWRITE_OPTION, self::REWRITE_VERSION, true);
+        }
+    }
+
+    /**
+     * @param list<string> $vars
+     * @return list<string>
+     */
+    public function queryVars(array $vars): array
+    {
+        $vars[] = self::QUERY_VAR;
+        return $vars;
+    }
+
+    public function serve(): void
+    {
+        if ((string) get_query_var(self::QUERY_VAR) !== '1') {
+            return;
+        }
+        $page = $this->page();
+        status_header($page['status']);
+        nocache_headers();
+        foreach ($page['headers'] as $name => $value) {
+            header($name . ': ' . $value);
+        }
+        echo $page['body']; // phpcs:ignore WordPress.Security.EscapeOutput -- built and escaped in templates/app.php.
+        exit;
+    }
+
+    /** @return array{status: int, headers: array<string, string>, body: string} */
+    public function page(): array
+    {
+        $html = ['Content-Type' => 'text/html; charset=utf-8', 'X-Content-Type-Options' => 'nosniff'];
+        if (!$this->schema->isReady()) {
+            return [
+                'status' => 503,
+                'headers' => $html + ['Retry-After' => '60'],
+                'body' => $this->notice(
+                    __('Rental Manager is being updated. Please try again in a minute.', 'rental-manager')
+                ),
+            ];
+        }
+        try {
+            $assets = $this->assets();
+        } catch (RuntimeException) {
+            return [
+                'status' => 503,
+                'headers' => $html + ['Retry-After' => '60'],
+                'body' => $this->notice(__('The app files are missing. Please contact support.', 'rental-manager')),
+            ];
+        }
+        $boot = $this->boot();
+        ob_start();
+        require dirname($this->pluginFile) . '/templates/app.php';
+        return ['status' => 200, 'headers' => $html, 'body' => (string) ob_get_clean()];
+    }
+
+    /** @return array<string, mixed> data the app reads from window.RentalManager before its first request */
+    public function boot(): array
+    {
+        $signedIn = is_user_logged_in();
+        return [
+            'basePath' => self::path(home_url('/app/')),
+            'restRoot' => esc_url_raw(rest_url('rental-manager/v1/')),
+            'nonce' => $signedIn ? wp_create_nonce('wp_rest') : '',
+            'nonceUrl' => esc_url_raw(admin_url('admin-ajax.php?action=rm_rest_nonce')),
+            'signedIn' => $signedIn,
+            'locale' => 'ar',
+        ];
+    }
+
+    /** @return array{scripts: list<string>, styles: list<string>, fonts: array{regular: string, bold: string}} */
+    public function assets(): array
+    {
+        $build = dirname($this->pluginFile) . '/build/';
+        $json = is_readable($build . 'manifest.json') ? file_get_contents($build . 'manifest.json') : false;
+        $manifest = is_string($json) ? json_decode($json, true) : null;
+        $entry = is_array($manifest) ? ($manifest['index.html'] ?? null) : null;
+        if (!is_array($entry) || !is_string($entry['file'] ?? null)) {
+            throw new RuntimeException('The app build manifest is missing or invalid.');
+        }
+        $plugin = $this->pluginFile;
+        $url = static fn (string $file): string => plugins_url('build/' . ltrim($file, '/'), $plugin);
+        $styles = [];
+        foreach ((array) ($entry['css'] ?? []) as $css) {
+            if (is_string($css)) {
+                $styles[] = $url($css);
+            }
+        }
+        // The PDF face, served from assets/fonts so the package carries one copy (PLAN T0.8).
+        $fonts = [
+            'regular' => plugins_url('assets/fonts/IBMPlexSansArabic-Regular.ttf', $plugin),
+            'bold' => plugins_url('assets/fonts/IBMPlexSansArabic-Bold.ttf', $plugin),
+        ];
+        return ['scripts' => [$url($entry['file'])], 'styles' => $styles, 'fonts' => $fonts];
+    }
+
+    private function notice(string $message): string
+    {
+        return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'
+            . esc_html__('Rental Manager', 'rental-manager') . '</title></head><body><p>'
+            . esc_html($message) . '</p></body></html>';
+    }
+
+    private static function path(string $url): string
+    {
+        $path = wp_parse_url($url, PHP_URL_PATH);
+        return is_string($path) && $path !== '' ? '/' . trim($path, '/') . '/' : '/app/';
+    }
+}

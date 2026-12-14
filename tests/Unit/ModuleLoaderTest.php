@@ -72,7 +72,7 @@ PHP);
                     'Platform' => ['GET /me'],
                     'Identity' => [
                         'GET /invitations', 'POST /invitations', 'DELETE /invitations/(?P<id>[^/]+)',
-                        'POST /invitations/accept', 'POST /auth/login',
+                        'POST /invitations/accept', 'POST /auth/login', 'POST /auth/logout',
                     ],
                     default => [],
                 },

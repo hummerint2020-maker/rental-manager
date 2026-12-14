@@ -5,6 +5,7 @@ parameters:
     level: 6
     scanFiles:
         - tests/Support/wordpress-tests.stub
+        - tests/Support/wordpress-constants.stub
         - tests/Support/mpdf-prefixed.stub
         - tests/Support/action-scheduler.stub
     paths:

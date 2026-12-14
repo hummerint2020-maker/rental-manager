@@ -7,15 +7,20 @@ namespace RentalManager\Modules\Platform\Application;
 use RentalManager\Kernel\Errors\Unauthenticated;
 use RentalManager\Kernel\Errors\ValidationFailed;
 use RentalManager\Modules\Identity\Api\Authorizer;
+use RentalManager\Modules\Settings\Api\AccountLocales;
 
-/** GET /me: the signed-in user, their memberships, and the current account's permissions when one is chosen. */
+/**
+ * GET /me: the signed-in user, their memberships, and the current account's permissions and locale when one
+ * is chosen.
+ */
 final class DescribeMe
 {
     public function __construct(
         private readonly ResolveAccount $resolver,
         private readonly AccountDirectory $accounts,
         private readonly UserProfiles $users,
-        private readonly Authorizer $authorizer
+        private readonly Authorizer $authorizer,
+        private readonly AccountLocales $locales
     ) {
     }
 
@@ -47,6 +52,7 @@ final class DescribeMe
                     'account_id' => $memberships[$context->accountId]['account']['id'] ?? null,
                     'role' => $context->role,
                     'permissions' => $this->authorizer->permissions($context),
+                    'locale' => $this->locales->locale($context->accountId),
                 ];
             } catch (ValidationFailed) {
                 // Several memberships and no header: the app shows the account switcher.

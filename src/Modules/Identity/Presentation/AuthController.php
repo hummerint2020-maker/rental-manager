@@ -10,12 +10,16 @@ use RentalManager\Kernel\Http\Request;
 use RentalManager\Kernel\Http\Response;
 use RentalManager\Modules\Identity\Application\AcceptInvitation;
 use RentalManager\Modules\Identity\Application\LogIn;
+use RentalManager\Modules\Identity\Application\LogOut;
 
-/** Public sign-in and invitation acceptance. Both are rate limited per IP by their routes. */
+/** Public sign-in, sign-out and invitation acceptance. Sign-in and acceptance are rate limited per IP. */
 final class AuthController extends BaseController
 {
-    public function __construct(private readonly AcceptInvitation $accept, private readonly LogIn $login)
-    {
+    public function __construct(
+        private readonly AcceptInvitation $accept,
+        private readonly LogIn $login,
+        private readonly LogOut $logout
+    ) {
     }
 
     public function acceptInvitation(Request $request): Response
@@ -37,6 +41,12 @@ final class AuthController extends BaseController
         $input->validate();
         $result = ($this->login)((string) $identifier, self::password($request, true), $remember ?? false);
         return $this->ok(['nonce' => $result['nonce']]);
+    }
+
+    public function logout(Request $request): Response
+    {
+        ($this->logout)();
+        return $this->noContent();
     }
 
     /** Passwords are taken as typed: Input::string would trim them. */

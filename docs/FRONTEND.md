@@ -1,56 +1,74 @@
-# T0.5 frontend scaffold
+# Frontend: the app shell (T0.5, T2.6)
 
-The standalone React 18/TypeScript application uses Vite, Tailwind CSS, React Router and a
-TanStack Query provider. It contains one translated test page, a language selector and a
-translated unknown-route page. There are no business APIs, authentication flows or hosting
-health checks. WordPress routing and the PHP app shell are later tasks.
+The client app is a React 18/TypeScript single-page app built with Vite, Tailwind CSS v4, React Router and
+TanStack Query. WordPress serves it at `/app/*` through `templates/app.php`.
 
-Arabic is the initial locale regardless of browser language. Both the HTML entry and runtime
-set `lang="ar" dir="rtl"`; changing the language updates document language, direction, title
-and all page copy from `src/locales/ar.json` or `en.json`. Locale selection is in memory only.
-Use logical spacing utilities (`ps`, `pe`, `ms`, `me`) and `text-start` for directional layout.
+## WordPress side
+
+`Platform\Infrastructure\App\AppShell` adds a rewrite rule for `^app(/.*)?$` (flushed once per rule version)
+and answers on `template_redirect` before the theme loads. The page has no theme and no `wp_head`: only the
+built CSS and JS from `build/manifest.json`, the IBM Plex Sans Arabic `@font-face` rules (served from
+`assets/fonts`, the same files the PDFs use, so the package carries one copy), and boot data in
+`window.RentalManager`:
+
+| Key | Value |
+| --- | --- |
+| `basePath` | path of `home_url('/app/')`, so a WordPress install in a subdirectory works |
+| `restRoot` | `rest_url('rental-manager/v1/')` |
+| `nonce` | a `wp_rest` nonce when signed in, else empty |
+| `nonceUrl` | `admin-ajax.php?action=rm_rest_nonce` |
+| `signedIn`, `locale` | sign-in state and the first-paint locale (`ar`) |
+
+Before rendering, the shell checks `SchemaGate::isReady()`; when the schema is not ready, or the build manifest
+is missing, it answers 503 with `Retry-After: 60` and a short Arabic notice. The gate applies only to `/app`.
+
+## SPA
+
+- `src/boot.ts` reads the boot data, with fallbacks for `npm run dev` and preview.
+- `src/api.ts` sends `X-WP-Nonce` and `X-RM-Account` (the chosen account is kept in `localStorage`), turns
+  `{error:{code,message,request_id}}` into `ApiError`, and on `rest_cookie_invalid_nonce` fetches a fresh
+  nonce from `nonceUrl` and retries once.
+- The guard asks `GET /me`: 401 goes to `/app/login`; a remembered account that answers 404 is forgotten; no
+  memberships shows "ask for an invitation"; several memberships and none chosen shows the account picker.
+  Owners and managers get a start-side sidebar with the dashboard; renters get a home page and a bottom
+  navigation bar. The header has the account switcher (when there is more than one account), the language
+  select and sign out.
+- The account's `locale` from `/me` sets the language; the language select overrides it for the visit.
+  Copy lives in `src/locales/ar.json` and `en.json`, which must keep the same keys.
+- Query and mutation failures that a screen does not handle itself show the global error toast with the
+  server's message and `request_id`.
+
+### Components
+
+UI components follow the shadcn/ui approach: small components written in this repo (`src/components/ui`) on
+top of Radix primitives (`radix-ui`: dropdown menu, toast, label, slot, direction provider), with `clsx` and
+`tailwind-merge` in `cn()` and `lucide-react` icons. Radix handles keyboard use, focus and ARIA and follows
+the RTL direction from `Direction.Provider`. See docs/QUESTIONS.md (T2.6) for why this stack was chosen.
+
+Use logical utilities only (`ms`/`me`, `ps`/`pe`, `start`/`end`, `text-start`/`text-end`, `rounded-s`/`rounded-e`,
+`border-s`/`border-e`). A Playwright test scans every file under `frontend/src` and fails on physical left/right
+classes, including variants, negative values and important modifiers. Icons that point a direction take
+`rtl:-scale-x-100`.
+
+## Commands
 
 Use Node 24 and npm:
 
 ```sh
 npm --prefix frontend ci
-npm --prefix frontend run dev
-```
-
-Open `http://127.0.0.1:5173/app/`. React Router is mounted at `/app`; Vite provides the
-development history fallback. This does not register `/app/` in WordPress yet.
-
-```sh
+npm --prefix frontend run dev        # http://127.0.0.1:5173/app/, no WordPress behind it
 npm --prefix frontend run build
 npm --prefix frontend exec -- playwright install chromium
 npm --prefix frontend test
-npm --prefix frontend run preview
 ```
 
-The build runs strict TypeScript checks before bundling. Vite writes hashed JS/CSS, an HTML
-entry and `manifest.json` into the dedicated root `build/` directory, clearing older outputs.
-Every frontend change must rebuild and commit the complete `build/` directory. CI rebuilds
-and rejects tracked differences or untracked files under `build/`, preventing stale releases.
-Assets use a relative base so deployment is
-not tied to a particular WordPress plugin URL. A future PHP shell should resolve entry assets
-through the manifest and the actual plugin URL, rather than hard-code hashed filenames.
-See [Vite's build options](https://vite.dev/config/build-options) and the
-[official Tailwind Vite integration](https://tailwindcss.com/docs/installation/using-vite).
+The build runs strict TypeScript checks, then writes hashed JS/CSS and `manifest.json` into the root `build/`
+directory. Every frontend change must rebuild and commit `build/`; CI rebuilds and rejects any difference.
 
-Preview mounts the built output at `/app/`, matching the SPA router, on port 4173.
-Playwright launches this preview server itself with a strict port; stop any existing preview
-before running tests. Browser tests exercise Arabic RTL with compiled styles, switching to
-English LTR and back, router fallback/home navigation, and dictionary/manifest integrity.
-Test artifacts go to ignored `tests/artifacts/frontend-playwright/`. The browser tests use
-the real production bundle; run build before test. Linux CI installs Chromium system
-dependencies with `playwright install --with-deps chromium`.
-
-The same Playwright suite scans all files under `frontend/src` for physical-direction Tailwind
-utilities, including variant prefixes, negative values and important modifiers. Use logical
-alternatives (`ms`/`me`, `ps`/`pe`, `start`/`end`, `text-start`/`text-end`, `rounded-s`/`rounded-e`,
-`border-s`/`border-e`). Fixture tests prove that the guard rejects physical classes and accepts
-logical ones. Tailwind scans only `src`, so test fixtures do not add utilities to production CSS.
-
-The T0.4 gate now detects the locked scaffold and enables npm install/build/test. Missing
-lockfiles or scripts still fail. CI preserves the PHP/database integration and release/activation
-smoke checks; no frontend placeholders are silently skipped for this scaffold.
+Playwright starts `vite preview` on port 4173 at `/app/` and runs against the production bundle, with the
+REST API mocked per test (`tests/support/api-mock.ts`). The tests cover sign-in to the empty Arabic dashboard,
+wrong passwords, the renter home, picking and switching accounts, forgetting a removed account, users with no
+account, nonce refresh, the error toast with request id, sign out, the account locale and language switch,
+unknown routes, dictionary parity and the manifest. The `/wp-admin` redirect for app users is covered in PHP
+by `tests/Integration/WordPressHardeningTest.php`, and the shell page itself by `AppShellTest.php`. Test
+artifacts go to the ignored `tests/artifacts/frontend-playwright/`.

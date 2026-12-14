@@ -11,6 +11,7 @@ use RentalManager\Kernel\Container\ModuleDefinition;
 use RentalManager\Kernel\Db\Connection;
 use RentalManager\Kernel\Db\TablePrefix;
 use RentalManager\Kernel\Http\Route;
+use RentalManager\Kernel\Migrations\SchemaGate;
 use RentalManager\Kernel\Http\RouteAuthorizer;
 use RentalManager\Kernel\Id\Ulid;
 use RentalManager\Kernel\Outbox\DueEvents;
@@ -23,6 +24,7 @@ use RentalManager\Modules\Platform\Application\ResolveAccount;
 use RentalManager\Modules\Platform\Application\UserProfiles;
 use RentalManager\Modules\Platform\Infrastructure\AccountResolver;
 use RentalManager\Modules\Platform\Infrastructure\AccountProvisioner;
+use RentalManager\Modules\Platform\Infrastructure\App\AppShell;
 use RentalManager\Modules\Platform\Infrastructure\Admin\AccountsAdminPage;
 use RentalManager\Modules\Platform\Infrastructure\CrossAccount\DueOutboxEvents;
 use RentalManager\Modules\Platform\Infrastructure\CrossAccount\WpdbAccountDirectory;
@@ -70,9 +72,16 @@ return new ModuleDefinition(
         $root->set(RouteAuthorizer::class, AccountResolver::class);
         $root->set(DescribeMe::class, DescribeMe::class);
         $root->set(MeController::class, MeController::class);
+        $root->factory(AppShell::class, static function (): AppShell {
+            $plugin = dirname(__DIR__, 3) . '/rental-manager.php';
+            return new AppShell(new SchemaGate($plugin), $plugin);
+        });
     },
     routes: [new Route('GET', '/me', MeController::class, 'show', public: true)],
     hooks: static function (Container $root): void {
         AccountsAdminPage::register($root);
+        /** @var AppShell $shell */
+        $shell = $root->get(AppShell::class);
+        AppShell::register($shell);
     }
 );

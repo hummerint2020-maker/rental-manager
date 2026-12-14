@@ -1,9 +1,11 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Direction } from 'radix-ui';
+import { boot } from './boot';
 import ar from './locales/ar.json';
 import en from './locales/en.json';
 
 export type Locale = 'ar' | 'en';
-type MessageKey = keyof typeof ar;
+export type MessageKey = keyof typeof ar;
 const dictionaries: Record<Locale, Record<MessageKey, string>> = { ar, en };
 type I18n = {
   locale: Locale;
@@ -12,17 +14,22 @@ type I18n = {
 };
 const I18nContext = createContext<I18n | null>(null);
 
+export function toLocale(value: unknown): Locale {
+  return value === 'en' ? 'en' : 'ar';
+}
+
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocale] = useState<Locale>('ar');
+  const [locale, setLocale] = useState<Locale>(toLocale(boot.locale));
+  const dir = locale === 'ar' ? 'rtl' : 'ltr';
   useEffect(() => {
     document.documentElement.lang = locale;
-    document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.dir = dir;
     document.title = dictionaries[locale].appName;
-  }, [locale]);
+  }, [locale, dir]);
 
   return (
     <I18nContext.Provider value={{ locale, setLocale, t: (key) => dictionaries[locale][key] }}>
-      {children}
+      <Direction.Provider dir={dir}>{children}</Direction.Provider>
     </I18nContext.Provider>
   );
 }

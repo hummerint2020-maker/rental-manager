@@ -1,8 +1,14 @@
 @import "tailwindcss" source("./");
 
+/* IBM Plex Sans Arabic (the PDF face) is declared by templates/app.php from assets/fonts, so the package
+   ships one copy of the font. */
+@theme {
+  --font-sans: "IBM Plex Sans Arabic", Tahoma, Arial, sans-serif;
+}
+
 @layer base {
   body {
     margin: 0;
-    font-family: Tahoma, Arial, sans-serif;
+    font-family: var(--font-sans);
   }
 }

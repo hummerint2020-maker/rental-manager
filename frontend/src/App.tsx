@@ -1,40 +1,74 @@
-import { Link, Route, Routes } from 'react-router-dom';
-import { useI18n, type Locale } from './i18n';
+import { useEffect } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { ApiError, currentAccount, setAccount } from './api';
+import { toLocale, useI18n } from './i18n';
+import { OwnerLayout } from './layouts/OwnerLayout';
+import { RenterLayout } from './layouts/RenterLayout';
+import { ME_KEY, useMe } from './me';
+import { AccountPicker, NoAccess } from './pages/AccountPicker';
+import { LoginPage } from './pages/LoginPage';
+import { Dashboard, Failed, Loading, NotFound, RenterHome } from './pages/Screens';
+import { useQueryClient } from '@tanstack/react-query';
 
 export function App() {
-  const { locale, setLocale, t } = useI18n();
   return (
-    <main className="min-h-screen bg-slate-50 px-6 py-12 text-start text-slate-900">
-      <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <Link to="/" className="font-semibold text-teal-800">{t('appName')}</Link>
-          <label className="flex items-center gap-2 text-sm">
-            <span>{t('language')}</span>
-            <select
-              value={locale}
-              onChange={(event) => setLocale(event.target.value as Locale)}
-              className="rounded border border-slate-300 bg-white py-2 ps-3 pe-8"
-            >
-              <option value="ar">{t('arabic')}</option>
-              <option value="en">{t('english')}</option>
-            </select>
-          </label>
-        </header>
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="*" element={<Guarded />} />
+    </Routes>
+  );
+}
+
+/** Every page but /login needs a signed-in user and a chosen account (GET /me answers both). */
+function Guarded() {
+  const me = useMe();
+  const client = useQueryClient();
+  const { setLocale } = useI18n();
+  const accountLocale = me.data?.current?.locale;
+  const staleAccount = me.error instanceof ApiError && me.error.code === 'account_not_found' && currentAccount() !== null;
+
+  useEffect(() => {
+    if (accountLocale) setLocale(toLocale(accountLocale));
+  }, [accountLocale, setLocale]);
+
+  const chosen = me.data?.current?.account_id ?? null;
+  useEffect(() => {
+    if (chosen) setAccount(chosen);
+  }, [chosen]);
+
+  useEffect(() => {
+    // The remembered account is gone (membership removed): forget it and ask /me again.
+    if (staleAccount) {
+      setAccount(null);
+      void client.resetQueries({ queryKey: ME_KEY });
+    }
+  }, [staleAccount, client]);
+
+  if (me.isPending || staleAccount) return <Loading />;
+  if (me.isError) {
+    if (me.error instanceof ApiError && me.error.status === 401) return <Navigate to="/login" replace />;
+    return <Failed error={me.error} />;
+  }
+  const data = me.data;
+  if (data.memberships.length === 0) return <NoAccess />;
+  if (data.current === null) return <AccountPicker me={data} />;
+
+  if (data.current.role === 'renter') {
+    return (
+      <RenterLayout me={data}>
         <Routes>
-          <Route path="/" element={
-            <section>
-              <h1 className="mb-3 text-2xl font-bold">{t('pageTitle')}</h1>
-              <p className="leading-8 text-slate-600">{t('description')}</p>
-            </section>
-          } />
-          <Route path="*" element={
-            <section>
-              <h1 className="mb-3 text-2xl font-bold">{t('notFound')}</h1>
-              <Link to="/" className="text-teal-800 underline">{t('home')}</Link>
-            </section>
-          } />
+          <Route path="/" element={<RenterHome me={data} />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
-      </div>
-    </main>
+      </RenterLayout>
+    );
+  }
+  return (
+    <OwnerLayout me={data}>
+      <Routes>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </OwnerLayout>
   );
 }
