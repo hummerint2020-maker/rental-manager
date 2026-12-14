@@ -39,6 +39,10 @@ is missing, it answers 503 with `Retry-After: 60` and a short Arabic notice. The
   (a select for other staff), remove with a confirm dialog, invite a manager by email or mobile (the link is
   shown once, with Copy), and pending invitations with revoke. `/invite#<token>` accepts an invitation. On
   small screens the owner sidebar is hidden and the same links sit under the header.
+- Owners and managers see Units (`/units`, needs `units.view`): search by name, type and status filters, a
+  "show archived" switch and paging, all kept in the address so Back returns to the same list. `/units/new`
+  (needs `units.manage`) adds a unit; `/units/<id>` shows the details card, edit in place, archive with a
+  confirm dialog or restore, and a contract card that stays empty until Phase 4.
 - The account's `locale` from `/me` sets the language; the language select overrides it for the visit.
   Copy lives in `src/locales/ar.json` and `en.json`, which must keep the same keys.
 - Query and mutation failures that a screen does not handle itself show the global error toast with the

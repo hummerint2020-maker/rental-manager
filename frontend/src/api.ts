@@ -61,25 +61,43 @@ type ErrorBody = {
   error?: { code?: string; message?: string; request_id?: string; details?: Record<string, unknown> };
 };
 
+export type PageMeta = { page: number; per_page: number; total: number };
+
+/** Joins the REST root and a path that may carry a query; plain permalinks put the route in ?rest_route=. */
+export function restUrl(path: string): string {
+  const clean = path.replace(/^\//, '');
+  return boot.restRoot + (boot.restRoot.includes('?') ? clean.replace('?', '&') : clean);
+}
+
 export async function api<T>(method: string, path: string, body?: unknown, retry = true): Promise<T> {
+  return (await request<T>(method, path, body, retry)).data;
+}
+
+/** A list endpoint's page and its {page, per_page, total}. */
+export async function apiPage<T>(path: string): Promise<{ data: T[]; meta: PageMeta }> {
+  const { data, meta } = await request<T[]>('GET', path);
+  return { data, meta: meta as PageMeta };
+}
+
+async function request<T>(method: string, path: string, body?: unknown, retry = true): Promise<{ data: T; meta?: unknown }> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (nonce) headers['X-WP-Nonce'] = nonce;
   if (account) headers['X-RM-Account'] = account;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const response = await fetch(boot.restRoot + path.replace(/^\//, ''), {
+  const response = await fetch(restUrl(path), {
     method,
     headers,
     credentials: 'same-origin',
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  if (response.status === 204) return undefined as T;
-  const payload = (await response.json().catch(() => null)) as (ErrorBody & { data?: unknown }) | null;
+  if (response.status === 204) return { data: undefined as T };
+  const payload = (await response.json().catch(() => null)) as (ErrorBody & { data?: unknown; meta?: unknown }) | null;
   if (!response.ok) {
     const error = payload?.error;
     const code = error?.code ?? payload?.code ?? 'internal_error';
     // WordPress rejects a stale cookie nonce before our code runs; fetch a fresh one and try once more.
     if (code === 'rest_cookie_invalid_nonce' && retry && (await refreshNonce())) {
-      return api<T>(method, path, body, false);
+      return request<T>(method, path, body, false);
     }
     throw new ApiError(
       response.status,
@@ -89,5 +107,5 @@ export async function api<T>(method: string, path: string, body?: unknown, retry
       error?.details ?? {},
     );
   }
-  return (payload && 'data' in payload ? payload.data : payload) as T;
+  return payload && 'data' in payload ? { data: payload.data as T, meta: payload.meta } : { data: payload as T };
 }

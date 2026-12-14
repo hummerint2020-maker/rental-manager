@@ -17,7 +17,11 @@ export function me(memberships: Membership[], current: Membership | null, locale
     current: current && {
       account_id: current.account.id,
       role: current.role,
-      permissions: current.role === 'owner' ? ['account.settings.manage', 'account.users.manage'] : [],
+      permissions: {
+        owner: ['account.settings.manage', 'account.users.manage', 'units.view', 'units.manage'],
+        manager: ['units.view', 'units.manage'],
+        renter: ['units.view'],
+      }[current.role],
       locale,
     },
   };

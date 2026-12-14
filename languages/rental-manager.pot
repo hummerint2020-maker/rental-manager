@@ -127,3 +127,9 @@ msgstr ""
 
 msgid "A renter's role cannot be changed here."
 msgstr ""
+
+msgid "Your plan's limit for this item has been reached."
+msgstr ""
+
+msgid "A unit with an active contract cannot be archived."
+msgstr ""

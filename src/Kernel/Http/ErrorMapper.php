@@ -73,6 +73,8 @@ final class ErrorMapper
             'own_role' => __('You cannot change your own role.', 'rental-manager'),
             'own_membership' => __('You cannot remove yourself from the account.', 'rental-manager'),
             'role_change_not_allowed' => __('A renter\'s role cannot be changed here.', 'rental-manager'),
+            'limit_reached' => __('Your plan\'s limit for this item has been reached.', 'rental-manager'),
+            'unit_has_active_contract' => __('A unit with an active contract cannot be archived.', 'rental-manager'),
             'account_required' => __('Choose an account to continue.', 'rental-manager'),
             'account_read_only' => __(
                 'This account is read-only. You can view data but not change it.',

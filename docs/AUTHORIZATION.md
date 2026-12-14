@@ -102,3 +102,23 @@ Owners (`account.settings.manage`) read and replace the account's settings:
 - The row is locked while it is compared and written. Saving the same values writes nothing; otherwise the
   change is audited as `settings.updated` with only the fields that changed.
 
+## Units (T3.2)
+
+Owners and managers hold `units.view` and `units.manage`; renters hold `units.view` for their own units only.
+
+- `GET /units` lists active units by name, 25 a page (`page`, `per_page` up to 100). Filters: `type`, `status`
+  (`available`, `maintenance`, `inactive`, `rented`, `reserved`), `archived=1` for archived units, and `q` for
+  part of the name. Unknown query fields are 400.
+- `GET /units/{id}`, `POST /units` (`name`, `type`, optional `availability_flag`, `address`, `notes`),
+  `PATCH /units/{id}` (any of those fields), `POST /units/{id}/archive` and `POST /units/{id}/restore`. Each
+  change is audited (`unit.created`, `unit.updated` with the changed fields, `unit.archived`, `unit.restored`).
+- `status` is derived (DOMAIN §5): `rented` or `reserved` when `Leasing\Api\Query\UnitOccupancy` reports an
+  active contract, otherwise the stored flag. Until Phase 4 that query reports no contracts, so every unit shows
+  its flag, archiving is never blocked, and renters see no units. A unit with an active contract cannot be
+  archived (422 `unit_has_active_contract`).
+- Renters get only `id`, `name`, `type` and `address`, and a unit that is not theirs answers 404.
+- `units.max` is a constant (`Units\Domain\UnitLimit::MAX`, 500 active units) until plans arrive in T9.1.
+  Archived units do not count, so a restore checks the limit too. Over the limit is 422 `limit_reached` with
+  `details.key` and `details.limit`. The check runs under the account's `units.quota` sequence row lock, so two
+  creates in one account wait for each other (tests/Integration/UnitQuotaConcurrencyTest.php).
+
