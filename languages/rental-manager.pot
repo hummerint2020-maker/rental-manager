@@ -232,3 +232,6 @@ msgstr ""
 
 msgid "This deposit already moved to another contract."
 msgstr ""
+
+msgid "The contract has no deposit charge to hold this amount."
+msgstr ""

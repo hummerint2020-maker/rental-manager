@@ -249,7 +249,7 @@ All tenant tables: `id BIGINT PK`, `public_id CHAR(26) UNIQUE` (where exposed), 
 - [Identity] `rm_memberships`(UNIQUE account_id,user_id), `rm_invitations`, `rm_support_grants`, `rm_login_identifiers`(user_id, type mobile|email, value UNIQUE)
 - [Units] `rm_units`
 - [Renters] `rm_renters`(party_type, full_name, mobile, email, id_number_enc, id_number_last4, employer, emergency_contact JSON, portal_user_id NULL)
-- [Leasing] `rm_contracts`(unit_id, renter_id, status, start_date, end_date, tracking_start_date, termination_date, rent_amount, currency, frequency, due_day NULL, grace_days, late_fee_type, late_fee_value, increase_type, increase_value, deposit_amount, renews_contract_id NULL, terms TEXT), `rm_contract_amendments`
+- [Leasing] `rm_contracts`(unit_id, renter_id, status, start_date, end_date, tracking_start_date, termination_date, rent_amount, currency, frequency, due_day NULL, grace_days, late_fee_type, late_fee_value, increase_type, increase_value, deposit_amount, renews_contract_id NULL, terms TEXT), `rm_contract_amendments`, `rm_contract_openings`(contract_id UNIQUE, payload JSON: draft opening balance until activation)
 - [Billing] `rm_charges`, `rm_payment_submissions`, `rm_submission_items`, `rm_submission_events`, `rm_transactions`, `rm_allocations`, `rm_receipts`, `rm_deposit_settlements`, `rm_deposit_settlement_lines`, `rm_deposit_transfers`, `rm_idempotency_keys`
 - [Expenses] `rm_expenses`  [Maintenance] `rm_maintenance_requests`, `rm_maintenance_updates`
 - [Documents] `rm_documents`  [Notifications] `rm_notifications`  [Activity] `rm_activity`

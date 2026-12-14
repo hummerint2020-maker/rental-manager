@@ -12,11 +12,15 @@ use RentalManager\Kernel\Id\Ulid;
 use RentalManager\Kernel\Money\RoundingMode;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Billing\Application\ChargeLedger;
+use RentalManager\Modules\Billing\Application\Openings;
 use RentalManager\Modules\Billing\Infrastructure\ContractCharges;
+use RentalManager\Modules\Billing\Infrastructure\ContractOpenings;
 use RentalManager\Modules\Billing\Infrastructure\WpdbCharges;
 use RentalManager\Modules\Billing\Infrastructure\WpdbDepositTransfers;
+use RentalManager\Modules\Billing\Infrastructure\WpdbTransactions;
 use RentalManager\Modules\Leasing\Application\ContractLifecycle;
 use RentalManager\Modules\Leasing\Infrastructure\WpdbContracts;
+use RentalManager\Modules\Leasing\Infrastructure\WpdbOpenings;
 use RentalManager\Modules\Renters\Infrastructure\RenterLookup;
 use RentalManager\Modules\Settings\Api\AccountRules;
 use RentalManager\Modules\Settings\Api\AccountRuleSet;
@@ -26,15 +30,19 @@ use RentalManager\Modules\Units\Infrastructure\UnitLookup;
 final class ContractServices
 {
     public const ACCOUNT = 7;
+    public const TABLES = [
+        'units', 'renters', 'contracts', 'contract_openings', 'charges', 'deposit_transfers', 'transactions',
+        'allocations',
+    ];
 
     /**
-     * @param array<string, string> $tables units, renters, contracts, charges and deposit_transfers
+     * @param array<string, string> $tables every name in TABLES
      * @param (callable(): void)|null $beforeCharges runs during activation, after the overlap check and before the
      *     charges are stored, while the unit row is locked
      */
     public static function lifecycle(Connection $db, array $tables, ?callable $beforeCharges = null): ContractLifecycle
     {
-        foreach (['units', 'renters', 'contracts', 'charges', 'deposit_transfers'] as $name) {
+        foreach (self::TABLES as $name) {
             if (!isset($tables[$name])) {
                 throw new \InvalidArgumentException('Missing fixture table ' . $name . '.');
             }
@@ -78,6 +86,14 @@ final class ContractServices
             $beforeCharges === null
                 ? new ContractCharges($ledger, $charges, $rules)
                 : new PausingCharges(new ContractCharges($ledger, $charges, $rules), $beforeCharges),
+            new WpdbOpenings($db, $context, $tables['contract_openings']),
+            new ContractOpenings(new Openings(
+                $charges,
+                new WpdbTransactions($db, $context, $tables['transactions'], $tables['allocations'], $ids),
+                $audit,
+                $context,
+                $clock
+            )),
             $rules,
             $context,
             $clock

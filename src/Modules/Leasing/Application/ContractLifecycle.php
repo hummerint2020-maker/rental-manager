@@ -18,9 +18,14 @@ use RentalManager\Kernel\Time\LocalDate;
 use RentalManager\Modules\Billing\Api\ChargeLine;
 use RentalManager\Modules\Billing\Api\ChargeScheduler;
 use RentalManager\Modules\Billing\Api\ContractChargeLinks;
+use RentalManager\Modules\Billing\Api\ContractOpening;
 use RentalManager\Modules\Billing\Api\ContractSchedule;
+use RentalManager\Modules\Billing\Api\OpeningArrear;
+use RentalManager\Modules\Billing\Api\OpeningBalances;
 use RentalManager\Modules\Leasing\Domain\Contract;
 use RentalManager\Modules\Leasing\Domain\ContractTerms;
+use RentalManager\Modules\Leasing\Domain\OpeningBalance;
+use RentalManager\Modules\Leasing\Domain\OpeningLine;
 use RentalManager\Modules\Renters\Api\RenterRegistry;
 use RentalManager\Modules\Settings\Api\AccountRules;
 use RentalManager\Modules\Units\Api\UnitRegistry;
@@ -38,6 +43,8 @@ final class ContractLifecycle
         private readonly UnitRegistry $units,
         private readonly RenterRegistry $renters,
         private readonly ChargeScheduler $charges,
+        private readonly OpeningStore $openings,
+        private readonly OpeningBalances $openingBalances,
         private readonly AccountRules $rules,
         private readonly AccountContext $context,
         private readonly Clock $clock
@@ -71,6 +78,10 @@ final class ContractLifecycle
             }
             $merged = array_intersect_key($changes, $current) + $current;
             $terms = $this->terms($merged, $contract->renewsContractId, $contract->terms()->depositCarriedOver);
+            $opening = $this->openings->of($contract->id, $terms->rent->currency);
+            if ($opening !== null && $opening->errors($terms) !== []) {
+                throw ValidationFailed::fields($opening->errors($terms));
+            }
             $contract->revise($terms);
             $this->contracts->save($contract, $this->clock->now());
             $after = $terms->toArray();
@@ -111,6 +122,10 @@ final class ContractLifecycle
             if ($renter === null || $renter->archived) {
                 throw new DomainRuleException('contract_renter_unavailable', 'The renter is archived or gone.');
             }
+            $opening = $this->openings->of($contract->id, $terms->rent->currency);
+            if ($opening !== null && $opening->errors($terms) !== []) {
+                throw ValidationFailed::fields($opening->errors($terms));
+            }
             $lines = $this->charges->schedule(self::schedule($terms));
             if ($this->contracts->overlaps($terms->unitId, $terms->startDate, $terms->endDate, $contract->id)) {
                 throw new Conflict('contract_overlap', 'Another contract holds this unit for some of these dates.');
@@ -121,16 +136,65 @@ final class ContractLifecycle
             $now = $this->clock->now();
             $contract->activate($now);
             $this->contracts->save($contract, $now);
-            $this->charges->generateForContract(
-                new ContractChargeLinks($contract->id, $terms->renterId, $terms->unitId, $terms->graceDays),
-                $lines
-            );
+            $links = new ContractChargeLinks($contract->id, $terms->renterId, $terms->unitId, $terms->graceDays);
+            $this->charges->generateForContract($links, $lines);
+            if ($opening !== null) {
+                $this->openingBalances->record($links, new ContractOpening(
+                    $terms->trackingStartDate ?? $terms->startDate,
+                    array_map(static fn (OpeningLine $line): OpeningArrear => new OpeningArrear(
+                        $line->description,
+                        $line->dueDate,
+                        $line->amount
+                    ), $opening->arrears),
+                    $opening->depositHeld,
+                    $opening->credit
+                ));
+            }
             $this->audit->record('contract.activated', 'contract', $contract->id, ['status' => 'draft'], [
                 'status' => 'active',
                 'charges' => count($lines),
+                'opening_balance' => $opening !== null,
             ]);
             return $contract;
         });
+    }
+
+    /**
+     * Sets the opening balance of a draft (DOMAIN §6, existing contract onboarding); activation records it. An empty
+     * input removes it.
+     *
+     * @param array<string, mixed> $input see OpeningInput
+     */
+    public function setOpeningBalance(string $publicId, array $input): OpeningBalance
+    {
+        return $this->work->run(function () use ($publicId, $input): OpeningBalance {
+            $contract = $this->load($publicId, true);
+            if ($contract->status()->value !== 'draft') {
+                throw new DomainRuleException('contract_not_draft', 'Only a draft contract can be changed.');
+            }
+            $terms = $contract->terms();
+            [$opening, $errors] = OpeningInput::read($input, $terms->rent->currency);
+            $errors += $opening?->errors($terms) ?? [];
+            if ($errors !== [] || $opening === null) {
+                throw ValidationFailed::fields($errors);
+            }
+            $before = $this->openings->of($contract->id, $terms->rent->currency);
+            $this->openings->put($contract->id, $opening, $this->context->userId, $this->clock->now());
+            $this->audit->record(
+                'contract.opening_balance_set',
+                'contract',
+                $contract->id,
+                $before?->toArray() ?? [],
+                $opening->toArray()
+            );
+            return $opening;
+        });
+    }
+
+    public function openingBalance(string $publicId): ?OpeningBalance
+    {
+        $contract = $this->load($publicId);
+        return $this->openings->of($contract->id, $contract->terms()->rent->currency);
     }
 
     /** @return list<ChargeLine> the charges activation would create, without storing anything */

@@ -12,12 +12,17 @@ use RentalManager\Kernel\Db\TablePrefix;
 use RentalManager\Kernel\Id\Ulid;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Billing\Api\ChargeScheduler;
+use RentalManager\Modules\Billing\Api\OpeningBalances;
 use RentalManager\Modules\Billing\Application\ChargeLedger;
 use RentalManager\Modules\Billing\Application\ChargeStore;
 use RentalManager\Modules\Billing\Application\DepositTransfers;
+use RentalManager\Modules\Billing\Application\Openings;
+use RentalManager\Modules\Billing\Application\TransactionStore;
 use RentalManager\Modules\Billing\Infrastructure\ContractCharges;
+use RentalManager\Modules\Billing\Infrastructure\ContractOpenings;
 use RentalManager\Modules\Billing\Infrastructure\WpdbCharges;
 use RentalManager\Modules\Billing\Infrastructure\WpdbDepositTransfers;
+use RentalManager\Modules\Billing\Infrastructure\WpdbTransactions;
 
 return new ModuleDefinition('Billing', static function (Container $root): void {
     $root->factory(ChargeStore::class, static function (Container $scope): ChargeStore {
@@ -40,6 +45,25 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
         $prefix = $scope->get(TablePrefix::class);
         return new WpdbDepositTransfers($connection, $context, $prefix->table('deposit_transfers'));
     }, Lifetime::Scoped);
+    $root->factory(TransactionStore::class, static function (Container $scope): TransactionStore {
+        /** @var Connection $connection */
+        $connection = $scope->get(Connection::class);
+        /** @var AccountContext $context */
+        $context = $scope->get(AccountContext::class);
+        /** @var TablePrefix $prefix */
+        $prefix = $scope->get(TablePrefix::class);
+        /** @var Ulid $ids */
+        $ids = $scope->get(Ulid::class);
+        return new WpdbTransactions(
+            $connection,
+            $context,
+            $prefix->table('transactions'),
+            $prefix->table('allocations'),
+            $ids
+        );
+    }, Lifetime::Scoped);
     $root->set(ChargeLedger::class, ChargeLedger::class, Lifetime::Scoped);
+    $root->set(Openings::class, Openings::class, Lifetime::Scoped);
     $root->set(ChargeScheduler::class, ContractCharges::class, Lifetime::Scoped);
+    $root->set(OpeningBalances::class, ContractOpenings::class, Lifetime::Scoped);
 });

@@ -218,6 +218,131 @@ final class ContractLifecycleTest extends DatabaseTestCase
         $this->expectCode('contract_not_finished', fn () => $this->lifecycle()->close($active->publicId));
     }
 
+    public function testTheOpeningBalanceIsRecordedOnActivationWithoutReceipts(): void
+    {
+        $tracking = $this->months(-1);
+        $draft = $this->draft($this->months(-14), $this->months(10)->addDays(-1), [
+            'deposit_amount' => 1000000,
+            'tracking_start_date' => $tracking->value,
+        ]);
+        $this->expectCode('not_found', fn () => $this->lifecycle('b')->setOpeningBalance($draft->publicId, []));
+        $opening = $this->lifecycle()->setOpeningBalance($draft->publicId, [
+            'arrears' => [
+                [
+                    'description' => 'Rent before registration',
+                    'due_date' => $this->months(-3)->value,
+                    'amount' => 750000,
+                ],
+                ['description' => ' Water ', 'due_date' => $this->months(-2)->value, 'amount' => '250000'],
+            ],
+            'deposit_held' => 600000,
+            'credit' => 50000,
+        ]);
+        self::assertSame('Water', $opening->arrears[1]->description);
+        self::assertSame(600000, $this->lifecycle()->openingBalance($draft->publicId)?->depositHeld?->amount);
+        $sequences = $this->db->get_results(
+            $this->db->prepare('SELECT * FROM %i ORDER BY 1', $this->db->prefix . 'rm_sequences'),
+            ARRAY_A
+        );
+
+        $active = $this->lifecycle()->activate($draft->publicId);
+
+        $byType = [];
+        foreach ($this->charges($active) as $charge) {
+            $byType[$charge->type][] = $charge;
+        }
+        self::assertCount(2, $byType['opening_balance']);
+        self::assertSame(1000000, array_sum(array_map(
+            static fn (ChargeRef $charge): int => $charge->amount->amount - $charge->paid->amount,
+            $byType['opening_balance']
+        )));
+        self::assertSame('Rent before registration', $byType['opening_balance'][0]->description);
+        self::assertCount(1, $byType['deposit']);
+        self::assertSame(600000, $byType['deposit'][0]->paid->amount);
+        self::assertSame('open', $byType['deposit'][0]->status);
+        $transactions = $this->db->get_results($this->db->prepare(
+            'SELECT kind, direction, status, amount, received_on FROM %i WHERE account_id = %d ORDER BY id',
+            $this->db->prefix . 'rm_transactions',
+            $this->world->a->id
+        ), ARRAY_A);
+        self::assertSame(
+            [['opening_deposit', 'in', 'posted', '600000'], ['opening_credit', 'in', 'posted', '50000']],
+            array_map(static fn (array $row): array => [
+                $row['kind'],
+                $row['direction'],
+                $row['status'],
+                $row['amount'],
+            ], $transactions)
+        );
+        self::assertSame([$tracking->value, $tracking->value], array_column($transactions, 'received_on'));
+        $allocated = (int) $this->db->get_var($this->db->prepare(
+            'SELECT COALESCE(SUM(amount), 0) FROM %i WHERE account_id = %d AND charge_id = %d AND reversed_at IS NULL',
+            $this->db->prefix . 'rm_allocations',
+            $this->world->a->id,
+            $byType['deposit'][0]->id
+        ));
+        self::assertSame(600000, $allocated);
+        $credit = array_sum(array_map('intval', array_column($transactions, 'amount'))) - $allocated;
+        self::assertSame(50000, $credit, 'Credit is what came in and was not allocated (DOMAIN §10).');
+        self::assertSame($sequences, $this->db->get_results(
+            $this->db->prepare('SELECT * FROM %i ORDER BY 1', $this->db->prefix . 'rm_sequences'),
+            ARRAY_A
+        ), 'No receipt number is used.');
+        self::assertSame(1, $this->audits('opening_balance.recorded'));
+        $this->expectCode(
+            'contract_not_draft',
+            fn () => $this->lifecycle()->setOpeningBalance($draft->publicId, ['credit' => 1])
+        );
+    }
+
+    public function testTheOpeningBalanceIsCheckedAgainstTheContract(): void
+    {
+        $draft = $this->draft($this->months(1), $this->months(13)->addDays(-1), ['deposit_amount' => 100000]);
+        try {
+            $this->lifecycle()->setOpeningBalance($draft->publicId, [
+                'arrears' => [['description' => ' ', 'due_date' => '2026-02-30', 'amount' => 'x'], [
+                    'description' => 'Old rent',
+                    'due_date' => '2026-01-01',
+                    'amount' => -5,
+                ]],
+                'deposit_held' => 200000,
+            ]);
+            self::fail('The opening balance should be refused.');
+        } catch (ValidationFailed $error) {
+            self::assertEquals([
+                'opening_balance.arrears.0.due_date' => 'invalid',
+                'opening_balance.arrears.0.amount' => 'invalid',
+            ], $error->details()['fields']);
+        }
+        try {
+            $this->lifecycle()->setOpeningBalance($draft->publicId, [
+                'arrears' => [['description' => '', 'due_date' => '2026-01-01', 'amount' => -5]],
+                'deposit_held' => 200000,
+            ]);
+            self::fail('The opening balance should be refused.');
+        } catch (ValidationFailed $error) {
+            self::assertEquals([
+                'opening_balance.arrears.0.description' => 'required',
+                'opening_balance.arrears.0.amount' => 'not_positive',
+                'opening_balance.deposit_held' => 'exceeds_deposit',
+            ], $error->details()['fields']);
+        }
+        $this->lifecycle()->setOpeningBalance($draft->publicId, ['deposit_held' => 100000]);
+        try {
+            $this->lifecycle()->update($draft->publicId, ['deposit_amount' => 50000]);
+            self::fail('A smaller deposit than the one held should be refused.');
+        } catch (ValidationFailed $error) {
+            self::assertEquals(['opening_balance.deposit_held' => 'exceeds_deposit'], $error->details()['fields']);
+        }
+        $this->lifecycle()->setOpeningBalance($draft->publicId, []);
+        self::assertNull($this->lifecycle()->openingBalance($draft->publicId));
+        $this->lifecycle()->activate($draft->publicId);
+        self::assertSame(0, (int) $this->db->get_var($this->db->prepare(
+            'SELECT COUNT(*) FROM %i',
+            $this->db->prefix . 'rm_transactions'
+        )));
+    }
+
     /** @param array<string, mixed> $extra */
     private function draft(LocalDate $start, LocalDate $end, array $extra = []): Contract
     {

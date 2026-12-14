@@ -29,18 +29,16 @@ final class ContractActivationConcurrencyTest extends CommittedDatabaseTestCase
     protected function prepareCommittedFixtures(): void
     {
         $this->connection = new Connection($this->db);
-        $this->tables = [
-            'units' => $this->ownedTable('units'),
-            'renters' => $this->ownedTable('renters'),
-            'contracts' => $this->ownedTable('contracts'),
-            'charges' => $this->ownedTable('charges'),
-            'deposit_transfers' => $this->ownedTable('deposit_transfers'),
-        ];
+        $this->tables = [];
+        foreach (ContractServices::TABLES as $name) {
+            $this->tables[$name] = $this->ownedTable($name);
+        }
         $catalog = MigrationCatalog::load(dirname(__DIR__, 2) . '/migrations');
         $session = new MigrationSession($this->db, $this->migrationPrefix());
         foreach (
             ['0011_create_units', '0012_create_renters', '0014_create_charges', '0015_create_deposit_transfers',
-            '0016_create_contracts'] as $id
+            '0016_create_contracts', '0017_create_transactions', '0018_create_allocations',
+            '0019_create_contract_openings'] as $id
         ) {
             $session->withLock(static fn () => $catalog[$id]->up($session->schema()));
         }
