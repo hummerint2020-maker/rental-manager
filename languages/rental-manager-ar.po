@@ -275,3 +275,12 @@ msgstr "وصلت إلى الحد المسموح به في خطتك لهذا ال
 
 msgid "A unit with an active contract cannot be archived."
 msgstr "لا يمكن أرشفة وحدة عليها عقد ساري."
+
+msgid "A renter with an active contract cannot be archived."
+msgstr "لا يمكن أرشفة مستأجر عليه عقد ساري."
+
+msgid "Restore this renter before inviting them."
+msgstr "استرجع هذا المستأجر من الأرشيف قبل دعوته."
+
+msgid "This renter already has portal access."
+msgstr "لدى هذا المستأجر وصول إلى البوابة بالفعل."

@@ -33,5 +33,8 @@ interface MembershipStore
     /** Locks and counts the account's active owners. */
     public function lockActiveOwners(): int;
 
+    /** The user id of the active membership that holds this renter record, if any. */
+    public function activeUserForRenter(int $renterId): ?int;
+
     public function markRemoved(Membership $membership, DateTimeImmutable $now): void;
 }

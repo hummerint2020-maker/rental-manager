@@ -133,3 +133,12 @@ msgstr ""
 
 msgid "A unit with an active contract cannot be archived."
 msgstr ""
+
+msgid "A renter with an active contract cannot be archived."
+msgstr ""
+
+msgid "Restore this renter before inviting them."
+msgstr ""
+
+msgid "This renter already has portal access."
+msgstr ""

@@ -125,6 +125,18 @@ final class WpdbMemberships extends TenantRepository implements Memberships, Mem
         }
     }
 
+    public function activeUserForRenter(int $renterId): ?int
+    {
+        $userId = $this->db->fetchValue(
+            'SELECT user_id FROM %i WHERE account_id = %d AND renter_id = %d AND status = %s LIMIT 1',
+            $this->table,
+            $this->context->accountId,
+            $renterId,
+            'active'
+        );
+        return $userId === null ? null : (int) $userId;
+    }
+
     public function lockActive(string $publicId): ?Membership
     {
         $row = $this->db->fetchRow(

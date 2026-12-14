@@ -134,3 +134,17 @@ Existing frontend gates, build freshness, browser tests and release/activation s
 
 References: [Action Scheduler](https://actionscheduler.org/) and
 [mPDF font selection](https://mpdf.github.io/fonts-languages/automatic-font-selection.html).
+
+## Field encryption key (T3.3)
+
+Renter id numbers are encrypted. Set the key in `wp-config.php` so it lives outside the database:
+
+```php
+define('RM_ENCRYPTION_KEY', 'base64:...'); // php -r "echo base64_encode(random_bytes(32)), PHP_EOL;"
+```
+
+Without the constant the plugin creates one random key on first use and keeps it in the option `rm_field_key`
+(not autoloaded). That works, but a database copy then holds both the key and the data. Adding the constant later
+is safe: new values use it, and the stored key keeps opening the older ones. Keep a copy of the constant with your
+backups; without the key that sealed a value, that id number cannot be read again (its last four digits stay).
+
