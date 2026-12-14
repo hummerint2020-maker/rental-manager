@@ -104,7 +104,9 @@ test('a remembered account that is gone is forgotten', async ({ page }) => {
   });
   await page.goto('/app/');
   await expect(page.getByRole('heading', { name: ar.dashboard })).toBeVisible();
-  expect(requests.filter((request) => request.key === 'GET me').at(-1)?.headers['x-rm-account']).toBe(ACCOUNT_A);
+  // Asked again without the header; the single membership picks the account, which is then remembered.
+  expect(requests.filter((request) => request.key === 'GET me').at(-1)?.headers['x-rm-account']).toBeUndefined();
+  expect(await page.evaluate(() => window.localStorage.getItem('rm.account'))).toBe(ACCOUNT_A);
 });
 
 test('user with no memberships is told to ask for an invitation', async ({ page }) => {
@@ -142,7 +144,8 @@ test('failed request shows the global error toast with its request id, and sign 
   });
   await page.goto('/app/');
   await page.getByRole('button', { name: ar.signOut }).click();
-  const toast = page.getByRole('status').filter({ hasText: 'حدث خطأ في الخادم.' });
+  // The toast itself, not Radix's visually hidden announcer that repeats its text.
+  const toast = page.getByRole('listitem').filter({ hasText: 'حدث خطأ في الخادم.' });
   await expect(toast).toBeVisible();
   await expect(toast).toContainText(`${ar.requestId}: req-42`);
   await toast.getByRole('button', { name: ar.dismiss }).click();
