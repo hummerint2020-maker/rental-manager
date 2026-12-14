@@ -65,7 +65,7 @@ test('a rejected value is marked on its field and nothing else changes', async (
   await page.getByRole('button', { name: ar.save }).click();
   const prefix = page.getByLabel(ar.receiptPrefix);
   await expect(prefix).toHaveAttribute('aria-invalid', 'true');
-  await expect(prefix).toHaveAccessibleDescription(ar.fieldNotAllowed);
+  await expect(prefix).toHaveAccessibleDescription(ar.fieldInvalid);
   await expect(page.getByRole('listitem')).toHaveCount(0);
   await expect(page.getByText(ar.settingsSaved)).toHaveCount(0);
 });

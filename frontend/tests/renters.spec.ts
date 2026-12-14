@@ -40,7 +40,10 @@ test('staff search and filter the renters list', async ({ page }) => {
   await expect(page.getByRole('link', { name: /شركة الأمل/ })).toBeVisible();
   await page.getByLabel(ar.searchRenters).fill('الأمل');
   await page.getByRole('button', { name: ar.search }).click();
-  await page.getByLabel(ar.showArchivedRenters).check();
+  await expect(page).toHaveURL(/q=/);
+  // The address change lands in a transition, so click and then wait for the box to follow.
+  await page.getByLabel(ar.showArchivedRenters).click();
+  await expect(page.getByLabel(ar.showArchivedRenters)).toBeChecked();
   expect(queries[0]).toEqual({ page: '1', per_page: '25' });
   await expect.poll(() => queries.at(-1)).toEqual({ party_type: 'company', archived: '1', q: 'الأمل', page: '1', per_page: '25' });
 });
