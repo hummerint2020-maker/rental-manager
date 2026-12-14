@@ -18,7 +18,7 @@ final class HarnessTest extends DatabaseTestCase
         self::assertCount(13, $kernel->modules());
         foreach ($kernel->modules() as $name => $definition) {
             self::assertSame($name, $definition->name);
-            $withServices = ['Platform', 'Identity', 'Settings', 'Units', 'Renters', 'Leasing', 'Documents'];
+            $withServices = ['Platform', 'Identity', 'Settings', 'Units', 'Renters', 'Leasing', 'Documents', 'Billing'];
             if (in_array($name, $withServices, true)) {
                 self::assertNotNull($definition->services);
             } else {

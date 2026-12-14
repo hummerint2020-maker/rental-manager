@@ -4,6 +4,31 @@ declare(strict_types=1);
 
 namespace RentalManager\Modules\Billing;
 
+use RentalManager\Kernel\Container\Container;
+use RentalManager\Kernel\Container\Lifetime;
 use RentalManager\Kernel\Container\ModuleDefinition;
+use RentalManager\Kernel\Db\Connection;
+use RentalManager\Kernel\Db\TablePrefix;
+use RentalManager\Kernel\Id\Ulid;
+use RentalManager\Kernel\Tenancy\AccountContext;
+use RentalManager\Modules\Billing\Api\ChargeScheduler;
+use RentalManager\Modules\Billing\Application\ChargeLedger;
+use RentalManager\Modules\Billing\Application\ChargeStore;
+use RentalManager\Modules\Billing\Infrastructure\ContractCharges;
+use RentalManager\Modules\Billing\Infrastructure\WpdbCharges;
 
-return new ModuleDefinition('Billing');
+return new ModuleDefinition('Billing', static function (Container $root): void {
+    $root->factory(ChargeStore::class, static function (Container $scope): ChargeStore {
+        /** @var Connection $connection */
+        $connection = $scope->get(Connection::class);
+        /** @var AccountContext $context */
+        $context = $scope->get(AccountContext::class);
+        /** @var TablePrefix $prefix */
+        $prefix = $scope->get(TablePrefix::class);
+        /** @var Ulid $ids */
+        $ids = $scope->get(Ulid::class);
+        return new WpdbCharges($connection, $context, $prefix->table('charges'), $ids);
+    }, Lifetime::Scoped);
+    $root->set(ChargeLedger::class, ChargeLedger::class, Lifetime::Scoped);
+    $root->set(ChargeScheduler::class, ContractCharges::class, Lifetime::Scoped);
+});
