@@ -7,6 +7,7 @@ namespace RentalManager\Modules\Billing\Api;
 use RentalManager\Kernel\Errors\Conflict;
 use RentalManager\Kernel\Errors\DomainRuleException;
 use RentalManager\Kernel\Errors\NotFound;
+use RentalManager\Kernel\Errors\ValidationFailed;
 use RentalManager\Kernel\Money\Money;
 use RentalManager\Kernel\Time\LocalDate;
 
@@ -16,6 +17,14 @@ use RentalManager\Kernel\Time\LocalDate;
  */
 interface ChargeScheduler
 {
+    /**
+     * Calculates the contract's charges without storing anything: the preview, and the lines activation stores.
+     *
+     * @return list<ChargeLine> the deposit first, then rent in period order
+     * @throws ValidationFailed validation_failed, with the wrong fields in the details
+     */
+    public function schedule(ContractSchedule $terms): array;
+
     /**
      * Creates the contract's charges from schedule lines.
      *
@@ -52,6 +61,22 @@ interface ChargeScheduler
      * @throws NotFound when the charge is not in the account
      */
     public function waive(string $chargeId, string $reason): ChargeRef;
+
+    /**
+     * Ends the contract's rent on $on (termination, DOMAIN §6): unpaid rent after that day is cancelled and the
+     * period it falls in is shortened and prorated. The deposit and paid charges stay.
+     *
+     * @return list<ChargeRef> the charges that changed
+     * @throws DomainRuleException charge_paid_beyond_period when more was paid than the shortened period costs
+     */
+    public function endContractOn(int $contractId, LocalDate $on): array;
+
+    /**
+     * Records that a renewal keeps the deposit of the contract it renews (DOMAIN §6, renewal).
+     *
+     * @throws Conflict deposit_already_transferred when that deposit already moved to another contract
+     */
+    public function transferDeposit(int $fromContractId, int $toContractId): void;
 
     /** @return list<ChargeRef> the contract's charges, oldest first */
     public function chargesOf(int $contractId): array;

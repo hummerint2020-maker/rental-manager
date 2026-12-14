@@ -14,8 +14,10 @@ use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Billing\Api\ChargeScheduler;
 use RentalManager\Modules\Billing\Application\ChargeLedger;
 use RentalManager\Modules\Billing\Application\ChargeStore;
+use RentalManager\Modules\Billing\Application\DepositTransfers;
 use RentalManager\Modules\Billing\Infrastructure\ContractCharges;
 use RentalManager\Modules\Billing\Infrastructure\WpdbCharges;
+use RentalManager\Modules\Billing\Infrastructure\WpdbDepositTransfers;
 
 return new ModuleDefinition('Billing', static function (Container $root): void {
     $root->factory(ChargeStore::class, static function (Container $scope): ChargeStore {
@@ -28,6 +30,15 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
         /** @var Ulid $ids */
         $ids = $scope->get(Ulid::class);
         return new WpdbCharges($connection, $context, $prefix->table('charges'), $ids);
+    }, Lifetime::Scoped);
+    $root->factory(DepositTransfers::class, static function (Container $scope): DepositTransfers {
+        /** @var Connection $connection */
+        $connection = $scope->get(Connection::class);
+        /** @var AccountContext $context */
+        $context = $scope->get(AccountContext::class);
+        /** @var TablePrefix $prefix */
+        $prefix = $scope->get(TablePrefix::class);
+        return new WpdbDepositTransfers($connection, $context, $prefix->table('deposit_transfers'));
     }, Lifetime::Scoped);
     $root->set(ChargeLedger::class, ChargeLedger::class, Lifetime::Scoped);
     $root->set(ChargeScheduler::class, ContractCharges::class, Lifetime::Scoped);

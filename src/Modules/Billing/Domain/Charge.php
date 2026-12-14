@@ -139,8 +139,9 @@ final class Charge
     /** Ends the charge's period early with the matching smaller amount (termination's last, partial period). */
     public function shorten(LocalDate $periodEnd, Money $amount): void
     {
-        if ($this->status !== ChargeStatus::Open || $this->periodStart === null || $this->periodEnd === null) {
-            throw new DomainRuleException('charge_not_open', 'Only an open charge for a period can be shortened.');
+        $live = $this->status === ChargeStatus::Open || $this->status === ChargeStatus::Settled;
+        if (!$live || $this->periodStart === null || $this->periodEnd === null) {
+            throw new DomainRuleException('charge_not_open', 'Only a live charge for a period can be shortened.');
         }
         if ($periodEnd->compare($this->periodStart) < 0 || $periodEnd->compare($this->periodEnd) > 0) {
             throw new DomainRuleException('invalid_period', 'The new end must fall inside the charge\'s period.');

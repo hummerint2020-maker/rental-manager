@@ -111,6 +111,26 @@ final class ErrorMapper
             ),
             'allocation_exceeds_charge' => __('The payment is more than what is left on the charge.', 'rental-manager'),
             'charge_closed' => __('This charge is closed and cannot take payments.', 'rental-manager'),
+            'contract_not_draft' => __('Only a draft contract can be changed this way.', 'rental-manager'),
+            'contract_not_active' => __('Only an active contract can be changed this way.', 'rental-manager'),
+            'contract_not_finished' => __('A contract can be closed after its end date.', 'rental-manager'),
+            'contract_not_renewable' => __('Only an active or ended contract can be renewed.', 'rental-manager'),
+            'contract_already_renewed' => __('This contract already has a renewal.', 'rental-manager'),
+            'contract_overlap' => __('Another contract holds this unit for some of these dates.', 'rental-manager'),
+            'contract_unit_unavailable' => __(
+                'The unit is archived. Restore it before activating the contract.',
+                'rental-manager'
+            ),
+            'contract_renter_unavailable' => __(
+                'The renter is archived. Restore them before activating the contract.',
+                'rental-manager'
+            ),
+            'invalid_termination_date' => __(
+                'The termination day must fall between the start and end dates.',
+                'rental-manager'
+            ),
+            'renewal_unit_fixed' => __('A renewal stays on the unit it renews.', 'rental-manager'),
+            'deposit_already_transferred' => __('This deposit already moved to another contract.', 'rental-manager'),
             'account_required' => __('Choose an account to continue.', 'rental-manager'),
             'account_read_only' => __(
                 'This account is read-only. You can view data but not change it.',

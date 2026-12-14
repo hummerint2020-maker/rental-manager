@@ -14,6 +14,7 @@ use RentalManager\Modules\Billing\Domain\Charge;
 use RentalManager\Modules\Billing\Domain\ChargeDraft;
 use RentalManager\Modules\Billing\Domain\ChargeStatus;
 use RentalManager\Modules\Billing\Domain\ChargeType;
+use RentalManager\Modules\Billing\Domain\Schedule\ScheduleCalculator;
 
 /**
  * Creating, cancelling and waiving charges (DOMAIN §8). Every method runs inside the caller's unit of work, which
@@ -23,6 +24,7 @@ final class ChargeLedger
 {
     public function __construct(
         private readonly ChargeStore $charges,
+        private readonly DepositTransfers $transfers,
         private readonly AuditLog $audit,
         private readonly AccountContext $context,
         private readonly Clock $clock
@@ -99,6 +101,45 @@ final class ChargeLedger
             ]);
         }
         return $cancelled;
+    }
+
+    /**
+     * Ends the contract's rent on $on: cancels unpaid rent that starts later and shortens the period that contains
+     * $on, prorating its own amount over its own days with the account rounding rule.
+     *
+     * @return list<Charge> the changed charges
+     */
+    public function endContractOn(int $contractId, LocalDate $on, ScheduleCalculator $calculator): array
+    {
+        $now = $this->clock->now();
+        $changed = [];
+        foreach ($this->charges->ofContract($contractId, true) as $charge) {
+            $end = $charge->periodEnd();
+            if (
+                $charge->type !== ChargeType::Rent || $charge->periodStart === null || $end === null
+                || in_array($charge->status(), [ChargeStatus::Cancelled, ChargeStatus::Waived], true)
+                || $charge->periodStart->compare($on) > 0 || $end->compare($on) <= 0
+            ) {
+                continue;
+            }
+            $before = ['period_end' => $end->value, 'amount' => $charge->amount()->amount];
+            $charge->shorten($on, $calculator->prorate($charge->amount(), $charge->periodStart, $end, $on));
+            $this->charges->save($charge, $this->context->userId, $now);
+            $this->audit->record('charge.shortened', 'charge', $charge->id, $before, [
+                'period_end' => $on->value,
+                'amount' => $charge->amount()->amount,
+            ]);
+            $changed[] = $charge;
+        }
+        return array_merge($changed, $this->cancelFutureUnpaid($contractId, $on, [ChargeType::Rent]));
+    }
+
+    public function transferDeposit(int $fromContractId, int $toContractId): void
+    {
+        $this->transfers->record($fromContractId, $toContractId, $this->context->userId, $this->clock->now());
+        $this->audit->record('deposit.transferred', 'contract', $toContractId, [], [
+            'from_contract_id' => $fromContractId,
+        ]);
     }
 
     public function waive(string $publicId, string $reason): Charge

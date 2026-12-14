@@ -4,24 +4,75 @@ declare(strict_types=1);
 
 namespace RentalManager\Modules\Billing\Infrastructure;
 
+use RentalManager\Kernel\Errors\DomainRuleException;
+use RentalManager\Kernel\Errors\ValidationFailed;
 use RentalManager\Kernel\Money\Money;
 use RentalManager\Kernel\Time\LocalDate;
 use RentalManager\Modules\Billing\Api\ChargeLine;
 use RentalManager\Modules\Billing\Api\ChargeRef;
 use RentalManager\Modules\Billing\Api\ChargeScheduler;
 use RentalManager\Modules\Billing\Api\ContractChargeLinks;
+use RentalManager\Modules\Billing\Api\ContractSchedule;
 use RentalManager\Modules\Billing\Application\ChargeLedger;
 use RentalManager\Modules\Billing\Application\ChargeStore;
 use RentalManager\Modules\Billing\Domain\Charge;
 use RentalManager\Modules\Billing\Domain\ChargeDraft;
 use RentalManager\Modules\Billing\Domain\ChargeType;
-use RentalManager\Kernel\Errors\DomainRuleException;
+use RentalManager\Modules\Billing\Domain\Schedule\IncreaseType;
+use RentalManager\Modules\Billing\Domain\Schedule\ScheduleCalculator;
+use RentalManager\Modules\Billing\Domain\Schedule\ScheduledCharge;
+use RentalManager\Modules\Billing\Domain\Schedule\ScheduleTerms;
+use RentalManager\Modules\Settings\Api\AccountRules;
 
 /** Maps the ChargeScheduler Api onto the charge ledger and its DTOs. */
 final class ContractCharges implements ChargeScheduler
 {
-    public function __construct(private readonly ChargeLedger $ledger, private readonly ChargeStore $charges)
+    public function __construct(
+        private readonly ChargeLedger $ledger,
+        private readonly ChargeStore $charges,
+        private readonly AccountRules $rules
+    ) {
+    }
+
+    public function schedule(ContractSchedule $terms): array
     {
+        $increase = IncreaseType::tryFrom($terms->increaseType);
+        $schedule = new ScheduleTerms(
+            $terms->startDate,
+            $terms->endDate,
+            $terms->rent,
+            $terms->frequency,
+            $terms->dueDay,
+            $increase ?? IncreaseType::None,
+            $terms->increaseValue,
+            $terms->deposit,
+            $terms->depositCarriedOver,
+            $terms->trackingStartDate
+        );
+        $errors = $schedule->errors();
+        if ($increase === null) {
+            $errors['increase_type'] = 'not_allowed';
+        }
+        if ($errors !== []) {
+            throw ValidationFailed::fields($errors);
+        }
+        return array_map(static fn (ScheduledCharge $line): ChargeLine => new ChargeLine(
+            $line->type->value,
+            $line->periodStart,
+            $line->periodEnd,
+            $line->dueDate,
+            $line->amount
+        ), $this->calculator()->schedule($schedule));
+    }
+
+    public function endContractOn(int $contractId, LocalDate $on): array
+    {
+        return array_map(self::ref(...), $this->ledger->endContractOn($contractId, $on, $this->calculator()));
+    }
+
+    public function transferDeposit(int $fromContractId, int $toContractId): void
+    {
+        $this->ledger->transferDeposit($fromContractId, $toContractId);
     }
 
     public function generateForContract(ContractChargeLinks $links, array $lines): array
@@ -92,6 +143,12 @@ final class ContractCharges implements ChargeScheduler
             $charge->paid(),
             $charge->description
         );
+    }
+
+    private function calculator(): ScheduleCalculator
+    {
+        $rules = $this->rules->current();
+        return new ScheduleCalculator($rules->roundingMode, $rules->roundingUnit);
     }
 
     private static function type(string $type): ChargeType
