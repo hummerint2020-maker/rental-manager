@@ -56,6 +56,16 @@ final class ReceiptReads
     /** @return array<string, mixed> */
     public function receipt(string $publicId): array
     {
+        $receipt = $this->visible($publicId);
+        return self::summary($receipt) + [
+            'void_reason' => $receipt->voidReason(),
+            'snapshot' => $receipt->snapshot,
+        ];
+    }
+
+    /** A receipt of this account that the caller may see; a renter only sees their own. Anything else is a 404. */
+    public function visible(string $publicId): Receipt
+    {
         $receipt = $this->receipts->find($publicId);
         if (
             $receipt === null
@@ -63,10 +73,7 @@ final class ReceiptReads
         ) {
             throw new NotFound('not_found', 'Receipt not found.');
         }
-        return self::summary($receipt) + [
-            'void_reason' => $receipt->voidReason(),
-            'snapshot' => $receipt->snapshot,
-        ];
+        return $receipt;
     }
 
     /** @return array<string, mixed> */

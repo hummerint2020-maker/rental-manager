@@ -312,5 +312,7 @@
   "receiptVoidedNote": "تم إلغاء هذا الإيصال ولم يعد يُعتد به كإثبات للدفع.",
   "viewReceipt": "عرض الإيصال",
   "replacesReceipt": "بديل عن الإيصال",
-  "total": "الإجمالي"
+  "total": "الإجمالي",
+  "downloadPdf": "تنزيل PDF",
+  "preparingPdf": "جارٍ تجهيز الملف…"
 }

@@ -5,15 +5,17 @@ declare(strict_types=1);
 namespace RentalManager\Modules\Billing\Presentation;
 
 use RentalManager\Kernel\Http\BaseController;
+use RentalManager\Kernel\Http\FileResponse;
 use RentalManager\Kernel\Http\PageRequest;
 use RentalManager\Kernel\Http\Request;
 use RentalManager\Kernel\Http\Response;
+use RentalManager\Modules\Billing\Application\ReceiptPdfs;
 use RentalManager\Modules\Billing\Application\ReceiptReads;
 
-/** The receipt register, newest first, and one receipt with its snapshot (PLAN T5.3). */
+/** The receipt register, newest first, one receipt with its snapshot (PLAN T5.3) and its PDF (PLAN T5.4). */
 final class ReceiptsController extends BaseController
 {
-    public function __construct(private readonly ReceiptReads $reads)
+    public function __construct(private readonly ReceiptReads $reads, private readonly ReceiptPdfs $pdfs)
     {
     }
 
@@ -43,5 +45,11 @@ final class ReceiptsController extends BaseController
     public function show(Request $request): Response
     {
         return $this->ok($this->reads->receipt($this->publicId($request)));
+    }
+
+    public function pdf(Request $request): FileResponse
+    {
+        $file = ($this->pdfs)($this->publicId($request));
+        return new FileResponse($file->stream, $file->size, $file->mime, $file->filename);
     }
 }

@@ -1,13 +1,60 @@
 <?php
 
-namespace RentalManager\Vendor\Mpdf;
+namespace RentalManager\Vendor\Mpdf {
 
-/** Static-only surface of the Strauss-prefixed mPDF API used by the CLI and web spikes. */
+/** Static-only surface of the Strauss-prefixed mPDF API used by the CLI and web spikes and the receipt PDF. */
 class Mpdf
 {
     /** @param array<string, mixed> $config */
-    public function __construct(array $config = []) {}
+    public function __construct(array $config = [], ?Container\ContainerInterface $container = null) {}
     public function SetDirectionality(string $direction): void {}
     public function WriteHTML(string $html): void {}
     public function Output(string $filename, string $destination): ?string {}
+}
+
+}
+
+namespace RentalManager\Vendor\Mpdf\Http {
+
+interface ClientInterface
+{
+    /** @return mixed */
+    public function sendRequest(\RentalManager\Vendor\Psr\Http\Message\RequestInterface $request);
+}
+
+}
+
+namespace RentalManager\Vendor\Mpdf\File {
+
+interface LocalContentLoaderInterface
+{
+    /**
+     * @param string $path
+     * @return string|null
+     */
+    public function load($path);
+}
+
+}
+
+namespace RentalManager\Vendor\Psr\Http\Message {
+
+interface RequestInterface
+{
+}
+
+}
+
+namespace RentalManager\Vendor\Mpdf\Container {
+
+interface ContainerInterface
+{
+}
+
+class SimpleContainer implements ContainerInterface
+{
+    /** @param array<string, mixed> $services */
+    public function __construct(array $services) {}
+}
+
 }

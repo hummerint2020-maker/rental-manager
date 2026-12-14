@@ -7,10 +7,14 @@ namespace RentalManager\Kernel\Health;
 use ErrorException;
 use Closure;
 use FilesystemIterator;
+use RentalManager\Vendor\Mpdf\Container\SimpleContainer;
 use RentalManager\Vendor\Mpdf\Mpdf;
 use RuntimeException;
 
-/** Web spike: the plugin's isolated loader must already be active. */
+/**
+ * Renders HTML to PDF with the bundled Arabic/Latin font and no remote resources (PdfAssets refuses every load).
+ * The plugin's isolated loader must already be active.
+ */
 final class PdfRenderer
 {
     /** @param null|Closure(array<string, mixed>): Mpdf $createPdf */
@@ -19,6 +23,12 @@ final class PdfRenderer
     }
 
     public function render(string $uploads): string
+    {
+        return $this->html($uploads, PdfSample::html(), true);
+    }
+
+    /** Renders $html inside a fresh random folder under $uploads, which is removed again afterwards. */
+    public function html(string $uploads, string $html, bool $rtl): string
     {
         $base = realpath($uploads);
         if ($base === false || !is_dir($base)) {
@@ -41,9 +51,12 @@ final class PdfRenderer
         });
         try {
             $config = PdfFonts::config($directory);
-            $pdf = $this->createPdf === null ? new Mpdf($config) : ($this->createPdf)($config);
-            $pdf->SetDirectionality('rtl');
-            $pdf->WriteHTML(PdfSample::html());
+            $assets = new PdfAssets();
+            $pdf = $this->createPdf === null
+                ? new Mpdf($config, new SimpleContainer(['httpClient' => $assets, 'localContentLoader' => $assets]))
+                : ($this->createPdf)($config);
+            $pdf->SetDirectionality($rtl ? 'rtl' : 'ltr');
+            $pdf->WriteHTML($html);
             $body = $pdf->Output('', 'S');
             unset($pdf);
             if (!is_string($body) || !str_starts_with($body, '%PDF-') || strlen($body) < 1000) {

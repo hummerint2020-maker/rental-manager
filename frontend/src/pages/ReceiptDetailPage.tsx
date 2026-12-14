@@ -1,7 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
-import { api, ApiError } from '../api';
+import { ArrowLeft, FileDown } from 'lucide-react';
+import { api, apiDownload, ApiError } from '../api';
+import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { chargeTypeLabels, formatDate, formatMoney } from '../contracts';
 import { useI18n } from '../i18n';
@@ -28,6 +29,9 @@ export function ReceiptDetailPage() {
     retry: false,
     meta: { silent: true },
   });
+  const pdf = useMutation({
+    mutationFn: (number: string) => apiDownload(`receipts/${id}/pdf`, `${number}.pdf`),
+  });
 
   if (receipt.error instanceof ApiError && receipt.error.status === 404) return <NotFound />;
   if (!receipt.data) return <p className="text-sm text-slate-600">{t('loading')}</p>;
@@ -46,6 +50,10 @@ export function ReceiptDetailPage() {
           {t('receipt')} <span dir="ltr">{snapshot.number}</span>
         </h1>
         <ReceiptBadge status={data.status} />
+        <Button variant="outline" className="ms-auto" onClick={() => pdf.mutate(snapshot.number)} disabled={pdf.isPending}>
+          <FileDown className="size-4" aria-hidden />
+          {pdf.isPending ? t('preparingPdf') : t('downloadPdf')}
+        </Button>
       </div>
       {data.status === 'voided' ? (
         <p role="status" className="rounded-md bg-red-50 p-3 text-sm text-red-800">

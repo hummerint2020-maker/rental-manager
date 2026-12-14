@@ -95,6 +95,47 @@ export async function apiPage<T>(path: string): Promise<{ data: T[]; meta: PageM
   return { data, meta: meta as PageMeta };
 }
 
+/**
+ * Downloads a file endpoint (a GET that answers a stream) and hands it to the browser as a save, named as the
+ * server's Content-Disposition says or $fallback. Errors arrive as JSON and throw ApiError like any other call.
+ */
+export async function apiDownload(path: string, fallback: string, retry = true): Promise<void> {
+  const headers: Record<string, string> = { Accept: 'application/octet-stream, application/json' };
+  if (nonce) headers['X-WP-Nonce'] = nonce;
+  if (account) headers['X-RM-Account'] = account;
+  const response = await fetch(restUrl(path), { method: 'GET', headers, credentials: 'same-origin' });
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as ErrorBody | null;
+    const error = payload?.error;
+    const code = error?.code ?? payload?.code ?? 'internal_error';
+    if (code === 'rest_cookie_invalid_nonce' && retry && (await refreshNonce())) return apiDownload(path, fallback, false);
+    throw new ApiError(response.status, code, error?.message ?? payload?.message ?? '', error?.request_id ?? null, error?.details ?? {});
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName(response.headers.get('Content-Disposition')) ?? fallback;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function fileName(disposition: string | null): string | null {
+  if (!disposition) return null;
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+  if (encoded) {
+    try {
+      return decodeURIComponent(encoded[1]);
+    } catch {
+      // Fall through to the plain name.
+    }
+  }
+  const plain = /filename="([^"]+)"/i.exec(disposition);
+  return plain ? plain[1] : null;
+}
+
 async function request<T>(
   method: string,
   path: string,

@@ -6,13 +6,17 @@ namespace RentalManager\Tests\Api;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use RentalManager\Kernel\Container\Container;
 use RentalManager\Kernel\Http\Route;
+use RentalManager\Kernel\Http\StreamedRestResponse;
 use RentalManager\Kernel\Kernel;
+use RentalManager\Kernel\Storage\StorageInterface;
 use RentalManager\Tests\Support\DatabaseTestCase;
 use RentalManager\Tests\Support\World;
+use ReflectionProperty;
 use WP_REST_Request;
 
-/** Receipts issued with each payment, the register and one receipt (PLAN T5.3). */
+/** Receipts issued with each payment, the register, one receipt (PLAN T5.3) and its PDF (PLAN T5.4). */
 final class ReceiptsTest extends DatabaseTestCase
 {
     private World $world;
@@ -40,6 +44,10 @@ final class ReceiptsTest extends DatabaseTestCase
 
     protected function tearDown(): void
     {
+        $keys = (array) $this->db->get_col($this->db->prepare('SELECT storage_key FROM %i', $this->documents()));
+        foreach ($keys as $key) {
+            $this->storage()->delete((string) $key);
+        }
         $GLOBALS['wp_rest_server'] = null;
         parent::tearDown();
     }
@@ -160,6 +168,102 @@ final class ReceiptsTest extends DatabaseTestCase
         self::assertSame(404, $status);
         [$status] = $this->call(null, 'GET', '/receipts');
         self::assertSame(401, $status);
+    }
+
+    public function testTheReceiptPdfIsMadeOnceKeptAsADocumentAndMadeAgainIfItsFileIsGone(): void
+    {
+        $owner = $this->world->a->user('owner');
+        $this->contract($this->renter, 'شقة 4');
+        $payment = $this->payment($this->renter, 1200000);
+        [, $mine] = $this->call($owner, 'POST', '/payments', $payment, [], 'receipt-pdf-1');
+        $payment = $this->payment($this->other, 5000);
+        [, $theirs] = $this->call($owner, 'POST', '/payments', $payment, [], 'receipt-pdf-2');
+        $receipt = $mine['data']['receipt'];
+
+        [$file, $bytes] = $this->pdf($owner, $receipt['id']);
+        self::assertStringStartsWith('%PDF-', $bytes);
+        self::assertGreaterThan(1000, strlen($bytes));
+        self::assertSame('application/pdf', $file->mime);
+        self::assertSame($receipt['number'] . '.pdf', $file->filename);
+        $row = $this->pdfRow();
+        self::assertSame(['receipt_pdf', 'attached', 'receipt', '0', null], [
+            $row['type'], $row['status'], $row['owner_type'], $row['internal'], $row['uploaded_by'],
+        ]);
+        self::assertSame((string) $this->renterId($this->renter), $row['renter_id']);
+        self::assertSame(hash('sha256', $bytes), $row['checksum']);
+        self::assertSame(1, $this->generated());
+
+        [, $again] = $this->pdf($owner, $receipt['id']);
+        self::assertSame($bytes, $again, 'The kept copy is served again.');
+        self::assertSame(1, $this->rows('documents'));
+        self::assertSame(1, $this->generated());
+
+        $this->storage()->delete($row['storage_key']);
+        [, $remade] = $this->pdf($owner, $receipt['id']);
+        self::assertStringStartsWith('%PDF-', $remade);
+        self::assertSame(1, $this->rows('documents'), 'The copy whose file was gone is dropped.');
+        self::assertNotSame($row['storage_key'], $this->pdfRow()['storage_key']);
+
+        $renter = $this->world->a->user('renter');
+        [, $own] = $this->pdf($renter, $receipt['id']);
+        self::assertStringStartsWith('%PDF-', $own);
+        [$status, $body] = $this->call($renter, 'GET', '/receipts/' . $theirs['data']['receipt']['id'] . '/pdf');
+        self::assertSame(404, $status);
+        self::assertSame('not_found', $body['error']['code']);
+        [$status] = $this->call(null, 'GET', '/receipts/' . $receipt['id'] . '/pdf');
+        self::assertSame(401, $status);
+        self::assertSame(1, $this->rows('documents'), 'A refused request makes no PDF.');
+    }
+
+    /** @return array{0: \RentalManager\Kernel\Http\FileResponse, 1: string} */
+    private function pdf(int $user, string $receipt): array
+    {
+        wp_set_current_user($user);
+        $request = new WP_REST_Request('GET', '/' . Route::NAMESPACE . '/receipts/' . $receipt . '/pdf');
+        $request->set_header('X-RM-Account', $this->world->a->publicId);
+        $response = rest_do_request($request);
+        $detail = (string) wp_json_encode($response->get_data());
+        self::assertInstanceOf(StreamedRestResponse::class, $response, $detail);
+        $bytes = (string) stream_get_contents($response->file->stream);
+        fclose($response->file->stream);
+        return [$response->file, $bytes];
+    }
+
+    /** @return array<string, mixed> */
+    private function pdfRow(): array
+    {
+        $row = $this->db->get_row($this->db->prepare(
+            'SELECT type, status, owner_type, internal, uploaded_by, renter_id, checksum, storage_key FROM %i '
+                . 'WHERE account_id = %d',
+            $this->documents(),
+            $this->world->a->id
+        ), ARRAY_A);
+        self::assertIsArray($row);
+        return $row;
+    }
+
+    private function generated(): int
+    {
+        return (int) $this->db->get_var($this->db->prepare(
+            'SELECT COUNT(*) FROM %i WHERE account_id = %d AND action = %s',
+            $this->db->prefix . 'rm_audit_log',
+            $this->world->a->id,
+            'document.generated'
+        ));
+    }
+
+    private function documents(): string
+    {
+        return $this->db->prefix . 'rm_documents';
+    }
+
+    private function storage(): StorageInterface
+    {
+        $container = (new ReflectionProperty(Kernel::class, 'container'))->getValue(Kernel::boot());
+        self::assertInstanceOf(Container::class, $container);
+        $storage = $container->get(StorageInterface::class);
+        self::assertInstanceOf(StorageInterface::class, $storage);
+        return $storage;
     }
 
     private function firstCharge(): string
