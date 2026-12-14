@@ -28,6 +28,7 @@ final class HarnessTest extends DatabaseTestCase
                 match ($name) {
                     'Platform' => ['GET /me'],
                     'Identity' => [
+                        'GET /members', 'PATCH /members/(?P<id>[^/]+)', 'DELETE /members/(?P<id>[^/]+)',
                         'GET /invitations', 'POST /invitations', 'DELETE /invitations/(?P<id>[^/]+)',
                         'POST /invitations/accept', 'POST /auth/login', 'POST /auth/logout',
                     ],

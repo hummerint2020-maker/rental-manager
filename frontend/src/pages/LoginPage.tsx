@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, type To } from 'react-router-dom';
 import { ApiError, api, setNonce } from '../api';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
@@ -15,6 +15,9 @@ export function LoginPage() {
   const me = useMe();
   const client = useQueryClient();
   const navigate = useNavigate();
+  const location = useLocation();
+  // Pages that sent the user here (an invitation link) get them back after sign-in.
+  const back: To = (location.state as { from?: To } | null)?.from ?? '/';
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(false);
@@ -23,12 +26,12 @@ export function LoginPage() {
     onSuccess: async ({ nonce }) => {
       setNonce(nonce);
       await client.resetQueries({ queryKey: ME_KEY });
-      navigate('/', { replace: true });
+      navigate(back, { replace: true });
     },
     meta: { silent: true },
   });
 
-  if (me.isSuccess) return <Navigate to="/" replace />;
+  if (me.isSuccess) return <Navigate to={back} replace />;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();

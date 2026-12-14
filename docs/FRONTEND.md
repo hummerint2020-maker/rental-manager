@@ -33,6 +33,10 @@ is missing, it answers 503 with `Retry-After: 60` and a short Arabic notice. The
   Owners and managers get a start-side sidebar with the dashboard; renters get a home page and a bottom
   navigation bar. The header has the account switcher (when there is more than one account), the language
   select and sign out.
+- Owners see Settings (`/settings`, needs `account.users.manage`) with the users card: members with their role
+  (a select for other staff), remove with a confirm dialog, invite a manager by email or mobile (the link is
+  shown once, with Copy), and pending invitations with revoke. `/invite#<token>` accepts an invitation. On
+  small screens the owner sidebar is hidden and the same links sit under the header.
 - The account's `locale` from `/me` sets the language; the language select overrides it for the visit.
   Copy lives in `src/locales/ar.json` and `en.json`, which must keep the same keys.
 - Query and mutation failures that a screen does not handle itself show the global error toast with the
@@ -69,6 +73,7 @@ Playwright starts `vite preview` on port 4173 at `/app/` and runs against the pr
 REST API mocked per test (`tests/support/api-mock.ts`). The tests cover sign-in to the empty Arabic dashboard,
 wrong passwords, the renter home, picking and switching accounts, forgetting a removed account, users with no
 account, nonce refresh, the error toast with request id, sign out, the account locale and language switch,
-unknown routes, dictionary parity and the manifest. The `/wp-admin` redirect for app users is covered in PHP
+unknown routes, dictionary parity and the manifest, plus the users card and accepting invitations
+(`tests/users.spec.ts`). The `/wp-admin` redirect for app users is covered in PHP
 by `tests/Integration/WordPressHardeningTest.php`, and the shell page itself by `AppShellTest.php`. Test
 artifacts go to the ignored `tests/artifacts/frontend-playwright/`.

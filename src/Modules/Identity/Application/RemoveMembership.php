@@ -9,6 +9,7 @@ use RentalManager\Kernel\Clock\Clock;
 use RentalManager\Kernel\Db\UnitOfWork;
 use RentalManager\Kernel\Errors\DomainRuleException;
 use RentalManager\Kernel\Errors\NotFound;
+use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Identity\Domain\Membership;
 
 /**
@@ -22,7 +23,8 @@ final class RemoveMembership
         private readonly AuditLog $audit,
         private readonly MembershipStore $memberships,
         private readonly Sessions $sessions,
-        private readonly Clock $clock
+        private readonly Clock $clock,
+        private readonly AccountContext $context
     ) {
     }
 
@@ -36,6 +38,9 @@ final class RemoveMembership
             }
             if ($membership->role === 'owner' && $this->memberships->lockActiveOwners() <= 1) {
                 throw new DomainRuleException('last_owner', 'The last active owner cannot be removed.');
+            }
+            if ($membership->userId === $this->context->userId) {
+                throw new DomainRuleException('own_membership', 'You cannot remove yourself from the account.');
             }
             $this->memberships->markRemoved($membership, $this->clock->now());
             $this->audit->record(

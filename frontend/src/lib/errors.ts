@@ -18,3 +18,8 @@ export function reportProblem(error: unknown, fallback: string): void {
       : { message: fallback, requestId: null };
   listeners.forEach((listener) => listener(problem));
 }
+
+/** The server's localized message for a failure shown inline, or the fallback. */
+export function messageOf(error: unknown, fallback: string): string {
+  return error instanceof ApiError && error.message ? error.message : fallback;
+}

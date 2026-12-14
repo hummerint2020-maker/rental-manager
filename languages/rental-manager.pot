@@ -118,3 +118,12 @@ msgstr ""
 
 msgid "The app files are missing. Please contact support."
 msgstr ""
+
+msgid "You cannot change your own role."
+msgstr ""
+
+msgid "You cannot remove yourself from the account."
+msgstr ""
+
+msgid "A renter's role cannot be changed here."
+msgstr ""

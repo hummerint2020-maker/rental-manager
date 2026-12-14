@@ -14,7 +14,18 @@ interface MembershipStore
     /** Any membership row, active or not, since (account_id, user_id) is unique. */
     public function isMember(int $userId): bool;
 
+    /** The user's membership row in this account, whatever its status. */
+    public function findByUser(int $userId): ?Membership;
+
     public function add(int $userId, string $role, ?int $renterId): MembershipKey;
+
+    /** Turns a removed membership back on with a new role (re-invited users keep their row). */
+    public function reactivate(Membership $membership, string $role, ?int $renterId, DateTimeImmutable $now): void;
+
+    /** @return list<Membership> active memberships, oldest first */
+    public function active(): array;
+
+    public function changeRole(Membership $membership, string $role, DateTimeImmutable $now): void;
 
     /** Locks the active membership with this public id, if the account has one. */
     public function lockActive(string $publicId): ?Membership;

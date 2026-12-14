@@ -68,6 +68,63 @@ final class WpdbMemberships extends TenantRepository implements Memberships, Mem
         return new MembershipKey((int) $row['id'], $publicId);
     }
 
+    public function findByUser(int $userId): ?Membership
+    {
+        $row = $this->db->fetchRow(
+            'SELECT id, public_id, user_id, role, status FROM %i WHERE account_id = %d AND user_id = %d',
+            $this->table,
+            $this->context->accountId,
+            $userId
+        );
+        return $row === null ? null : self::membership($row);
+    }
+
+    public function reactivate(Membership $membership, string $role, ?int $renterId, DateTimeImmutable $now): void
+    {
+        $changed = $this->db->execute(
+            'UPDATE %i SET status = %s, role = %s, renter_id = NULLIF(%d, 0), updated_at = %s '
+                . 'WHERE account_id = %d AND id = %d AND status = %s',
+            $this->table,
+            'active',
+            $role,
+            $renterId ?? 0,
+            $now->format('Y-m-d H:i:s'),
+            $this->context->accountId,
+            $membership->id,
+            'removed'
+        );
+        if ($changed !== 1) {
+            throw new RuntimeException('The membership could not be reactivated.');
+        }
+    }
+
+    public function active(): array
+    {
+        $rows = $this->db->fetchAll(
+            'SELECT id, public_id, user_id, role, status FROM %i WHERE account_id = %d AND status = %s ORDER BY id',
+            $this->table,
+            $this->context->accountId,
+            'active'
+        );
+        return array_map(self::membership(...), $rows);
+    }
+
+    public function changeRole(Membership $membership, string $role, DateTimeImmutable $now): void
+    {
+        $changed = $this->db->execute(
+            'UPDATE %i SET role = %s, updated_at = %s WHERE account_id = %d AND id = %d AND status = %s',
+            $this->table,
+            $role,
+            $now->format('Y-m-d H:i:s'),
+            $this->context->accountId,
+            $membership->id,
+            'active'
+        );
+        if ($changed !== 1) {
+            throw new RuntimeException('The membership role could not be changed.');
+        }
+    }
+
     public function lockActive(string $publicId): ?Membership
     {
         $row = $this->db->fetchRow(
@@ -78,9 +135,12 @@ final class WpdbMemberships extends TenantRepository implements Memberships, Mem
             $publicId,
             'active'
         );
-        if ($row === null) {
-            return null;
-        }
+        return $row === null ? null : self::membership($row);
+    }
+
+    /** @param array<string, mixed> $row */
+    private static function membership(array $row): Membership
+    {
         return new Membership(
             (int) $row['id'],
             (string) $row['public_id'],

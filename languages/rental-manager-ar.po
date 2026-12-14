@@ -260,3 +260,12 @@ msgstr "يجب أن يكون للحساب مالك واحد على الأقل."
 
 msgid "The app files are missing. Please contact support."
 msgstr "ملفات التطبيق غير موجودة. يُرجى التواصل مع الدعم."
+
+msgid "You cannot change your own role."
+msgstr "لا يمكنك تغيير دورك بنفسك."
+
+msgid "You cannot remove yourself from the account."
+msgstr "لا يمكنك إزالة نفسك من الحساب."
+
+msgid "A renter's role cannot be changed here."
+msgstr "لا يمكن تغيير دور المستأجر من هنا."
