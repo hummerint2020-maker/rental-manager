@@ -81,6 +81,20 @@ final class ErrorMapper
             ),
             'renter_archived' => __('Restore this renter before inviting them.', 'rental-manager'),
             'renter_already_linked' => __('This renter already has portal access.', 'rental-manager'),
+            'unsupported_file' => __('Upload a JPG, PNG or WebP image, or a PDF file.', 'rental-manager'),
+            'file_too_large' => __(
+                'The file is too large. Images can be up to 10 MB and PDFs up to 20 MB.',
+                'rental-manager'
+            ),
+            'image_too_large' => __(
+                'The image is too large. Use one up to 6000 pixels on each side.',
+                'rental-manager'
+            ),
+            'document_type_mismatch' => __(
+                'This file type is not allowed for this kind of document.',
+                'rental-manager'
+            ),
+            'document_already_attached' => __('This document is already attached elsewhere.', 'rental-manager'),
             'account_required' => __('Choose an account to continue.', 'rental-manager'),
             'account_read_only' => __(
                 'This account is read-only. You can view data but not change it.',

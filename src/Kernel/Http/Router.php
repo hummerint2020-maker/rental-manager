@@ -46,6 +46,24 @@ final class Router
     public function register(): void
     {
         add_action('rest_api_init', [$this, 'registerRoutes']);
+        add_filter('rest_pre_serve_request', [self::class, 'serve'], 10, 3);
+    }
+
+    /** Writes a download's bytes after WordPress has sent its status and headers. */
+    public static function serve(mixed $served, mixed $result, mixed $request = null): mixed
+    {
+        if ($served || !$result instanceof StreamedRestResponse) {
+            return $served;
+        }
+        $stream = $result->file->stream;
+        try {
+            if (!$request instanceof WP_REST_Request || $request->get_method() !== 'HEAD') {
+                fpassthru($stream);
+            }
+        } finally {
+            fclose($stream);
+        }
+        return true;
     }
 
     public function registerRoutes(): void
@@ -110,6 +128,15 @@ final class Router
             }
             $controller = $scope->get($route->controller);
             $response = $controller->{$route->action}($request);
+            if ($response instanceof FileResponse && $route->method === 'GET' && !$route->idempotent) {
+                $streamed = new StreamedRestResponse($response);
+                foreach ($response->headers() as $name => $value) {
+                    $streamed->header($name, $value);
+                }
+                $streamed->header('X-Request-Id', $requestId);
+                $streamed->header('Cache-Control', 'private, no-store');
+                return $streamed;
+            }
             if (!$response instanceof Response) {
                 throw new RuntimeException('Controllers must return a Response: ' . $route->id());
             }
@@ -163,8 +190,35 @@ final class Router
             $headers,
             get_current_user_id(),
             $audit->ip,
-            $audit->id
+            $audit->id,
+            self::files($wpRequest)
         );
+    }
+
+    /**
+     * Single-file fields only. A file counts only when PHP received it as an upload in this request; the
+     * `rm_is_uploaded_file` filter exists so tests can hand in files from disk.
+     *
+     * @return array<string, UploadedFile>
+     */
+    private static function files(WP_REST_Request $wpRequest): array
+    {
+        $files = [];
+        foreach ($wpRequest->get_file_params() as $name => $file) {
+            if (!is_string($name) || !is_array($file) || !is_string($file['tmp_name'] ?? null)) {
+                continue;
+            }
+            $path = $file['tmp_name'];
+            $error = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
+            $received = $path !== '' && (bool) apply_filters('rm_is_uploaded_file', is_uploaded_file($path), $path);
+            $files[$name] = new UploadedFile(
+                $received ? $path : '',
+                is_string($file['name'] ?? null) ? $file['name'] : '',
+                (int) ($file['size'] ?? 0),
+                $received || $error !== UPLOAD_ERR_OK ? $error : UPLOAD_ERR_NO_FILE
+            );
+        }
+        return $files;
     }
 
     /** @param array<array-key, mixed> $values */

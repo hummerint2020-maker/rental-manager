@@ -149,3 +149,22 @@ and `renters.sensitive.view` for their own record only.
   (`Identity\Api\RenterPortal`), so removing the member turns it back to `none`.
 - A renter sees their own record without `portal` and the dates, and anything else answers 404.
 
+
+## Documents (T3.5)
+
+- `POST /documents` (multipart: `file` and `type`) needs `documents.manage` (owner, manager) and is limited to
+  60 uploads a minute per user. Renters cannot upload yet; payment proofs arrive with T6.1.
+- `GET /documents/{id}` and `GET /documents/{id}/download` need `documents.view`. Staff see every document of the
+  account. A renter sees a document only when it is attached, carries their `renter_id` and is not `internal`;
+  anything else, including another account's document, answers 404.
+- The file's real format comes from its bytes (`finfo`), never from the name or the browser's MIME. Only JPG,
+  PNG, WebP and PDF are kept. Images are decoded and written again with GD (Imagick as fallback), which turns them
+  upright and drops EXIF, GPS and anything after the image data; pictures over 6000 px a side are refused before
+  decoding. PDFs must start with `%PDF-` and are stored as uploaded.
+- Downloads are always attachments with `nosniff`, `Content-Security-Policy: default-src 'none'; sandbox` and
+  `Cache-Control: private, no-store`. Downloads of sensitive types (`renter_id`, `payment_proof`) write
+  `document.downloaded` to the audit log; uploads, attaches and purges are audited for every type.
+- Other modules claim a pending document through `Documents\Api\DocumentLinker::attach()` inside their own unit of
+  work, naming the owner, the renter who may see it and whether it is internal. A document belongs to one owner.
+- `DocumentSweep` runs hourly through Action Scheduler and removes pending documents older than 24 hours, one
+  account at a time in an explicit system context.

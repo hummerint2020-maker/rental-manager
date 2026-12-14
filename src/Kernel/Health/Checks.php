@@ -121,6 +121,7 @@ final class Checks
             self::result('php', version_compare(PHP_VERSION, '8.1', '>='), 'PHP 8.1 or later', PHP_VERSION),
             self::result('sodium', extension_loaded('sodium'), 'Sodium extension'),
             self::result('mbstring', extension_loaded('mbstring'), 'Mbstring extension'),
+            self::result('fileinfo', extension_loaded('fileinfo'), 'Fileinfo extension'),
             self::result(
                 'images',
                 $images !== [],

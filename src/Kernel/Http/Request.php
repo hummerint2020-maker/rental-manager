@@ -15,6 +15,7 @@ final class Request
      * @param array<string, mixed> $query
      * @param array<string, mixed> $body
      * @param array<string, string> $headers
+     * @param array<string, UploadedFile> $files
      */
     public function __construct(
         public readonly string $method,
@@ -25,7 +26,8 @@ final class Request
         array $headers = [],
         public readonly int $userId = 0,
         public readonly ?string $ip = null,
-        public readonly string $requestId = ''
+        public readonly string $requestId = '',
+        private readonly array $files = []
     ) {
         $normalized = [];
         foreach ($headers as $name => $value) {
@@ -56,6 +58,11 @@ final class Request
     public function body(): array
     {
         return $this->body;
+    }
+
+    public function file(string $name): ?UploadedFile
+    {
+        return $this->files[$name] ?? null;
     }
 
     public function header(string $name): ?string

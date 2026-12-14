@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RentalManager\Modules\Documents\Presentation;
+
+use RentalManager\Kernel\Errors\DomainRuleException;
+use RentalManager\Kernel\Errors\ValidationFailed;
+use RentalManager\Kernel\Http\BaseController;
+use RentalManager\Kernel\Http\FileResponse;
+use RentalManager\Kernel\Http\Request;
+use RentalManager\Kernel\Http\Response;
+use RentalManager\Modules\Documents\Application\DownloadDocument;
+use RentalManager\Modules\Documents\Application\GetDocument;
+use RentalManager\Modules\Documents\Application\UploadDocument;
+
+/** Upload (multipart field `file` plus `type`), details and download of documents (PLAN T3.5). */
+final class DocumentsController extends BaseController
+{
+    public function __construct(
+        private readonly UploadDocument $upload,
+        private readonly GetDocument $get,
+        private readonly DownloadDocument $download
+    ) {
+    }
+
+    public function store(Request $request): Response
+    {
+        $input = $this->input($request->body())->only('type');
+        $type = $input->enum('type', UploadDocument::types(), true);
+        $input->validate();
+        $file = $request->file('file');
+        if ($file !== null && $file->tooLarge()) {
+            throw new DomainRuleException('file_too_large', 'The file is larger than the server accepts.');
+        }
+        if ($file === null || !$file->ok()) {
+            throw new ValidationFailed('validation_failed', 'Send one file in the "file" field.', [
+                'fields' => ['file' => 'required'],
+            ]);
+        }
+        return $this->created(($this->upload)((string) $type, $file->path, $file->size, $file->clientName));
+    }
+
+    public function show(Request $request): Response
+    {
+        return $this->ok(($this->get)($this->publicId($request)));
+    }
+
+    public function download(Request $request): FileResponse
+    {
+        $file = ($this->download)($this->publicId($request));
+        return new FileResponse($file['stream'], $file['size'], $file['mime'], $file['filename']);
+    }
+}

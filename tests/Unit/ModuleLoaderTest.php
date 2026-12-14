@@ -57,12 +57,13 @@ PHP);
         ], array_keys($modules));
         foreach ($modules as $name => $definition) {
             self::assertSame($name, $definition->name);
-            if (in_array($name, ['Platform', 'Identity', 'Settings', 'Units', 'Renters', 'Leasing'], true)) {
+            $withServices = ['Platform', 'Identity', 'Settings', 'Units', 'Renters', 'Leasing', 'Documents'];
+            if (in_array($name, $withServices, true)) {
                 self::assertNotNull($definition->services);
             } else {
                 self::assertNull($definition->services);
             }
-            if (in_array($name, ['Platform', 'Identity'], true)) {
+            if (in_array($name, ['Platform', 'Identity', 'Documents'], true)) {
                 self::assertNotNull($definition->hooks);
             } else {
                 self::assertNull($definition->hooks);
@@ -84,6 +85,9 @@ PHP);
                         'GET /renters', 'POST /renters', 'GET /renters/(?P<id>[^/]+)', 'PATCH /renters/(?P<id>[^/]+)',
                         'POST /renters/(?P<id>[^/]+)/archive', 'POST /renters/(?P<id>[^/]+)/restore',
                         'POST /renters/(?P<id>[^/]+)/reveal-id', 'POST /renters/(?P<id>[^/]+)/invite',
+                    ],
+                    'Documents' => [
+                        'POST /documents', 'GET /documents/(?P<id>[^/]+)', 'GET /documents/(?P<id>[^/]+)/download',
                     ],
                     default => [],
                 },
