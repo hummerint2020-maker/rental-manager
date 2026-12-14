@@ -137,10 +137,18 @@ test('stale nonce is refreshed once and the request retried', async ({ page }) =
 test('failed request shows the global error toast with its request id, and sign out works', async ({ page }) => {
   const owner = membership('owner');
   let failLogout = true;
+  let signedOut = false;
   await mockApi(page, {
-    'GET me': () => ({ status: 200, body: { data: me([owner], owner) } }),
-    'POST auth/logout': () =>
-      failLogout ? { status: 500, body: error('internal_error', 'حدث خطأ في الخادم.', 'req-42') } : { status: 204 },
+    // Like the server: once the logout succeeds, /me answers 401, so the login page stays.
+    'GET me': () =>
+      signedOut
+        ? { status: 401, body: error('authentication_required', 'Sign in to continue.') }
+        : { status: 200, body: { data: me([owner], owner) } },
+    'POST auth/logout': () => {
+      if (failLogout) return { status: 500, body: error('internal_error', 'حدث خطأ في الخادم.', 'req-42') };
+      signedOut = true;
+      return { status: 204 };
+    },
   });
   await page.goto('/app/');
   await page.getByRole('button', { name: ar.signOut }).click();
@@ -154,6 +162,7 @@ test('failed request shows the global error toast with its request id, and sign 
   failLogout = false;
   await page.getByRole('button', { name: ar.signOut }).click();
   await expect(page).toHaveURL(/\/app\/login$/);
+  await expect(page.getByRole('button', { name: ar.signOut })).toHaveCount(0);
 });
 
 test('account locale from /me sets the language, and the switch changes direction both ways', async ({ page }) => {
