@@ -43,6 +43,7 @@ export type Payment = {
     amount: Money;
     reversed: boolean;
   }[];
+  receipt: { id: string; number: string; status: 'issued' | 'voided' } | null;
   created_at: string | null;
 };
 
@@ -52,3 +53,49 @@ export function today(): string {
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
+
+export const RECEIPT_STATUSES = ['issued', 'voided'] as const;
+export type ReceiptStatus = (typeof RECEIPT_STATUSES)[number];
+export const receiptStatusLabels: Record<ReceiptStatus, MessageKey> = { issued: 'receiptIssued', voided: 'receiptVoided' };
+
+export type ReceiptSummary = {
+  id: string;
+  number: string;
+  status: ReceiptStatus;
+  renter: { id: string | null; name: string | null };
+  payment_id: string | null;
+  received_on: string;
+  amount: Money;
+  issued_at: string;
+  voided_at: string | null;
+};
+
+/** What the receipt prints, frozen when it was issued; amounts are minor units of `currency`. */
+export type ReceiptSnapshot = {
+  version: number;
+  number: string;
+  issued_on: string;
+  issuer: { name: string | null; locale: string };
+  renter: { id: string; name: string };
+  contracts: { id: string; unit: string | null }[];
+  payment: { id: string; received_on: string; method: PaymentMethod | null; reference: string | null };
+  currency: string;
+  amount: number;
+  lines: {
+    charge_id: string;
+    type: string;
+    description: string | null;
+    period_start: string | null;
+    period_end: string | null;
+    due_date: string;
+    contract_id: string | null;
+    unit: string | null;
+    amount: number;
+  }[];
+  unallocated: number;
+  approved_at: string;
+  approved_by: string | null;
+  replaces: string | null;
+};
+
+export type Receipt = ReceiptSummary & { void_reason: string | null; snapshot: ReceiptSnapshot };

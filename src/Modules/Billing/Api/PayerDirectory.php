@@ -13,4 +13,12 @@ interface PayerDirectory
     public function byPublicId(string $publicId): ?Payer;
 
     public function byId(int $renterId): ?Payer;
+
+    /**
+     * Contracts of the current account with their unit names; an unknown id is left out.
+     *
+     * @param list<int> $contractIds
+     * @return array<int, Lease> by contract id
+     */
+    public function leases(array $contractIds): array;
 }

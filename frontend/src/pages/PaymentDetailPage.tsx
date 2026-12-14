@@ -66,6 +66,13 @@ export function PaymentDetailPage() {
             </Field>
           ) : null}
           <Field label={t('keptAsCredit')}>{formatMoney(data.unallocated, locale)}</Field>
+          {data.receipt ? (
+            <Field label={t('receipt')}>
+              <Link to={`/receipts/${data.receipt.id}`} className="text-teal-800 hover:underline">
+                <span dir="ltr">{data.receipt.number}</span>
+              </Link>
+            </Field>
+          ) : null}
         </dl>
       </Card>
 

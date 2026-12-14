@@ -21,13 +21,14 @@ export function me(memberships: Membership[], current: Membership | null, locale
         owner: [
           'account.settings.manage', 'account.users.manage', 'units.view', 'units.manage',
           'renters.view', 'renters.manage', 'renters.sensitive.view', 'contracts.view', 'contracts.manage',
-          'charges.view', 'payments.view', 'payments.approve',
+          'charges.view', 'payments.view', 'payments.approve', 'receipts.view',
         ],
         manager: [
           'units.view', 'units.manage', 'renters.view', 'renters.manage', 'renters.sensitive.view', 'contracts.view',
-          'contracts.manage', 'charges.view', 'payments.view', 'payments.approve',
+          'contracts.manage', 'charges.view', 'payments.view', 'payments.approve', 'receipts.view',
         ],
-        renter: ['units.view', 'renters.view', 'renters.sensitive.view', 'contracts.view', 'charges.view', 'payments.view'],
+        renter: ['units.view', 'renters.view', 'renters.sensitive.view', 'contracts.view', 'charges.view', 'payments.view',
+          'receipts.view'],
       }[current.role],
       locale,
       currency: 'EGP',

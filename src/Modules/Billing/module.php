@@ -22,16 +22,23 @@ use RentalManager\Modules\Billing\Application\Ledgers;
 use RentalManager\Modules\Billing\Application\Openings;
 use RentalManager\Modules\Billing\Application\Parties;
 use RentalManager\Modules\Billing\Application\PaymentPosting;
+use RentalManager\Modules\Billing\Application\ReceiptIssuer;
+use RentalManager\Modules\Billing\Application\ReceiptReads;
+use RentalManager\Modules\Billing\Application\ReceiptStore;
 use RentalManager\Modules\Billing\Application\RecordPayment;
+use RentalManager\Modules\Billing\Application\StaffNames;
 use RentalManager\Modules\Billing\Application\TransactionStore;
 use RentalManager\Modules\Billing\Infrastructure\ContractCharges;
 use RentalManager\Modules\Billing\Infrastructure\ContractOpenings;
 use RentalManager\Modules\Billing\Infrastructure\DirectoryParties;
 use RentalManager\Modules\Billing\Infrastructure\WpdbCharges;
 use RentalManager\Modules\Billing\Infrastructure\WpdbDepositTransfers;
+use RentalManager\Modules\Billing\Infrastructure\WpdbReceipts;
+use RentalManager\Modules\Billing\Infrastructure\WpStaffNames;
 use RentalManager\Modules\Billing\Infrastructure\WpdbTransactions;
 use RentalManager\Modules\Billing\Presentation\ChargesController;
 use RentalManager\Modules\Billing\Presentation\PaymentsController;
+use RentalManager\Modules\Billing\Presentation\ReceiptsController;
 
 $id = '(?P<id>[^/]+)';
 
@@ -73,20 +80,37 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
             $ids
         );
     }, Lifetime::Scoped);
+    $root->factory(ReceiptStore::class, static function (Container $scope): ReceiptStore {
+        /** @var Connection $connection */
+        $connection = $scope->get(Connection::class);
+        /** @var AccountContext $context */
+        $context = $scope->get(AccountContext::class);
+        /** @var TablePrefix $prefix */
+        $prefix = $scope->get(TablePrefix::class);
+        /** @var Ulid $ids */
+        $ids = $scope->get(Ulid::class);
+        return new WpdbReceipts($connection, $context, $prefix->table('receipts'), $ids);
+    }, Lifetime::Scoped);
     $root->set(ChargeLedger::class, ChargeLedger::class, Lifetime::Scoped);
     $root->set(Ledgers::class, Ledgers::class, Lifetime::Scoped);
     $root->set(Openings::class, Openings::class, Lifetime::Scoped);
     $root->set(ChargeScheduler::class, ContractCharges::class, Lifetime::Scoped);
     $root->set(OpeningBalances::class, ContractOpenings::class, Lifetime::Scoped);
     $root->set(Parties::class, DirectoryParties::class, Lifetime::Scoped);
+    $root->set(StaffNames::class, WpStaffNames::class, Lifetime::Scoped);
+    $root->set(ReceiptIssuer::class, ReceiptIssuer::class, Lifetime::Scoped);
+    $root->set(ReceiptReads::class, ReceiptReads::class, Lifetime::Scoped);
     $root->set(PaymentPosting::class, PaymentPosting::class, Lifetime::Scoped);
     $root->set(RecordPayment::class, RecordPayment::class, Lifetime::Scoped);
     $root->set(BillingReads::class, BillingReads::class, Lifetime::Scoped);
     $root->set(ChargesController::class, ChargesController::class, Lifetime::Scoped);
     $root->set(PaymentsController::class, PaymentsController::class, Lifetime::Scoped);
+    $root->set(ReceiptsController::class, ReceiptsController::class, Lifetime::Scoped);
 }, routes: [
     new Route('GET', '/charges', ChargesController::class, 'index', 'charges.view'),
     new Route('POST', '/payments', PaymentsController::class, 'store', 'payments.approve', idempotent: true),
     new Route('GET', '/payments/' . $id, PaymentsController::class, 'show', 'payments.view'),
     new Route('GET', '/renters/' . $id . '/credit', PaymentsController::class, 'credit', 'payments.view'),
+    new Route('GET', '/receipts', ReceiptsController::class, 'index', 'receipts.view'),
+    new Route('GET', '/receipts/' . $id, ReceiptsController::class, 'show', 'receipts.view'),
 ]);
