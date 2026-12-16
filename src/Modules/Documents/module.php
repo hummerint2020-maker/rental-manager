@@ -75,6 +75,14 @@ return new ModuleDefinition('Documents', static function (Container $root): void
         'documents.manage',
         rateLimit: new RateLimit(60, 60)
     ),
+    new Route(
+        'POST',
+        '/documents/payment-proofs',
+        DocumentsController::class,
+        'storeProof',
+        'payments.submit',
+        rateLimit: new RateLimit(30, 60)
+    ),
     new Route('GET', '/documents/' . $id, DocumentsController::class, 'show', 'documents.view'),
     new Route('GET', '/documents/' . $id . '/download', DocumentsController::class, 'download', 'documents.view'),
 ], hooks: static function (Container $root): void {

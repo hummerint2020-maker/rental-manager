@@ -22,9 +22,13 @@ final class DocumentLinks implements DocumentLinker, StorageUsage
         string $ownerType,
         int $ownerId,
         ?int $renterId = null,
-        bool $internal = false
+        bool $internal = false,
+        ?string $type = null,
+        ?int $uploadedBy = null
     ): DocumentRef {
-        return self::ref($this->links->attach($documentId, $ownerType, $ownerId, $renterId, $internal));
+        return self::ref(
+            $this->links->attach($documentId, $ownerType, $ownerId, $renterId, $internal, $type, $uploadedBy)
+        );
     }
 
     public function attachedTo(string $ownerType, int $ownerId): array

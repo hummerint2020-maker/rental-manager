@@ -366,6 +366,12 @@ msgstr "أحد المستحقات التي سددتها هذه الدفعة تم
 msgid "Part of this payment was already refunded to the renter as credit."
 msgstr "جزء من هذه الدفعة رُدّ للمستأجر بالفعل من رصيده، لذلك لا يمكن عكسها."
 
+msgid "Only a payment report waiting for a clarification can be changed."
+msgstr "يمكن تعديل إبلاغ الدفع فقط وهو بانتظار توضيح منك."
+
+msgid "This payment report was already decided, so it cannot be withdrawn."
+msgstr "تم البت في إبلاغ الدفع هذا، فلا يمكن سحبه."
+
 msgid "Only a draft contract can be changed this way."
 msgstr "يمكن تعديل العقد بهذه الطريقة وهو مسودة فقط."
 

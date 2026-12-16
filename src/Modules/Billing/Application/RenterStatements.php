@@ -17,8 +17,8 @@ use RentalManager\Modules\Settings\Api\DocumentIssuer;
  * GET /renters/{id}/statement and its CSV and PDF (PLAN T5.8). Without `to` the statement runs to today in the
  * account's time zone; without `from` it starts with the renter's first charge, from a zero balance. A renter sees
  * only their own statement; anyone else's answers 404, as another account's data does. Payments the renter
- * submitted and staff have not yet approved come in `pending`, apart from the balance; submissions arrive with
- * PLAN T6.1, so the list stays empty until then.
+ * submitted that staff have not decided yet (pending, or waiting on the renter's clarification) come in
+ * `pending`, apart from the balance, because they are not money yet (PLAN T6.1).
  */
 final class RenterStatements
 {
@@ -29,7 +29,8 @@ final class RenterStatements
         private readonly AccountRules $rules,
         private readonly Clock $clock,
         private readonly DocumentIssuer $issuer,
-        private readonly ReceiptPdfRenderer $renderer
+        private readonly ReceiptPdfRenderer $renderer,
+        private readonly SubmissionReads $submissions
     ) {
     }
 
@@ -90,7 +91,7 @@ final class RenterStatements
                     'reason' => $line['reason'],
                 ];
             }, $result['lines']),
-            'pending' => [],
+            'pending' => $this->submissions->unverified($renter->id, $currency),
         ];
     }
 

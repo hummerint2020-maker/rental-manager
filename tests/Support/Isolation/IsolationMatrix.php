@@ -11,8 +11,8 @@ use WP_REST_Request;
 use wpdb;
 
 /**
- * Calls every account route as account A's owner with account B's public ids and expects 404 and no
- * change to any Rental Manager table. Control-plane counters (rate limits) are not compared.
+ * Calls every account route as account A's owner (or the role the fixture names) with account B's public ids and
+ * expects 404 and no change to any Rental Manager table. Control-plane counters (rate limits) are not compared.
  */
 final class IsolationMatrix
 {
@@ -103,7 +103,7 @@ final class IsolationMatrix
                 'Isolation attempt is missing path parameter ' . $match[1]
             ));
         }, $route->path);
-        wp_set_current_user($world->a->user('owner'));
+        wp_set_current_user($world->a->user($attempt->role));
         $request = new WP_REST_Request($route->method, '/' . Route::NAMESPACE . $path);
         $request->set_header('X-RM-Account', $world->a->publicId);
         if ($route->idempotent) {
