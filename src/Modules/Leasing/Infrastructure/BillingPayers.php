@@ -107,6 +107,18 @@ final class BillingPayers implements PayerDirectory
         return null;
     }
 
+    public function rentedUnits(int $renterId): array
+    {
+        [$active] = $this->contracts->search(['active'], null, $renterId, 0, 100);
+        $ids = array_values(array_unique(array_map(
+            static fn ($contract): int => $contract->terms()->unitId,
+            $active
+        )));
+        $units = array_values(array_map(self::place(...), $ids === [] ? [] : $this->units->byIds($ids)));
+        usort($units, static fn (PropertyUnit $a, PropertyUnit $b): int => strcmp($a->name, $b->name));
+        return $units;
+    }
+
     private static function place(UnitRef $unit): PropertyUnit
     {
         return new PropertyUnit($unit->id, $unit->publicId, $unit->name, $unit->archived);

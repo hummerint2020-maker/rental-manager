@@ -161,6 +161,10 @@ final class ErrorMapper
                 'The renter already paid or was let off the charge for this expense. Archive the expense instead.',
                 'rental-manager'
             ),
+            'maintenance_wrong_status' => __(
+                'This maintenance request is not in a state that allows this step.',
+                'rental-manager'
+            ),
             'submission_not_pending' => __(
                 'This payment report was already decided or is waiting for the renter.',
                 'rental-manager'

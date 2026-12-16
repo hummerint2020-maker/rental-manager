@@ -47,4 +47,11 @@ interface ExpenseCharges
      * @throws DomainRuleException charge_has_payments when something was paid on it or it is closed
      */
     public function cancel(int $chargeId): ChargeRef;
+
+    /**
+     * Units the renter holds under an active contract, for a renter's maintenance request.
+     *
+     * @return list<PropertyUnit>
+     */
+    public function rentedUnits(int $renterId): array;
 }

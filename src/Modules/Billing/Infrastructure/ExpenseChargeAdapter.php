@@ -79,4 +79,9 @@ final class ExpenseChargeAdapter implements ExpenseCharges
     {
         return ContractCharges::ref($this->ledger->cancel($chargeId));
     }
+
+    public function rentedUnits(int $renterId): array
+    {
+        return $this->directory->rentedUnits($renterId);
+    }
 }

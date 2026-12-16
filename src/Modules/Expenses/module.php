@@ -12,9 +12,11 @@ use RentalManager\Kernel\Db\TablePrefix;
 use RentalManager\Kernel\Http\Route;
 use RentalManager\Kernel\Id\Ulid;
 use RentalManager\Kernel\Tenancy\AccountContext;
+use RentalManager\Modules\Expenses\Api\MaintenanceExpenses;
 use RentalManager\Modules\Expenses\Application\ExpenseReads;
 use RentalManager\Modules\Expenses\Application\Expenses;
 use RentalManager\Modules\Expenses\Application\ExpenseStore;
+use RentalManager\Modules\Expenses\Infrastructure\MaintenanceExpenseAdapter;
 use RentalManager\Modules\Expenses\Infrastructure\WpdbExpenses;
 use RentalManager\Modules\Expenses\Presentation\ExpensesController;
 
@@ -35,6 +37,7 @@ return new ModuleDefinition('Expenses', static function (Container $root): void 
     foreach ([Expenses::class, ExpenseReads::class, ExpensesController::class] as $service) {
         $root->set($service, $service, Lifetime::Scoped);
     }
+    $root->set(MaintenanceExpenses::class, MaintenanceExpenseAdapter::class, Lifetime::Scoped);
 }, routes: [
     new Route('GET', '/expenses', ExpensesController::class, 'index', 'expenses.view'),
     new Route('POST', '/expenses', ExpensesController::class, 'store', 'expenses.manage', idempotent: true),

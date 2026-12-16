@@ -26,6 +26,9 @@ import { DepositSettlementPage } from './pages/DepositSettlementPage';
 import { ExpenseDetailPage } from './pages/ExpenseDetailPage';
 import { ExpenseFormPage } from './pages/ExpenseFormPage';
 import { ExpensesPage } from './pages/ExpensesPage';
+import { MaintenanceDetailPage } from './pages/MaintenanceDetailPage';
+import { MaintenanceFormPage } from './pages/MaintenanceFormPage';
+import { MaintenancePage } from './pages/MaintenancePage';
 import { NewUnitPage, UnitsPage } from './pages/UnitsPage';
 import { Dashboard, Failed, Loading, NotFound } from './pages/Screens';
 import { RenterDocumentsPage } from './pages/renter/RenterDocumentsPage';
@@ -95,6 +98,15 @@ function Guarded() {
           <Route path="/payments/:id" element={<RenterSubmissionPage />} />
           <Route path="/statement" element={<RenterStatementPage />} />
           <Route path="/documents" element={<RenterDocumentsPage />} />
+          {data.current.permissions.includes('maintenance.view') ? (
+            <>
+              <Route path="/maintenance" element={<MaintenancePage />} />
+              {data.current.permissions.includes('maintenance.create') ? (
+                <Route path="/maintenance/new" element={<MaintenanceFormPage />} />
+              ) : null}
+              <Route path="/maintenance/:id" element={<MaintenanceDetailPage />} />
+            </>
+          ) : null}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </RenterLayout>
@@ -152,6 +164,15 @@ function Guarded() {
               </>
             ) : null}
             <Route path="/expenses/:id" element={<ExpenseDetailPage />} />
+          </>
+        ) : null}
+        {data.current.permissions.includes('maintenance.view') ? (
+          <>
+            <Route path="/maintenance" element={<MaintenancePage />} />
+            {data.current.permissions.includes('maintenance.create') ? (
+              <Route path="/maintenance/new" element={<MaintenanceFormPage />} />
+            ) : null}
+            <Route path="/maintenance/:id" element={<MaintenanceDetailPage />} />
           </>
         ) : null}
         {data.current.permissions.includes('contracts.view') ? (

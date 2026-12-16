@@ -20,6 +20,7 @@ final class HarnessTest extends DatabaseTestCase
             self::assertSame($name, $definition->name);
             $withServices = [
                 'Platform', 'Identity', 'Settings', 'Units', 'Renters', 'Leasing', 'Documents', 'Billing', 'Expenses',
+                'Maintenance',
             ];
             if (in_array($name, $withServices, true)) {
                 self::assertNotNull($definition->services);
@@ -46,7 +47,8 @@ final class HarnessTest extends DatabaseTestCase
                         'POST /renters/(?P<id>[^/]+)/reveal-id', 'POST /renters/(?P<id>[^/]+)/invite',
                     ],
                     'Documents' => [
-                        'POST /documents', 'POST /documents/payment-proofs', 'GET /documents',
+                        'POST /documents', 'POST /documents/payment-proofs', 'POST /documents/maintenance-photos',
+                        'GET /documents',
                         'GET /documents/(?P<id>[^/]+)',
                         'GET /documents/(?P<id>[^/]+)/download',
                     ],
@@ -80,6 +82,13 @@ final class HarnessTest extends DatabaseTestCase
                         'GET /expenses', 'POST /expenses', 'GET /expenses/(?P<id>[^/]+)', 'PUT /expenses/(?P<id>[^/]+)',
                         'DELETE /expenses/(?P<id>[^/]+)', 'POST /expenses/(?P<id>[^/]+)/archive',
                         'POST /expenses/(?P<id>[^/]+)/restore',
+                    ],
+                    'Maintenance' => [
+                        'GET /maintenance', 'POST /maintenance', 'GET /maintenance-options',
+                        'GET /maintenance/(?P<id>[^/]+)', 'POST /maintenance/(?P<id>[^/]+)/updates',
+                        'POST /maintenance/(?P<id>[^/]+)/assign', 'POST /maintenance/(?P<id>[^/]+)/start',
+                        'POST /maintenance/(?P<id>[^/]+)/resolve', 'POST /maintenance/(?P<id>[^/]+)/close',
+                        'POST /maintenance/(?P<id>[^/]+)/cancel',
                     ],
                     default => [],
                 },

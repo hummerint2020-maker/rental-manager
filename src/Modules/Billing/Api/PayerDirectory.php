@@ -38,4 +38,11 @@ interface PayerDirectory
 
     /** The active contract on the unit whose period (to its termination, if any) includes $on; null when none. */
     public function leaseOn(int $unitId, LocalDate $on): ?Lease;
+
+    /**
+     * The units the renter holds under an active contract today (their own account only), by unit name.
+     *
+     * @return list<PropertyUnit>
+     */
+    public function rentedUnits(int $renterId): array;
 }
