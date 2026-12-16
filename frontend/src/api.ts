@@ -99,7 +99,8 @@ export async function apiPage<T>(path: string): Promise<{ data: T[]; meta: PageM
  * Downloads a file endpoint (a GET that answers a stream) and hands it to the browser as a save, named as the
  * server's Content-Disposition says or $fallback. Errors arrive as JSON and throw ApiError like any other call.
  */
-export async function apiDownload(path: string, fallback: string, retry = true): Promise<void> {
+/** A file endpoint (a GET that answers a stream); errors arrive as JSON and throw ApiError like any other call. */
+async function fetchFile(path: string, retry = true): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/octet-stream, application/json' };
   if (nonce) headers['X-WP-Nonce'] = nonce;
   if (account) headers['X-RM-Account'] = account;
@@ -108,9 +109,23 @@ export async function apiDownload(path: string, fallback: string, retry = true):
     const payload = (await response.json().catch(() => null)) as ErrorBody | null;
     const error = payload?.error;
     const code = error?.code ?? payload?.code ?? 'internal_error';
-    if (code === 'rest_cookie_invalid_nonce' && retry && (await refreshNonce())) return apiDownload(path, fallback, false);
+    if (code === 'rest_cookie_invalid_nonce' && retry && (await refreshNonce())) return fetchFile(path, false);
     throw new ApiError(response.status, code, error?.message ?? payload?.message ?? '', error?.request_id ?? null, error?.details ?? {});
   }
+  return response;
+}
+
+/** A file endpoint's bytes, to show in the page (a proof picture). */
+export async function apiBlob(path: string): Promise<Blob> {
+  return (await fetchFile(path)).blob();
+}
+
+/**
+ * Downloads a file endpoint and hands it to the browser as a save, named as the server's Content-Disposition says
+ * or $fallback.
+ */
+export async function apiDownload(path: string, fallback: string): Promise<void> {
+  const response = await fetchFile(path);
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

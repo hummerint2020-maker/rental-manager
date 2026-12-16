@@ -15,7 +15,9 @@ import { ContractsPage } from './pages/ContractsPage';
 import { ContractWizard, EditContractPage } from './pages/ContractWizard';
 import { RenterDetailPage } from './pages/RenterDetailPage';
 import { NewRenterPage, RentersPage } from './pages/RentersPage';
+import { ApprovalsPage } from './pages/ApprovalsPage';
 import { PaymentDetailPage } from './pages/PaymentDetailPage';
+import { SubmissionDetailPage } from './pages/SubmissionDetailPage';
 import { RecordPaymentPage } from './pages/RecordPaymentPage';
 import { ReceiptDetailPage } from './pages/ReceiptDetailPage';
 import { ReceiptsPage } from './pages/ReceiptsPage';
@@ -101,7 +103,11 @@ function Guarded() {
           </>
         ) : null}
         {data.current.permissions.includes('payments.view') ? (
-          <Route path="/payments/:id" element={<PaymentDetailPage />} />
+          <>
+            <Route path="/payments/:id" element={<PaymentDetailPage />} />
+            <Route path="/approvals" element={<ApprovalsPage />} />
+            <Route path="/approvals/:id" element={<SubmissionDetailPage />} />
+          </>
         ) : null}
         {data.current.permissions.includes('receipts.view') ? (
           <>
