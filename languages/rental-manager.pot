@@ -230,6 +230,9 @@ msgstr ""
 msgid "This payment report was already decided, so it cannot be withdrawn."
 msgstr ""
 
+msgid "This payment report was already decided or is waiting for the renter."
+msgstr ""
+
 msgid "Only a draft contract can be changed this way."
 msgstr ""
 

@@ -52,6 +52,7 @@ final class WpdbTransactions extends TenantRepository implements TransactionStor
             'method' => $draft->method?->value,
             'reference' => $draft->reference,
             'reverses_transaction_id' => $draft->reversesTransactionId,
+            'source_submission_id' => $draft->sourceSubmissionId,
             'created_by' => $createdBy,
             'created_at' => $stamp,
             'updated_at' => $stamp,

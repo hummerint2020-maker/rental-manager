@@ -6,19 +6,24 @@ namespace RentalManager\Modules\Billing\Presentation;
 
 use RentalManager\Kernel\Errors\ValidationFailed;
 use RentalManager\Kernel\Http\BaseController;
+use RentalManager\Kernel\Http\Input;
 use RentalManager\Kernel\Http\PageRequest;
 use RentalManager\Kernel\Http\Request;
 use RentalManager\Kernel\Http\Response;
 use RentalManager\Kernel\Money\Money;
 use RentalManager\Kernel\Time\LocalDate;
 use RentalManager\Modules\Billing\Application\PaymentSubmissions;
+use RentalManager\Modules\Billing\Application\RecordPayment;
+use RentalManager\Modules\Billing\Application\SubmissionDecisions;
 use RentalManager\Modules\Billing\Application\SubmissionReads;
 
 /**
  * A renter's payment submissions (PLAN T6.1): create, change after a clarification request, withdraw, and the
  * list and detail staff and renters read. Money is {"amount", "currency"} in minor units. `charge_ids` names the
  * renter's own open charges the money was meant for; `document_ids` names proof files the renter uploaded with
- * POST /documents/payment-proofs, required unless `method` is cash.
+ * POST /documents/payment-proofs, required unless `method` is cash. Staff approve (optionally confirming another
+ * `amount`, `received_on` or `allocations` split), reject with a `reason_code`, or ask for a clarification with a
+ * `note` (PLAN T6.2).
  */
 final class SubmissionsController extends BaseController
 {
@@ -26,6 +31,7 @@ final class SubmissionsController extends BaseController
 
     public function __construct(
         private readonly PaymentSubmissions $submissions,
+        private readonly SubmissionDecisions $decisions,
         private readonly SubmissionReads $reads
     ) {
     }
@@ -84,6 +90,47 @@ final class SubmissionsController extends BaseController
         $note = $input->string('note', false, PaymentSubmissions::NOTE_MAX);
         $input->validate();
         return $this->ok($this->reads->submission($this->submissions->withdraw($this->publicId($request), $note)));
+    }
+
+    public function approve(Request $request): Response
+    {
+        $body = $request->body();
+        $input = $this->input($body)->only('amount', 'received_on', 'allocations');
+        $amount = $input->money('amount', false);
+        $received = $input->date('received_on', false);
+        [$split, $errors] = self::split($body['allocations'] ?? null, array_key_exists('allocations', $body));
+        try {
+            $input->validate();
+        } catch (ValidationFailed $failed) {
+            /** @var array{fields?: array<string, string>} $details */
+            $details = $failed->details();
+            $errors += $details['fields'] ?? [];
+        }
+        if ($errors !== []) {
+            ksort($errors);
+            throw ValidationFailed::fields($errors);
+        }
+        $id = $this->decisions->approve($this->publicId($request), $amount, $received, $split);
+        return $this->ok($this->reads->submission($id));
+    }
+
+    public function reject(Request $request): Response
+    {
+        $input = $this->input($request->body())->only('reason_code', 'note');
+        $reason = $input->enum('reason_code', SubmissionDecisions::REJECT_REASONS);
+        $note = $input->string('note', false, SubmissionDecisions::NOTE_MAX);
+        $input->validate();
+        /** @var string $reason */
+        return $this->ok($this->reads->submission($this->decisions->reject($this->publicId($request), $reason, $note)));
+    }
+
+    public function clarify(Request $request): Response
+    {
+        $input = $this->input($request->body())->only('note');
+        $note = $input->string('note', true, SubmissionDecisions::NOTE_MAX);
+        $input->validate();
+        /** @var string $note */
+        return $this->ok($this->reads->submission($this->decisions->clarify($this->publicId($request), $note)));
     }
 
     /**
@@ -156,5 +203,50 @@ final class SubmissionsController extends BaseController
             $ids[] = $id;
         }
         return $ids;
+    }
+
+    /**
+     * The approver's split and its field errors; a null split means "oldest charges first".
+     *
+     * @return array{0: list<array{charge_id: string, amount: Money}>|null, 1: array<string, string>}
+     */
+    private static function split(mixed $value, bool $given): array
+    {
+        if (!$given || $value === null) {
+            return [null, []];
+        }
+        if (!is_array($value) || !array_is_list($value)) {
+            return [null, ['allocations' => 'invalid']];
+        }
+        if (count($value) > RecordPayment::MAX_LINES) {
+            return [null, ['allocations' => 'too_large']];
+        }
+        $errors = [];
+        $lines = [];
+        foreach ($value as $index => $line) {
+            $field = 'allocations.' . $index;
+            if (!is_array($line) || array_is_list($line)) {
+                $errors[$field] = 'invalid';
+                continue;
+            }
+            /** @var array<string, mixed> $line */
+            $input = (new Input($line))->only('charge_id', 'amount');
+            $charge = $input->string('charge_id', true, 26);
+            $amount = $input->money('amount');
+            try {
+                $input->validate();
+            } catch (ValidationFailed $failed) {
+                /** @var array{fields?: array<string, string>} $details */
+                $details = $failed->details();
+                foreach ($details['fields'] ?? [] as $name => $reason) {
+                    $errors[$field . '.' . $name] = $reason;
+                }
+                continue;
+            }
+            if ($charge !== null && $amount !== null) {
+                $lines[] = ['charge_id' => $charge, 'amount' => $amount];
+            }
+        }
+        return [$errors === [] ? $lines : null, $errors];
     }
 }

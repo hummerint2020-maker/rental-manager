@@ -45,7 +45,8 @@ final class PaymentPosting
         PaymentMethod $method,
         ?string $reference,
         ?array $split,
-        ?Receipt $replaces = null
+        ?Receipt $replaces = null,
+        ?int $sourceSubmissionId = null
     ): array {
         $ledger = $this->ledgers->open(
             [],
@@ -60,7 +61,9 @@ final class PaymentPosting
             $amount,
             $receivedOn,
             $method,
-            $reference
+            $reference,
+            null,
+            $sourceSubmissionId
         ));
         $lines = $split === null
             ? $ledger->fifo($payment->id)

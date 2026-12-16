@@ -17,7 +17,8 @@ use RentalManager\Modules\Documents\Api\DocumentLinker;
 
 /**
  * What the API shows of payment submissions (PLAN T6.1). Staff see every submission of the account; a renter sees
- * only their own, and anyone else's answers 404. `duplicate` warns that the same reference, amount and method was
+ * only their own, and anyone else's answers 404. An approved submission names the payment it became, with its
+ * receipt (PLAN T6.2). `duplicate` warns that the same reference, amount and method was
  * already approved or is claimed by another open submission (DOMAIN §9); it never blocks anything.
  */
 final class SubmissionReads
@@ -28,6 +29,8 @@ final class SubmissionReads
         private readonly Parties $parties,
         private readonly DocumentLinker $documents,
         private readonly StaffNames $names,
+        private readonly TransactionStore $transactions,
+        private readonly ReceiptStore $receipts,
         private readonly AccountContext $context
     ) {
     }
@@ -150,8 +153,27 @@ final class SubmissionReads
             'note' => $submission->note(),
             'duplicate' => $this->submissions->looksDuplicate($submission),
             'charges' => $lines,
+            'payment' => $this->payment($submission),
+            'decided_at' => $submission->decidedAt === null ? null : self::time($submission->decidedAt),
             'created_at' => self::time($submission->createdAt),
             'updated_at' => self::time($submission->updatedAt()),
+        ];
+    }
+
+    /** @return array<string, mixed>|null the payment an approval posted, with its receipt */
+    private function payment(Submission $submission): ?array
+    {
+        $payment = $submission->transactionId === null ? null : $this->transactions->byId($submission->transactionId);
+        if ($payment === null) {
+            return null;
+        }
+        $receipt = $this->receipts->byTransaction($payment->id);
+        return [
+            'id' => $payment->publicId,
+            'status' => $payment->status()->value,
+            'amount' => self::money($payment->amount),
+            'received_on' => $payment->receivedOn->value,
+            'receipt' => $receipt === null ? null : ['id' => $receipt->publicId, 'number' => $receipt->number],
         ];
     }
 
