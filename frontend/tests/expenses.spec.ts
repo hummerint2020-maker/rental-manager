@@ -66,6 +66,8 @@ test('staff record an expense billed to the renter with an invoice, and see it o
   await page.getByRole('navigation', { name: ar.mainNav }).first().getByRole('link', { name: ar.expenses }).click();
   await expect(page.getByText(ar.noExpenses)).toBeVisible();
   await page.getByRole('link', { name: ar.newExpense }).click();
+  await expect(page).toHaveURL(/\/app\/expenses\/new$/);
+  await expect(page.getByRole('heading', { name: ar.newExpense })).toBeVisible();
   await page.getByLabel(ar.unitLabel).selectOption(UNIT);
   await page.getByLabel(ar.spentOn).fill('2026-11-20');
   await page.getByLabel(ar.expenseCategory).selectOption('electricity');
