@@ -30,6 +30,8 @@ final class ChargeView
             'remaining' => $money($charge->remaining()),
             'partially_paid' => $charge->partiallyPaid(),
             'description' => $charge->description,
+            'waived' => $charge->waived() === null ? null : $money($charge->waived()),
+            'waive_reason' => $charge->waiveReason(),
         ];
     }
 }

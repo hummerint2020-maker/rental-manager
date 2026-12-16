@@ -104,8 +104,8 @@ export const chargeTypeLabels: Record<string, MessageKey> = {
   deposit: 'chargeDeposit',
   opening_balance: 'chargeOpeningBalance',
   late_fee: 'chargeLateFee',
-  utility: 'chargeOther',
-  maintenance: 'chargeOther',
+  utility: 'chargeUtility',
+  maintenance: 'chargeMaintenance',
   other: 'chargeOther',
 };
 

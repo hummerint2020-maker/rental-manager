@@ -36,6 +36,20 @@ final class DirectoryParties implements Parties
         return $tenancies;
     }
 
+    public function tenancy(string $contractPublicId): ?Tenancy
+    {
+        $lease = $this->directory->lease($contractPublicId);
+        return $lease === null ? null : new Tenancy(
+            $lease->contractId,
+            $lease->contractPublicId,
+            $lease->unitName,
+            $lease->renterId,
+            $lease->unitId,
+            $lease->status,
+            $lease->graceDays
+        );
+    }
+
     private static function party(?Payer $payer): ?Party
     {
         return $payer === null ? null : new Party($payer->id, $payer->publicId, $payer->fullName);

@@ -21,4 +21,7 @@ interface PayerDirectory
      * @return array<int, Lease> by contract id
      */
     public function leases(array $contractIds): array;
+
+    /** One contract of the current account with its renter, unit, status and grace days; null when unknown. */
+    public function lease(string $contractPublicId): ?Lease;
 }
