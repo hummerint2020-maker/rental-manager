@@ -330,5 +330,14 @@
   "creditAvailable": "Available credit",
   "refundCredit": "Pay back credit",
   "refundCreditHint": "Record that you paid credit back to the renter. It can't be more than their credit.",
-  "refundPaidOn": "Paid back on"
+  "refundPaidOn": "Paid back on",
+  "chargeUtility": "Utility",
+  "chargeMaintenance": "Maintenance",
+  "chargeWaived": "Waived",
+  "actions": "Actions",
+  "addCharge": "Add charge",
+  "addChargeHint": "Add a utility bill, a repair or another amount the renter owes under this contract.",
+  "chargeDescription": "Description",
+  "waiveCharge": "Waive",
+  "waiveChargeHint": "The renter will no longer owe what is left on this charge:"
 }

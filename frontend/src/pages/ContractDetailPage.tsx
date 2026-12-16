@@ -23,6 +23,7 @@ import { useI18n } from '../i18n';
 import { messageOf } from '../lib/errors';
 import { FieldError, fieldErrors } from '../lib/fields';
 import { useMe } from '../me';
+import { AddChargeDialog, WaiveDialog } from './ChargeActions';
 import { ContractStateBadge } from './ContractsPage';
 import { SchedulePreview } from './ContractWizard';
 import { NotFound } from './Screens';
@@ -32,7 +33,9 @@ export function ContractDetailPage() {
   const { t, locale } = useI18n();
   const client = useQueryClient();
   const navigate = useNavigate();
-  const canManage = useMe().data?.current?.permissions.includes('contracts.manage') ?? false;
+  const permissions = useMe().data?.current?.permissions ?? [];
+  const canManage = permissions.includes('contracts.manage');
+  const canCharge = permissions.includes('charges.manage');
   const [problem, setProblem] = useState<string | null>(null);
   const key = ['contract', id];
   const contract = useQuery({
@@ -54,6 +57,10 @@ export function ContractDetailPage() {
     void client.invalidateQueries({ queryKey: ['contracts'] });
     void client.invalidateQueries({ queryKey: ['units'] });
     setProblem(null);
+  };
+  const chargesChanged = () => {
+    void client.invalidateQueries({ queryKey: key });
+    void client.invalidateQueries({ queryKey: ['charges'] });
   };
   const failed = (error: unknown) => setProblem(messageOf(error, t('somethingWrong')));
   const activate = useMutation({
@@ -223,7 +230,12 @@ export function ContractDetailPage() {
           schedule.data ? <SchedulePreview lines={schedule.data} /> : <p className="text-sm text-slate-600">{t('loading')}</p>
         ) : (
           <>
-            <h2 className="mb-4 text-lg font-bold">{t('charges')}</h2>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-bold">{t('charges')}</h2>
+              {canCharge && data.status !== 'discarded' ? (
+                <AddChargeDialog contractId={data.id} currency={data.rent.currency} onDone={chargesChanged} />
+              ) : null}
+            </div>
             {data.charges.length === 0 ? (
               <p className="text-sm text-slate-600">{t('noCharges')}</p>
             ) : (
@@ -235,15 +247,32 @@ export function ContractDetailPage() {
                       <th className="py-1 text-start font-medium">{t('dueDate')}</th>
                       <th className="py-1 text-end font-medium">{t('amount')}</th>
                       <th className="py-1 text-end font-medium">{t('paid')}</th>
+                      {canCharge ? <th className="py-1"><span className="sr-only">{t('actions')}</span></th> : null}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {data.charges.map((charge) => (
                       <tr key={charge.id} className={charge.status === 'cancelled' ? 'text-slate-400 line-through' : undefined}>
-                        <td className="py-1">{charge.description ?? t(chargeTypeLabels[charge.type] ?? 'chargeOther')}</td>
+                        <td className="py-1">
+                          {charge.description ?? t(chargeTypeLabels[charge.type] ?? 'chargeOther')}
+                          {charge.status === 'waived' ? (
+                            <span className="ms-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">{t('chargeWaived')}</span>
+                          ) : null}
+                        </td>
                         <td className="py-1">{formatDate(charge.due_date, locale)}</td>
                         <td className="py-1 text-end">{formatMoney(charge.amount, locale)}</td>
                         <td className="py-1 text-end">{formatMoney(charge.paid, locale)}</td>
+                        {canCharge ? (
+                          <td className="py-1 text-end">
+                            {charge.status === 'open' && charge.type !== 'deposit' && charge.paid.amount < charge.amount.amount ? (
+                              <WaiveDialog
+                                charge={charge}
+                                remaining={{ amount: charge.amount.amount - charge.paid.amount, currency: charge.amount.currency }}
+                                onDone={chargesChanged}
+                              />
+                            ) : null}
+                          </td>
+                        ) : null}
                       </tr>
                     ))}
                   </tbody>

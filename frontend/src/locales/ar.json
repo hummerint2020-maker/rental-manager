@@ -330,5 +330,14 @@
   "creditAvailable": "الرصيد المتاح",
   "refundCredit": "رد الرصيد",
   "refundCreditHint": "سجّل أنك رددت رصيدًا للمستأجر. لا يمكن أن يزيد على رصيده.",
-  "refundPaidOn": "تاريخ الرد"
+  "refundPaidOn": "تاريخ الرد",
+  "chargeUtility": "مرافق",
+  "chargeMaintenance": "صيانة",
+  "chargeWaived": "معفى",
+  "actions": "إجراءات",
+  "addCharge": "إضافة مستحق",
+  "addChargeHint": "أضف فاتورة مرافق أو إصلاحًا أو مبلغًا آخر مستحقًا على المستأجر بموجب هذا العقد.",
+  "chargeDescription": "الوصف",
+  "waiveCharge": "إعفاء",
+  "waiveChargeHint": "لن يكون المستأجر مدينًا بالمتبقي من هذا المستحق:"
 }

@@ -53,6 +53,25 @@ final class BillingPayers implements PayerDirectory
         return $leases;
     }
 
+    public function lease(string $contractPublicId): ?Lease
+    {
+        $contract = $this->contracts->find($contractPublicId);
+        if ($contract === null) {
+            return null;
+        }
+        $terms = $contract->terms();
+        $unit = $this->units->byIds([$terms->unitId])[$terms->unitId] ?? null;
+        return new Lease(
+            $contract->id,
+            $contract->publicId,
+            $unit?->name,
+            $terms->renterId,
+            $terms->unitId,
+            $contract->status()->value,
+            $terms->graceDays
+        );
+    }
+
     private static function payer(?RenterRef $renter): ?Payer
     {
         return $renter === null ? null : new Payer($renter->id, $renter->publicId, $renter->fullName);

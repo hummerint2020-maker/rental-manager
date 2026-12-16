@@ -161,3 +161,58 @@ test('the unit page shows its active contract', async ({ page }) => {
   await expect(page.getByRole('link', { name: ar.newContract })).toHaveAttribute('href', `/app/contracts/new?unit=${UNIT}`);
   expect(queries[0]).toBe(`?unit_id=${UNIT}&status=active&per_page=1`);
 });
+
+test('staff add a utility charge to a contract and waive what is left on the rent', async ({ page }) => {
+  const RENT = '01CHARGERENTAAAAAAAAAAAAAA';
+  const DEPOSIT = '01CHARGEDEP0S1TAAAAAAAAAAA';
+  const charge = (id: string, type: string, status: string, paid: number, amount: number, description: string | null = null) => ({
+    id, type, status, period_start: null, period_end: null, due_date: '2027-01-01', amount: egp(amount), paid: egp(paid), description,
+  });
+  let charges = [charge(DEPOSIT, 'deposit', 'open', 0, 1000000), charge(RENT, 'rent', 'open', 200000, 500000)];
+  const requests = await mockApi(page, {
+    'GET me': () => ({ status: 200, body: { data: me([manager], manager) } }),
+    [`GET contracts/${CONTRACT}`]: () => ({ status: 200, body: { data: contract({ status: 'active', state: 'current', charges }) } }),
+    'POST charges': (request) => {
+      const body = request.postDataJSON();
+      if (!body.due_date) {
+        return { status: 400, body: error('validation_failed', 'x', 'r', { fields: { due_date: 'required' } }) };
+      }
+      charges = [...charges, charge('01CHARGEUT1LAAAAAAAAAAAAAA', 'utility', 'open', 0, 75050, body.description)];
+      return { status: 201, body: { data: charges.at(-1) } };
+    },
+    [`POST charges/${RENT}/waive`]: () => {
+      charges = charges.map((item) => (item.id === RENT ? { ...item, status: 'waived' } : item));
+      return { status: 200, body: { data: charges[1] } };
+    },
+  });
+
+  await page.goto(`/app/contracts/${CONTRACT}`);
+  const row = (name: string) => page.getByRole('row').filter({ has: page.getByRole('cell', { name, exact: true }) });
+  await expect(row(ar.chargeDeposit)).toHaveCount(1);
+  await expect(row(ar.chargeDeposit).getByRole('button', { name: ar.waiveCharge })).toHaveCount(0);
+
+  await page.getByRole('button', { name: ar.addCharge }).click();
+  const add = page.getByRole('dialog', { name: ar.addCharge });
+  await add.getByLabel(ar.amount).fill('750.50');
+  await add.getByLabel(ar.chargeDescription).fill('كهرباء يناير');
+  await add.getByRole('button', { name: ar.addCharge }).click();
+  await expect(add.getByText(ar.fieldRequired)).toBeVisible();
+  await add.getByLabel(ar.dueDate).fill('2027-02-10');
+  await add.getByRole('button', { name: ar.addCharge }).click();
+  await expect(add).toHaveCount(0);
+  await expect(page.getByRole('cell', { name: 'كهرباء يناير' })).toBeVisible();
+  const added = requests.filter((request) => request.key === 'POST charges');
+  expect(added.at(-1)?.body).toEqual({
+    contract_id: CONTRACT, type: 'utility', amount: egp(75050), due_date: '2027-02-10', description: 'كهرباء يناير',
+  });
+  expect(added[0].headers['idempotency-key']).not.toBe(added[1].headers['idempotency-key']);
+
+  await row(ar.chargeRent).getByRole('button', { name: ar.waiveCharge }).click();
+  const waive = page.getByRole('dialog', { name: ar.waiveCharge });
+  await waive.getByLabel(ar.voidReason).fill('خصم بالاتفاق');
+  await waive.getByRole('button', { name: ar.waiveCharge }).click();
+  await expect(waive).toHaveCount(0);
+  await expect(page.getByText(ar.chargeWaived, { exact: true })).toBeVisible();
+  const waived = requests.find((request) => request.key === `POST charges/${RENT}/waive`);
+  expect(waived?.body).toEqual({ reason: 'خصم بالاتفاق' });
+});

@@ -33,6 +33,7 @@ use RentalManager\Modules\Billing\Application\RecordPayment;
 use RentalManager\Modules\Billing\Application\RefundCredit;
 use RentalManager\Modules\Billing\Application\ReversePayment;
 use RentalManager\Modules\Billing\Application\UseCredit;
+use RentalManager\Modules\Billing\Application\ManageCharges;
 use RentalManager\Modules\Billing\Application\StaffNames;
 use RentalManager\Modules\Billing\Application\TransactionStore;
 use RentalManager\Modules\Billing\Infrastructure\ContractCharges;
@@ -116,6 +117,7 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
     $root->set(PasswordCheck::class, WpPasswordCheck::class, Lifetime::Scoped);
     $root->set(ReversePayment::class, ReversePayment::class, Lifetime::Scoped);
     $root->set(UseCredit::class, UseCredit::class, Lifetime::Scoped);
+    $root->set(ManageCharges::class, ManageCharges::class, Lifetime::Scoped);
     $root->set(RefundCredit::class, RefundCredit::class, Lifetime::Scoped);
     $root->set(BillingReads::class, BillingReads::class, Lifetime::Scoped);
     $root->set(ChargesController::class, ChargesController::class, Lifetime::Scoped);
@@ -123,6 +125,15 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
     $root->set(ReceiptsController::class, ReceiptsController::class, Lifetime::Scoped);
 }, routes: [
     new Route('GET', '/charges', ChargesController::class, 'index', 'charges.view'),
+    new Route('POST', '/charges', ChargesController::class, 'store', 'charges.manage', idempotent: true),
+    new Route(
+        'POST',
+        '/charges/' . $id . '/waive',
+        ChargesController::class,
+        'waive',
+        'charges.manage',
+        idempotent: true
+    ),
     new Route('POST', '/payments', PaymentsController::class, 'store', 'payments.approve', idempotent: true),
     new Route('GET', '/payments/' . $id, PaymentsController::class, 'show', 'payments.view'),
     new Route(

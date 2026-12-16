@@ -19,4 +19,7 @@ interface Parties
      * @return array<int, Tenancy> by contract id; unknown ids are left out
      */
     public function tenancies(array $contractIds): array;
+
+    /** A contract of the current account by its public id, with its renter, unit, status and grace days. */
+    public function tenancy(string $contractPublicId): ?Tenancy;
 }
