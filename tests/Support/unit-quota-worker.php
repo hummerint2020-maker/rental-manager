@@ -11,8 +11,10 @@ use RentalManager\Kernel\Id\Ulid;
 use RentalManager\Kernel\Sequences\TransactionalSequences;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Units\Application\CreateUnit;
+use RentalManager\Kernel\Entitlements\Entitlements;
 use RentalManager\Modules\Units\Application\UnitQuota;
 use RentalManager\Modules\Units\Infrastructure\WpdbUnits;
+use RentalManager\Tests\Support\FixedEntitlements;
 use RentalManager\Tests\Support\WordPressTestInstaller;
 
 // Second session for UnitQuotaConcurrencyTest: creates one unit when told to and prints the outcome.
@@ -56,7 +58,11 @@ $create = new CreateUnit(
         }
     },
     $units,
-    new UnitQuota(new TransactionalSequences($work, $context, $sequencesTable), $units, 2),
+    new UnitQuota(
+        new TransactionalSequences($work, $context, $sequencesTable),
+        $units,
+        new FixedEntitlements([Entitlements::UNITS_MAX => 2])
+    ),
     $clock
 );
 fwrite(STDOUT, $db->fetchValue('SELECT CONNECTION_ID() FROM DUAL WHERE %d = 1', 1) . "\n");

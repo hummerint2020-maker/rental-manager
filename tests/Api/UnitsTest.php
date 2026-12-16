@@ -6,7 +6,6 @@ namespace RentalManager\Tests\Api;
 
 use RentalManager\Kernel\Http\Route;
 use RentalManager\Kernel\Kernel;
-use RentalManager\Modules\Units\Domain\UnitLimit;
 use RentalManager\Tests\Support\DatabaseTestCase;
 use RentalManager\Tests\Support\World;
 use WP_REST_Request;
@@ -157,10 +156,11 @@ final class UnitsTest extends DatabaseTestCase
     public function testUnitLimitCountsActiveUnitsOnly(): void
     {
         $owner = $this->world->a->user('owner');
+        // An override replaces the plan's 500 (DOMAIN §16), so three units fill the account.
+        $this->world->override($this->world->a, 'units.max', 3);
         $first = $this->create('أولى');
-        // Fill the account up to the limit with direct rows; the API must refuse the next one.
         $now = gmdate('Y-m-d H:i:s');
-        for ($i = 1; $i < UnitLimit::MAX; $i++) {
+        for ($i = 1; $i < 3; $i++) {
             $this->db->insert($this->db->prefix . 'rm_units', [
                 'public_id' => sprintf('01AAAA%020d', $i), 'account_id' => $this->world->a->id, 'name' => 'u' . $i,
                 'type' => 'apartment', 'availability_flag' => 'available', 'created_at' => $now, 'updated_at' => $now,
@@ -169,7 +169,7 @@ final class UnitsTest extends DatabaseTestCase
         [$status, $body] = $this->call($owner, 'POST', '/units', ['name' => 'زيادة', 'type' => 'villa']);
         self::assertSame(422, $status);
         self::assertSame('limit_reached', $body['error']['code']);
-        self::assertSame(['key' => 'units.max', 'limit' => UnitLimit::MAX], $body['error']['details']);
+        self::assertSame(['key' => 'units.max', 'limit' => 3], $body['error']['details']);
 
         [$status] = $this->call($owner, 'POST', '/units/' . $first . '/archive');
         self::assertSame(200, $status);

@@ -25,7 +25,8 @@ final class CreateInvitation
         private readonly AuditLog $audit,
         private readonly InvitationStore $invitations,
         private readonly Clock $clock,
-        private readonly AccountContext $context
+        private readonly AccountContext $context,
+        private readonly StaffQuota $quota
     ) {
     }
 
@@ -56,6 +57,7 @@ final class CreateInvitation
         $token = InvitationToken::generate();
         $expires = $this->clock->now()->modify('+' . InvitationToken::TTL_DAYS . ' days');
         $invitation = $this->work->run(function () use ($role, $normalizedEmail, $normalizedMobile, $token, $expires) {
+            $this->quota->reserve($this->clock->now());
             $invitation = $this->invitations->add(
                 $role,
                 null,

@@ -120,6 +120,17 @@ final class MigrationSession
                 throw new MigrationException('The migration journal table is reserved.');
             }
             $this->createTable($suffix, $definition);
+        }, function (string $template, array $params): int {
+            $sql = preg_replace_callback('/\{([a-z][a-z0-9_]*)\}/', function (array $match): string {
+                if ($match[1] === 'migrations') {
+                    throw new MigrationException('The migration journal table is reserved.');
+                }
+                return '`' . $this->table($match[1]) . '`';
+            }, $template);
+            if ($sql === null) {
+                throw new MigrationException('Could not prepare migration statement.');
+            }
+            return $this->execute($sql, ...$params);
         });
     }
 

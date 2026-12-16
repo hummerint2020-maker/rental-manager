@@ -92,6 +92,36 @@ final class InvitationsTest extends DatabaseTestCase
         self::assertSame(['invitation.created', 'invitation.revoked'], $actions);
     }
 
+    public function testStaffLimitCountsOwnersManagersAndPendingInvitations(): void
+    {
+        // Owner and manager hold two seats; an override of 3 (DOMAIN §16) leaves room for one invitation.
+        $this->world->override($this->world->a, 'users.max', 3);
+        $owner = $this->world->a->user('owner');
+        $invite = fn (string $email): array => $this->call(
+            $owner,
+            'POST',
+            '/invitations',
+            ['role' => 'manager', 'email' => $email]
+        );
+        [, $first] = $invite('one@example.test');
+        [$status, $body] = $invite('two@example.test');
+        self::assertSame(422, $status);
+        self::assertSame('limit_reached', $body['error']['code']);
+        self::assertSame(['key' => 'users.max', 'limit' => 3], $body['error']['details']);
+
+        // Revoking the pending invitation frees its seat; account B keeps its plan's own limit.
+        self::assertSame(204, $this->call($owner, 'DELETE', '/invitations/' . $first['data']['id'])[0]);
+        self::assertSame(201, $invite('two@example.test')[0]);
+        [$status] = $this->call(
+            $this->world->b->user('owner'),
+            'POST',
+            '/invitations',
+            ['role' => 'manager', 'email' => 'b@example.test'],
+            $this->world->b->publicId
+        );
+        self::assertSame(201, $status);
+    }
+
     public function testNewUserAcceptsByEmailOnceAndCanSignIn(): void
     {
         $token = $this->invite(['email' => 'fresh@example.test']);

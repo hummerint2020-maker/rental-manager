@@ -27,9 +27,9 @@ final class UnitDetailsTest extends TestCase
 
     public function testLimitAllowsBelowTheMaximumOnly(): void
     {
-        self::assertTrue(UnitLimit::allows(UnitLimit::MAX - 1));
-        self::assertFalse(UnitLimit::allows(UnitLimit::MAX));
+        self::assertTrue(UnitLimit::allows(2, 3));
         self::assertFalse(UnitLimit::allows(3, 3));
+        self::assertFalse(UnitLimit::allows(0, 0));
     }
 
     private function details(

@@ -14,7 +14,9 @@ use RentalManager\Kernel\Migrations\MigrationCatalog;
 use RentalManager\Kernel\Migrations\MigrationSession;
 use RentalManager\Kernel\Sequences\TransactionalSequences;
 use RentalManager\Kernel\Tenancy\AccountContext;
+use RentalManager\Kernel\Entitlements\Entitlements;
 use RentalManager\Modules\Units\Application\UnitQuota;
+use RentalManager\Tests\Support\FixedEntitlements;
 use RentalManager\Modules\Units\Domain\UnitDetails;
 use RentalManager\Modules\Units\Infrastructure\WpdbUnits;
 use RentalManager\Tests\Support\CommittedDatabaseTestCase;
@@ -48,7 +50,8 @@ final class UnitQuotaConcurrencyTest extends CommittedDatabaseTestCase
         $context = new AccountContext(7, null, null, 'system', 'job');
         $this->units = new WpdbUnits($this->connection, $context, $this->unitsTable, new Ulid(new SystemClock()));
         $sequences = new TransactionalSequences($this->work, $context, $this->sequencesTable);
-        $this->quota = new UnitQuota($sequences, $this->units, 2);
+        $limit = new FixedEntitlements([Entitlements::UNITS_MAX => 2]);
+        $this->quota = new UnitQuota($sequences, $this->units, $limit);
     }
 
     /** @return list<array{bool}> */

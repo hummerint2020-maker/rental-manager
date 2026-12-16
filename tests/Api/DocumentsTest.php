@@ -270,6 +270,26 @@ final class DocumentsTest extends DatabaseTestCase
         self::assertSame(1, $this->auditCount('document.purged'));
     }
 
+    public function testUploadPastTheStorageLimitIsRefused(): void
+    {
+        // storage.mb 0 by override: nothing more fits, and nothing is stored or recorded.
+        $this->world->override($this->world->a, 'storage.mb', 0);
+        [$status, $body] = $this->upload('contract', SampleFiles::pdf(), 'lease.pdf');
+        self::assertSame(422, $status, (string) wp_json_encode($body));
+        self::assertSame('limit_reached', $body['error']['code']);
+        self::assertSame(['key' => 'storage.mb', 'limit' => 0], $body['error']['details']);
+        self::assertSame(0, (int) $this->db->get_var($this->db->prepare('SELECT COUNT(*) FROM %i', $this->table())));
+
+        // An expired override no longer applies, so the plan's 10 GB is back.
+        $this->db->query($this->db->prepare(
+            'UPDATE %i SET expires_at = %s WHERE account_id = %d',
+            $this->db->prefix . 'rm_account_overrides',
+            gmdate('Y-m-d H:i:s', time() - 60),
+            $this->world->a->id
+        ));
+        $this->uploaded('contract');
+    }
+
     private function uploaded(string $type): string
     {
         [$status, $body] = $this->upload($type, SampleFiles::pdf(), $type . '.pdf');

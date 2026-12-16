@@ -27,6 +27,28 @@ final class MigrationRecoveryTest extends CommittedDatabaseTestCase
         });
     }
 
+    public function testSchemaWriteSeedsPluginTablesButNeverTheJournal(): void
+    {
+        $table = $this->ownedTable('seed_probe');
+        $session = new MigrationSession($this->db, $this->migrationPrefix());
+        $session->withLock(static function () use ($session): void {
+            $schema = $session->schema();
+            $schema->createTable('seed_probe', 'code VARCHAR(16) NOT NULL PRIMARY KEY, n INT NOT NULL');
+            $sql = 'INSERT IGNORE INTO {seed_probe} (code, n) VALUES (%s, %d)';
+            self::assertSame(1, $schema->write($sql, 'a', 7));
+            self::assertSame(0, $schema->write($sql, 'a', 8));
+            try {
+                $schema->write('DELETE FROM {migrations} WHERE %d = 1', 1);
+                self::fail('The journal must stay out of reach.');
+            } catch (MigrationException) {
+            }
+        });
+        self::assertSame(
+            [['code' => 'a', 'n' => '7']],
+            $this->db->get_results($this->db->prepare('SELECT code, n FROM %i', $table), ARRAY_A)
+        );
+    }
+
     public function testNormalInitReturnsQuietlyWhenAnotherSessionHoldsTheLock(): void
     {
         $this->withPlugin(function (string $file): void {

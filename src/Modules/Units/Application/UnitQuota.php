@@ -4,20 +4,21 @@ declare(strict_types=1);
 
 namespace RentalManager\Modules\Units\Application;
 
+use RentalManager\Kernel\Entitlements\Entitlements;
 use RentalManager\Kernel\Errors\DomainRuleException;
 use RentalManager\Kernel\Sequences\Sequences;
 use RentalManager\Modules\Units\Domain\UnitLimit;
 
 /**
- * Checks `units.max` inside the caller's Unit of Work. Until the account usage row arrives (T9.1), the lock is
- * the account's `units.quota` sequence row, so two concurrent creates in one account run one after the other.
+ * Checks `units.max` inside the caller's Unit of Work. The lock is the account's `units.quota` sequence row, so
+ * two concurrent creates in one account run one after the other.
  */
 final class UnitQuota
 {
     public function __construct(
         private readonly Sequences $locks,
         private readonly UnitStore $units,
-        private readonly int $limit = UnitLimit::MAX
+        private readonly Entitlements $entitlements
     ) {
     }
 
@@ -35,11 +36,12 @@ final class UnitQuota
 
     public function check(): void
     {
-        if (!UnitLimit::allows($this->units->countActive(), $this->limit)) {
+        $limit = $this->entitlements->limit(Entitlements::UNITS_MAX);
+        if (!UnitLimit::allows($this->units->countActive(), $limit)) {
             throw new DomainRuleException(
                 'limit_reached',
                 'The account has reached its unit limit.',
-                ['key' => 'units.max', 'limit' => $this->limit]
+                ['key' => Entitlements::UNITS_MAX, 'limit' => $limit]
             );
         }
     }

@@ -15,6 +15,8 @@ final class FixtureSchema
 {
     private const PRODUCTION = [
         'accounts' => 'accounts', 'settings' => 'account_settings', 'memberships' => 'memberships',
+        'plans' => 'plans', 'plan_versions' => 'plan_versions', 'subscriptions' => 'subscriptions',
+        'account_overrides' => 'account_overrides',
     ];
     private const TEST_ONLY = ['renters', 'probe'];
 

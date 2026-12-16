@@ -25,6 +25,7 @@ use RentalManager\Modules\Identity\Application\Authenticator;
 use RentalManager\Modules\Identity\Application\ChangeMemberRole;
 use RentalManager\Modules\Identity\Application\CompleteInvitation;
 use RentalManager\Modules\Identity\Application\CreateInvitation;
+use RentalManager\Modules\Identity\Application\StaffQuota;
 use RentalManager\Modules\Identity\Application\CreateRenterInvitation;
 use RentalManager\Modules\Identity\Application\FullAccessModes;
 use RentalManager\Modules\Identity\Application\InvitationCompletion;
@@ -139,6 +140,7 @@ return new ModuleDefinition(
         $root->set(Hardening::class, new Hardening());
         $root->set(Sessions::class, WpSessions::class);
 
+        $root->set(StaffQuota::class, StaffQuota::class, Lifetime::Scoped);
         $root->set(CreateInvitation::class, CreateInvitation::class, Lifetime::Scoped);
         $root->set(CreateRenterInvitation::class, CreateRenterInvitation::class, Lifetime::Scoped);
         $root->factory(RenterPortal::class, static function (Container $scope) use ($connection, $table): RenterPortal {

@@ -119,7 +119,7 @@ Owners and managers hold `units.view` and `units.manage`; renters hold `units.vi
   its flag, archiving is never blocked, and renters see no units. A unit with an active contract cannot be
   archived (422 `unit_has_active_contract`).
 - Renters get only `id`, `name`, `type` and `address`, and a unit that is not theirs answers 404.
-- `units.max` is a constant (`Units\Domain\UnitLimit::MAX`, 500 active units) until plans arrive in T9.1.
+- `units.max` comes from the account's plan or override (`Kernel\Entitlements\Entitlements`, see Plans below).
   Archived units do not count, so a restore checks the limit too. Over the limit is 422 `limit_reached` with
   `details.key` and `details.limit`. The check runs under the account's `units.quota` sequence row lock, so two
   creates in one account wait for each other (tests/Integration/UnitQuotaConcurrencyTest.php).
@@ -190,3 +190,15 @@ contracts only.
   and `increase_value` stay plain integers: minor units for a fixed value, basis points for a percent.
 - A renter sees only their own contracts that are active, terminated or ended; drafts, discarded contracts and
   anyone else's contract answer 404, and a renter's detail has no opening balance.
+
+## Plans and limits (T9.1)
+
+- Plans live in `rm_plans`, `rm_plan_versions` and `rm_plan_entitlements`; each account has one row in
+  `rm_subscriptions`. Values never change inside a version. Seeds and defaults are in docs/QUESTIONS.md (T9.1).
+- Modules read limits through the Kernel contract `Entitlements` (Platform provides it, scoped per account); no
+  module depends on Platform. An account with no subscription gets 0 for every key, so nothing new can be made.
+- A platform admin's row in `rm_account_overrides` replaces the plan value until it expires or is revoked
+  (`Platform\Domain\EntitlementResolver`).
+- Limits are checked on create only: `units.max` on unit create and restore, `users.max` (active owners and
+  managers plus usable staff invitations) on staff invitation create under the `users.quota` lock, and `storage.mb`
+  on uploads. Over a limit is 422 `limit_reached` with `details.key` and `details.limit`.

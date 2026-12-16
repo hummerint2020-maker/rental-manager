@@ -43,8 +43,10 @@ return new class implements \RentalManager\Kernel\Migrations\Migration {
 definitions are trusted source-controlled SQL, never request data. Tenant tables still need
 account identities and composite foreign keys from AGENTS.md. The helper cannot modify its
 reserved journal. Keep DDL and data changes in separate migrations because MySQL DDL commits
-implicitly. The initial helper supports table creation; additional schema/data operations
-must preserve the same session, lock and separation when introduced. Never widen the
+implicitly. `$schema->write($sql, ...$params)` runs one trusted INSERT, UPDATE, DELETE or
+REPLACE for seeds and backfills (first used by `0033_seed_plans`): `{suffix}` names a plugin
+table, `%s`/`%d` take the parameters in order, and the journal is refused. Write it so a second
+run changes nothing (INSERT IGNORE on a unique key). Never widen the
 financial Connection data API to accept arbitrary DDL.
 
 ## Lock and history
