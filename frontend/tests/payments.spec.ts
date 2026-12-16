@@ -346,3 +346,65 @@ test('staff put credit towards a charge and pay the rest back', async ({ page })
   expect(tried?.body).toMatchObject({ amount: egp(200000), method: 'cash', reference: 'R-9' });
   expect(tried?.headers['idempotency-key']).toBeTruthy();
 });
+
+test('staff read a renter statement for a range and download it', async ({ page }) => {
+  const line = (date: string, kind: string, debit: number, credit: number, balance: number, extra: object = {}) => ({
+    date,
+    kind,
+    debit: debit ? egp(debit) : null,
+    credit: credit ? egp(credit) : null,
+    balance: egp(balance),
+    charge: null,
+    transaction: null,
+    charges: [],
+    reason: null,
+    ...extra,
+  });
+  const rent = { id: JANUARY, type: 'rent', description: null, period_start: '2027-01-01', period_end: '2027-01-31', due_date: '2027-01-01' };
+  const statement = {
+    renter: { id: RENTER, name: 'منى حسن' },
+    currency: 'EGP',
+    from: '2027-01-01',
+    to: '2027-03-31',
+    opening_balance: egp(-1200000),
+    total_debit: egp(1500000),
+    total_credit: egp(300000),
+    closing_balance: egp(0),
+    lines: [
+      line('2027-01-01', 'charge', 1500000, 0, 300000, { charge: rent }),
+      line('2027-01-05', 'waiver', 0, 300000, 0, { charge: rent, reason: 'خصم بالاتفاق' }),
+    ],
+    pending: [],
+  };
+  const requests = await mockApi(page, {
+    'GET me': () => ({ status: 200, body: { data: me([manager], manager) } }),
+    [`GET renters/${RENTER}`]: () => ({ status: 200, body: { data: renter } }),
+    [`GET renters/${RENTER}/credit`]: () => ({ status: 200, body: { data: { credit: egp(0) } } }),
+    [`GET renters/${RENTER}/statement`]: (request) => {
+      const query = new URL(request.url()).searchParams;
+      if ((query.get('from') ?? '') > (query.get('to') ?? '9999')) {
+        return { status: 400, body: error('validation_failed', 'x', 'r', { fields: { to: 'too_small' } }) };
+      }
+      return { status: 200, body: { data: statement } };
+    },
+    [`GET renters/${RENTER}/statement/csv`]: () => ({ status: 200, body: 'csv' }),
+  });
+
+  await page.goto(`/app/renters/${RENTER}`);
+  await expect(page.getByRole('heading', { name: ar.statement })).toBeVisible();
+  await page.getByLabel(ar.statementFrom).fill('2027-01-01');
+  await page.getByLabel(ar.statementTo).fill('2027-03-31');
+  await expect(page.getByRole('cell', { name: `${ar.waiveCharge}: ${ar.chargeRent}`, exact: false })).toBeVisible();
+  await expect(page.getByText('خصم بالاتفاق', { exact: false })).toBeVisible();
+  await expect(page.getByRole('cell', { name: ar.statementOpening })).toBeVisible();
+
+  const csv = page.waitForRequest((request) => request.url().includes(`renters/${RENTER}/statement/csv`));
+  await page.getByRole('button', { name: ar.downloadCsv }).click();
+  const url = new URL((await csv).url());
+  expect([url.searchParams.get('from'), url.searchParams.get('to')]).toEqual(['2027-01-01', '2027-03-31']);
+
+  await page.getByLabel(ar.statementFrom).fill('2027-04-01');
+  await expect(page.getByText(ar.fieldOutOfRange)).toBeVisible();
+  const asked = requests.filter((request) => request.key === `GET renters/${RENTER}/statement`);
+  expect(asked.length).toBeGreaterThan(1);
+});

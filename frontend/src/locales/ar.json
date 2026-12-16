@@ -339,5 +339,21 @@
   "addChargeHint": "أضف فاتورة مرافق أو إصلاحًا أو مبلغًا آخر مستحقًا على المستأجر بموجب هذا العقد.",
   "chargeDescription": "الوصف",
   "waiveCharge": "إعفاء",
-  "waiveChargeHint": "لن يكون المستأجر مدينًا بالمتبقي من هذا المستحق:"
+  "waiveChargeHint": "لن يكون المستأجر مدينًا بالمتبقي من هذا المستحق:",
+  "statement": "كشف الحساب",
+  "statementHint": "الرصيد الموجب مبلغ على المستأجر، والسالب مدفوع مقدمًا. الرصيد المحفوظ لصالحه يظهر في بطاقة الرصيد.",
+  "statementFrom": "من",
+  "statementTo": "إلى",
+  "statementDate": "التاريخ",
+  "statementDetails": "البيان",
+  "debit": "مدين",
+  "creditSide": "دائن",
+  "runningBalance": "الرصيد",
+  "statementOpening": "الرصيد في بداية الفترة",
+  "statementClosing": "الرصيد في نهاية الفترة",
+  "noStatementLines": "لا توجد حركات في هذه الفترة.",
+  "downloadCsv": "تنزيل CSV",
+  "lineCreditUsed": "من رصيد المستأجر",
+  "lineReversal": "عكس دفعة",
+  "lineFromDeposit": "من التأمين"
 }

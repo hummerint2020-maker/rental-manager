@@ -31,10 +31,12 @@ use RentalManager\Modules\Billing\Application\ReceiptStore;
 use RentalManager\Modules\Billing\Application\PasswordCheck;
 use RentalManager\Modules\Billing\Application\RecordPayment;
 use RentalManager\Modules\Billing\Application\RefundCredit;
+use RentalManager\Modules\Billing\Application\RenterStatements;
 use RentalManager\Modules\Billing\Application\ReversePayment;
 use RentalManager\Modules\Billing\Application\UseCredit;
 use RentalManager\Modules\Billing\Application\ManageCharges;
 use RentalManager\Modules\Billing\Application\StaffNames;
+use RentalManager\Modules\Billing\Application\StatementStore;
 use RentalManager\Modules\Billing\Application\TransactionStore;
 use RentalManager\Modules\Billing\Infrastructure\ContractCharges;
 use RentalManager\Modules\Billing\Infrastructure\ContractOpenings;
@@ -43,12 +45,14 @@ use RentalManager\Modules\Billing\Infrastructure\WpdbCharges;
 use RentalManager\Modules\Billing\Infrastructure\WpdbDepositTransfers;
 use RentalManager\Modules\Billing\Infrastructure\MpdfReceipts;
 use RentalManager\Modules\Billing\Infrastructure\WpdbReceipts;
+use RentalManager\Modules\Billing\Infrastructure\WpdbStatements;
 use RentalManager\Modules\Billing\Infrastructure\WpPasswordCheck;
 use RentalManager\Modules\Billing\Infrastructure\WpStaffNames;
 use RentalManager\Modules\Billing\Infrastructure\WpdbTransactions;
 use RentalManager\Modules\Billing\Presentation\ChargesController;
 use RentalManager\Modules\Billing\Presentation\PaymentsController;
 use RentalManager\Modules\Billing\Presentation\ReceiptsController;
+use RentalManager\Modules\Billing\Presentation\StatementsController;
 
 $id = '(?P<id>[^/]+)';
 
@@ -119,6 +123,23 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
     $root->set(UseCredit::class, UseCredit::class, Lifetime::Scoped);
     $root->set(ManageCharges::class, ManageCharges::class, Lifetime::Scoped);
     $root->set(RefundCredit::class, RefundCredit::class, Lifetime::Scoped);
+    $root->factory(StatementStore::class, static function (Container $scope): StatementStore {
+        /** @var Connection $connection */
+        $connection = $scope->get(Connection::class);
+        /** @var AccountContext $context */
+        $context = $scope->get(AccountContext::class);
+        /** @var TablePrefix $prefix */
+        $prefix = $scope->get(TablePrefix::class);
+        return new WpdbStatements(
+            $connection,
+            $context,
+            $prefix->table('charges'),
+            $prefix->table('transactions'),
+            $prefix->table('allocations')
+        );
+    }, Lifetime::Scoped);
+    $root->set(RenterStatements::class, RenterStatements::class, Lifetime::Scoped);
+    $root->set(StatementsController::class, StatementsController::class, Lifetime::Scoped);
     $root->set(BillingReads::class, BillingReads::class, Lifetime::Scoped);
     $root->set(ChargesController::class, ChargesController::class, Lifetime::Scoped);
     $root->set(PaymentsController::class, PaymentsController::class, Lifetime::Scoped);
@@ -146,6 +167,16 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
         rateLimit: new RateLimit(10, 60)
     ),
     new Route('GET', '/renters/' . $id . '/credit', PaymentsController::class, 'credit', 'payments.view'),
+    new Route('GET', '/renters/' . $id . '/statement', StatementsController::class, 'show', 'payments.view'),
+    new Route('GET', '/renters/' . $id . '/statement/csv', StatementsController::class, 'csv', 'payments.view'),
+    new Route(
+        'GET',
+        '/renters/' . $id . '/statement/pdf',
+        StatementsController::class,
+        'pdf',
+        'payments.view',
+        rateLimit: new RateLimit(20, 60)
+    ),
     new Route(
         'POST',
         '/renters/' . $id . '/credit/allocations',

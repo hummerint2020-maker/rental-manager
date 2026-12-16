@@ -13,6 +13,7 @@ import { useI18n } from '../i18n';
 import { useMe } from '../me';
 import { maskedId, partyLabels, portalLabels, type Renter } from '../renters';
 import { CreditCard } from './CreditCard';
+import { StatementCard } from './StatementCard';
 import { NotFound } from './Screens';
 import { RenterForm } from './RenterForm';
 
@@ -127,6 +128,7 @@ export function RenterDetailPage() {
   const permissions = useMe().data?.current?.permissions ?? [];
   const canManage = permissions.includes('renters.manage');
   const canRecord = permissions.includes('payments.approve');
+  const canSeePayments = permissions.includes('payments.view');
   const [editing, setEditing] = useState(false);
   const key = ['renter', id];
   const renter = useQuery({
@@ -251,6 +253,7 @@ export function RenterDetailPage() {
       </Card>
 
       {canRecord ? <CreditCard renterId={id} /> : null}
+      {canSeePayments ? <StatementCard renterId={id} /> : null}
 
       <PortalCard renter={data} onInvited={refresh} />
     </section>
