@@ -57,7 +57,9 @@ PHP);
         ], array_keys($modules));
         foreach ($modules as $name => $definition) {
             self::assertSame($name, $definition->name);
-            $withServices = ['Platform', 'Identity', 'Settings', 'Units', 'Renters', 'Leasing', 'Documents', 'Billing'];
+            $withServices = [
+                'Platform', 'Identity', 'Settings', 'Units', 'Renters', 'Leasing', 'Documents', 'Billing', 'Expenses',
+            ];
             if (in_array($name, $withServices, true)) {
                 self::assertNotNull($definition->services);
             } else {
@@ -116,6 +118,11 @@ PHP);
                         'POST /deposit-settlements/(?P<id>[^/]+)/reverse',
                         'GET /receipts', 'GET /receipts/(?P<id>[^/]+)',
                         'GET /receipts/(?P<id>[^/]+)/pdf',
+                    ],
+                    'Expenses' => [
+                        'GET /expenses', 'POST /expenses', 'GET /expenses/(?P<id>[^/]+)', 'PUT /expenses/(?P<id>[^/]+)',
+                        'DELETE /expenses/(?P<id>[^/]+)', 'POST /expenses/(?P<id>[^/]+)/archive',
+                        'POST /expenses/(?P<id>[^/]+)/restore',
                     ],
                     default => [],
                 },

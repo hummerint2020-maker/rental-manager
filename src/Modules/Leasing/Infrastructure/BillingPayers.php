@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace RentalManager\Modules\Leasing\Infrastructure;
 
+use RentalManager\Kernel\Time\LocalDate;
 use RentalManager\Modules\Billing\Api\Lease;
 use RentalManager\Modules\Billing\Api\Payer;
 use RentalManager\Modules\Billing\Api\PayerDirectory;
+use RentalManager\Modules\Billing\Api\PropertyUnit;
 use RentalManager\Modules\Leasing\Application\ContractStore;
 use RentalManager\Modules\Leasing\Domain\Contract;
 use RentalManager\Modules\Renters\Api\RenterRef;
 use RentalManager\Modules\Renters\Api\RenterRegistry;
+use RentalManager\Modules\Units\Api\UnitRef;
 use RentalManager\Modules\Units\Api\UnitRegistry;
 
 /** Lets Billing find the renters it records money for, and the contracts and units its receipts name. */
@@ -79,6 +82,34 @@ final class BillingPayers implements PayerDirectory
             $contract->status()->value,
             $terms->graceDays
         );
+    }
+
+    public function unit(string $publicId): ?PropertyUnit
+    {
+        $unit = $this->units->byPublicId($publicId);
+        return $unit === null ? null : self::place($unit);
+    }
+
+    public function units(array $unitIds): array
+    {
+        return array_map(self::place(...), $this->units->byIds(array_values(array_unique($unitIds))));
+    }
+
+    public function leaseOn(int $unitId, LocalDate $on): ?Lease
+    {
+        [$active] = $this->contracts->search(['active'], $unitId, null, 0, 100);
+        foreach ($active as $contract) {
+            $terms = $contract->terms();
+            if ($terms->startDate->compare($on) <= 0 && $contract->effectiveEnd()->compare($on) >= 0) {
+                return $this->lease($contract->publicId);
+            }
+        }
+        return null;
+    }
+
+    private static function place(UnitRef $unit): PropertyUnit
+    {
+        return new PropertyUnit($unit->id, $unit->publicId, $unit->name, $unit->archived);
     }
 
     private static function payer(?RenterRef $renter): ?Payer
