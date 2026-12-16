@@ -2,6 +2,8 @@
 
 Within a tenant scope resolve `UnitOfWork` and `EventRecorder`. The recorder accepts an event name
 and an audit-safe JSON object payload and returns the event ULID. Call it inside the work callback.
+When a signed-in user causes the event the recorder adds `actor_user_id` to the payload, so a listener can leave
+that user out. Events that name a renter for its notifications also carry `renter_ref`, the internal renter id.
 The unit of work writes the business changes, audit entries and pending events in one transaction.
 Remote workers see the event after commit. A rollback discards it.
 

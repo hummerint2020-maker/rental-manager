@@ -42,7 +42,8 @@ final class BoundaryInspector
         'receipts' => 'Billing', 'deposit_settlements' => 'Billing', 'deposit_settlement_lines' => 'Billing',
         'deposit_transfers' => 'Billing', 'idempotency_keys' => 'Billing', 'expenses' => 'Expenses',
         'maintenance_requests' => 'Maintenance', 'maintenance_updates' => 'Maintenance',
-        'documents' => 'Documents', 'notifications' => 'Notifications', 'activity' => 'Activity',
+        'documents' => 'Documents', 'notifications' => 'Notifications', 'notification_preferences' => 'Notifications',
+        'activity' => 'Activity',
     ];
 
     public function __construct(string $wordpressStubs)

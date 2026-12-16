@@ -16,6 +16,7 @@ use RentalManager\Kernel\Id\Ulid;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Identity\Api\Authorizer;
 use RentalManager\Modules\Identity\Api\Memberships;
+use RentalManager\Modules\Identity\Api\Recipients;
 use RentalManager\Modules\Identity\Api\RenterPortal;
 use RentalManager\Modules\Identity\Api\UserMemberships;
 use RentalManager\Modules\Identity\Application\AcceptInvitation;
@@ -49,6 +50,7 @@ use RentalManager\Modules\Identity\Infrastructure\WpAuthenticator;
 use RentalManager\Modules\Identity\Infrastructure\WpdbInvitations;
 use RentalManager\Modules\Identity\Infrastructure\WpdbLoginIdentifiers;
 use RentalManager\Modules\Identity\Infrastructure\WpdbMemberships;
+use RentalManager\Modules\Identity\Infrastructure\WpdbRecipients;
 use RentalManager\Modules\Identity\Infrastructure\WpdbRenterPortal;
 use RentalManager\Modules\Identity\Infrastructure\WpMemberProfiles;
 use RentalManager\Modules\Identity\Infrastructure\WpSessions;
@@ -154,6 +156,11 @@ return new ModuleDefinition(
                 $clock,
                 $create
             );
+        }, Lifetime::Scoped);
+        $root->factory(Recipients::class, static function (Container $scope) use ($connection, $table): Recipients {
+            /** @var AccountContext $context */
+            $context = $scope->get(AccountContext::class);
+            return new WpdbRecipients($connection($scope), $context, $table($scope, 'memberships'));
         }, Lifetime::Scoped);
         $root->set(RevokeInvitation::class, RevokeInvitation::class, Lifetime::Scoped);
         $root->set(ListInvitations::class, ListInvitations::class, Lifetime::Scoped);

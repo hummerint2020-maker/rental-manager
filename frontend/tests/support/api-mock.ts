@@ -23,16 +23,17 @@ export function me(memberships: Membership[], current: Membership | null, locale
           'renters.view', 'renters.manage', 'renters.sensitive.view', 'contracts.view', 'contracts.manage',
           'charges.view', 'charges.manage', 'payments.view', 'payments.approve', 'payments.reverse', 'receipts.view',
           'documents.view', 'documents.manage', 'deposits.manage', 'expenses.view', 'expenses.manage',
-          'maintenance.view', 'maintenance.create', 'maintenance.manage',
+          'maintenance.view', 'maintenance.create', 'maintenance.manage', 'notifications.view',
         ],
         manager: [
           'units.view', 'units.manage', 'renters.view', 'renters.manage', 'renters.sensitive.view', 'contracts.view',
           'contracts.manage', 'charges.view', 'charges.manage', 'payments.view', 'payments.approve', 'receipts.view',
           'documents.view', 'documents.manage', 'deposits.manage', 'expenses.view', 'expenses.manage',
-          'maintenance.view', 'maintenance.create', 'maintenance.manage',
+          'maintenance.view', 'maintenance.create', 'maintenance.manage', 'notifications.view',
         ],
         renter: ['units.view', 'renters.view', 'renters.sensitive.view', 'contracts.view', 'charges.view', 'payments.view',
-          'receipts.view', 'payments.submit', 'documents.view', 'maintenance.view', 'maintenance.create'],
+          'receipts.view', 'payments.submit', 'documents.view', 'maintenance.view', 'maintenance.create',
+          'notifications.view'],
       }[current.role],
       locale,
       currency: 'EGP',
@@ -53,6 +54,10 @@ export async function mockApi(page: Page, handlers: Record<string, Handler>) {
     const request = route.request();
     const path = new URL(request.url()).pathname.replace(/^.*\/rental-manager\/v1\//, '');
     const key = `${request.method()} ${path}`;
+    if (key === 'GET notifications/unread-count' && !handlers[key]) {
+      // The header bell asks on every page; tests that do not care get an empty bell and no recorded call.
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { count: 0 } }) });
+    }
     let body: unknown = null;
     try {
       body = request.postDataJSON();

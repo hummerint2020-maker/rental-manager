@@ -282,6 +282,7 @@ final class DepositSettlements
             ]);
             $this->events->record('deposit.settled', [
                 'settlement_id' => $settlement->publicId,
+                'renter_ref' => $settlement->renterId,
                 'held' => $held->amount,
                 'refund' => $plan->refund->amount,
                 'shortfall' => $plan->shortfall->amount,

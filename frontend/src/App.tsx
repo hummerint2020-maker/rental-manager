@@ -29,6 +29,7 @@ import { ExpensesPage } from './pages/ExpensesPage';
 import { MaintenanceDetailPage } from './pages/MaintenanceDetailPage';
 import { MaintenanceFormPage } from './pages/MaintenanceFormPage';
 import { MaintenancePage } from './pages/MaintenancePage';
+import { NotificationsPage } from './pages/NotificationsPage';
 import { NewUnitPage, UnitsPage } from './pages/UnitsPage';
 import { Dashboard, Failed, Loading, NotFound } from './pages/Screens';
 import { RenterDocumentsPage } from './pages/renter/RenterDocumentsPage';
@@ -106,6 +107,9 @@ function Guarded() {
               ) : null}
               <Route path="/maintenance/:id" element={<MaintenanceDetailPage />} />
             </>
+          ) : null}
+          {data.current.permissions.includes('notifications.view') ? (
+            <Route path="/notifications" element={<NotificationsPage />} />
           ) : null}
           <Route path="*" element={<NotFound />} />
         </Routes>
@@ -189,6 +193,9 @@ function Guarded() {
         ) : null}
         {canOpenSettings(data.current.permissions) ? (
           <Route path="/settings" element={<SettingsPage />} />
+        ) : null}
+        {data.current.permissions.includes('notifications.view') ? (
+          <Route path="/notifications" element={<NotificationsPage />} />
         ) : null}
         <Route path="*" element={<NotFound />} />
       </Routes>
