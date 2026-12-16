@@ -10,6 +10,7 @@ use RentalManager\Kernel\Container\Lifetime;
 use RentalManager\Kernel\Container\ModuleDefinition;
 use RentalManager\Kernel\Db\Connection;
 use RentalManager\Kernel\Db\TablePrefix;
+use RentalManager\Kernel\Entitlements\AccountStanding;
 use RentalManager\Kernel\Entitlements\Entitlements;
 use RentalManager\Kernel\Http\Route;
 use RentalManager\Kernel\Migrations\SchemaGate;
@@ -35,6 +36,7 @@ use RentalManager\Modules\Platform\Infrastructure\CrossAccount\WpdbAccountDirect
 use RentalManager\Modules\Platform\Infrastructure\WpUserProfiles;
 use RentalManager\Modules\Platform\Presentation\MeController;
 use RentalManager\Modules\Platform\Infrastructure\WpdbAccountActivation;
+use RentalManager\Modules\Platform\Infrastructure\WpdbAccountStanding;
 use RentalManager\Modules\Platform\Infrastructure\WpdbEntitlements;
 use RentalManager\Modules\Platform\Infrastructure\WpdbSubscriptionStart;
 
@@ -43,6 +45,7 @@ return new ModuleDefinition(
     static function (Container $root): void {
         $root->set(DueEvents::class, DueOutboxEvents::class);
         $root->set(Entitlements::class, WpdbEntitlements::class, Lifetime::Scoped);
+        $root->set(AccountStanding::class, WpdbAccountStanding::class);
         $root->factory(AccountProvisioner::class, static function (Container $c): AccountProvisioner {
             /** @var Connection $connection */
             $connection = $c->get(Connection::class);

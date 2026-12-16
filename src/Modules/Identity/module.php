@@ -26,8 +26,8 @@ use RentalManager\Modules\Identity\Application\ChangeMemberRole;
 use RentalManager\Modules\Identity\Application\CompleteInvitation;
 use RentalManager\Modules\Identity\Application\CreateInvitation;
 use RentalManager\Modules\Identity\Application\StaffQuota;
+use RentalManager\Modules\Identity\Application\StandingAccessModes;
 use RentalManager\Modules\Identity\Application\CreateRenterInvitation;
-use RentalManager\Modules\Identity\Application\FullAccessModes;
 use RentalManager\Modules\Identity\Application\InvitationCompletion;
 use RentalManager\Modules\Identity\Application\InvitationLookup;
 use RentalManager\Modules\Identity\Application\InvitationStore;
@@ -76,7 +76,7 @@ return new ModuleDefinition(
             return $connection;
         };
 
-        $root->set(AccessModes::class, new FullAccessModes());
+        $root->set(AccessModes::class, StandingAccessModes::class);
         $root->factory(Authorizer::class, static function (Container $c): Authorizer {
             /** @var AccessModes $modes */
             $modes = $c->get(AccessModes::class);

@@ -167,6 +167,7 @@ final class AccountResolverTest extends DatabaseTestCase
             'permissions' => RolePermissions::granted('manager'),
             'locale' => 'ar',
             'currency' => 'EGP',
+            'access' => ['mode' => 'full', 'banner' => null],
         ], $body['data']['current']);
         self::assertNotContains('account.users.manage', $body['data']['current']['permissions']);
 
@@ -203,6 +204,14 @@ final class AccountResolverTest extends DatabaseTestCase
         $public = self::ulid();
         $id = $this->insert('accounts', [
             'public_id' => $public, 'name' => $name, 'admin_status' => 'active',
+            'created_at' => '2026-12-13 20:00:00', 'updated_at' => '2026-12-13 20:00:00',
+        ]);
+        $this->insert('subscriptions', [
+            'account_id' => $id, 'status' => 'active',
+            'plan_version_id' => (int) $this->db->get_var($this->db->prepare(
+                'SELECT MIN(id) FROM %i',
+                $this->db->prefix . 'rm_plan_versions'
+            )),
             'created_at' => '2026-12-13 20:00:00', 'updated_at' => '2026-12-13 20:00:00',
         ]);
         return ['id' => $id, 'public' => $public];

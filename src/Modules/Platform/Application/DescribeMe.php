@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace RentalManager\Modules\Platform\Application;
 
+use RentalManager\Kernel\Entitlements\AccountStanding;
 use RentalManager\Kernel\Errors\Unauthenticated;
 use RentalManager\Kernel\Errors\ValidationFailed;
 use RentalManager\Modules\Identity\Api\Authorizer;
 use RentalManager\Modules\Settings\Api\AccountLocales;
 
 /**
- * GET /me: the signed-in user, their memberships, and the current account's permissions, locale and currency
- * when one is chosen.
+ * GET /me: the signed-in user, their memberships, and the current account's permissions, locale, currency and
+ * access mode with its banner (DOMAIN §3) when one is chosen.
  */
 final class DescribeMe
 {
@@ -20,7 +21,8 @@ final class DescribeMe
         private readonly AccountDirectory $accounts,
         private readonly UserProfiles $users,
         private readonly Authorizer $authorizer,
-        private readonly AccountLocales $locales
+        private readonly AccountLocales $locales,
+        private readonly AccountStanding $standing
     ) {
     }
 
@@ -54,6 +56,7 @@ final class DescribeMe
                     'permissions' => $this->authorizer->permissions($context),
                     'locale' => $this->locales->locale($context->accountId),
                     'currency' => $this->locales->currency($context->accountId),
+                    'access' => $this->access($context->accountId),
                 ];
             } catch (ValidationFailed) {
                 // Several memberships and no header: the app shows the account switcher.
@@ -64,5 +67,12 @@ final class DescribeMe
             'memberships' => array_values($memberships),
             'current' => $current,
         ];
+    }
+
+    /** @return array{mode: string, banner: ?array{kind: string, ends_at: ?string, message: string}} */
+    private function access(int $accountId): array
+    {
+        $standing = $this->standing->of($accountId);
+        return ['mode' => $standing['mode'], 'banner' => $standing['banner']];
     }
 }
