@@ -30,3 +30,6 @@ Email goes out only from listeners, never from a request. The Notifications list
 `NotificationChannel` (WordPress `wp_mail`) after it stores the notification, and marks the row
 `emailed_at` once the mail is accepted. A refused mail throws, so the delivery retries, and the retry
 sends only to members whose row is still unsent.
+
+The daily job `kernel.outbox_cleanup` deletes each account's delivered events once they are older than 90 days.
+Dead events stay for inspection, and pending ones are never touched.

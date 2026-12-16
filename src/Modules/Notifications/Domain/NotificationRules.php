@@ -27,6 +27,20 @@ final class NotificationRules
             $email
         );
         $updates = EmailKinds::PAYMENT_UPDATES;
+        $charge = static fn (string $type): NotificationRule => new NotificationRule(
+            $type,
+            'charge',
+            'charge_id',
+            NotificationRule::RENTER,
+            ['due_date', 'amount', 'currency']
+        );
+        $contract = static fn (string $type): NotificationRule => new NotificationRule(
+            $type,
+            'contract',
+            'contract_id',
+            NotificationRule::BOTH,
+            ['end_date', 'days']
+        );
         $maintenance = static fn (string $type, string $audience): NotificationRule
             => new NotificationRule($type, 'maintenance_request', 'request_id', $audience, ['title', 'status']);
         return [
@@ -54,6 +68,19 @@ final class NotificationRules
                 NotificationRule::RENTER,
                 ['refund', 'shortfall', 'currency']
             ),
+            'charge.due_soon' => $charge('rent_due_soon'),
+            'charge.due_today' => $charge('rent_due_today'),
+            'charge.overdue' => $charge('rent_overdue'),
+            'charges.overdue_digest' => new NotificationRule(
+                'rent_overdue_digest',
+                'overdue_digest',
+                'date',
+                NotificationRule::STAFF,
+                ['count'],
+                EmailKinds::OVERDUE_DIGEST
+            ),
+            'contract.expiring' => $contract('contract_expiring'),
+            'contract.expired' => $contract('contract_expired'),
         ];
     }
 

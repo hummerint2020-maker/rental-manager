@@ -58,6 +58,8 @@ final class WpdbCharges extends TenantRepository implements ChargeStore
                 'currency' => $draft->amount->currency,
                 'paid_amount_cache' => 0,
                 'description' => $draft->description,
+                'source_charge_id' => $draft->sourceChargeId,
+                'late_fee_stage' => $draft->lateFeeStage,
                 'created_by' => $createdBy,
                 'created_at' => $stamp,
                 'updated_at' => $stamp,
@@ -178,6 +180,59 @@ final class WpdbCharges extends TenantRepository implements ChargeStore
             'closed_by' => $closed ? $actor : null,
             'updated_at' => self::time($now),
         ], $charge->id);
+    }
+
+    public function dueOn(string $type, LocalDate $day): array
+    {
+        $rows = $this->db->fetchAll(
+            'SELECT ' . self::COLUMNS . ' FROM %i WHERE account_id = %d AND status = %s AND type = %s '
+                . 'AND due_date = %s ORDER BY id',
+            $this->table,
+            $this->context->accountId,
+            ChargeStatus::Open->value,
+            $type,
+            $day->value
+        );
+        return array_map(self::charge(...), $rows);
+    }
+
+    public function overdueFrom(string $type, LocalDate $day): array
+    {
+        // Overdue starts the day after due date + grace days (DOMAIN §8); grace is at most 90 days.
+        $rows = $this->db->fetchAll(
+            'SELECT ' . self::COLUMNS . ' FROM %i WHERE account_id = %d AND status = %s AND type = %s '
+                . 'AND due_date BETWEEN %s AND %s AND DATE_ADD(due_date, INTERVAL grace_days + 1 DAY) = %s ORDER BY id',
+            $this->table,
+            $this->context->accountId,
+            ChargeStatus::Open->value,
+            $type,
+            $day->addDays(-400)->value,
+            $day->addDays(-1)->value,
+            $day->value
+        );
+        return array_map(self::charge(...), $rows);
+    }
+
+    public function withoutLateFee(LocalDate $today, int $afterId, int $limit): array
+    {
+        $rows = $this->db->fetchAll(
+            'SELECT c.id, c.public_id, c.type, c.status, c.renter_id, c.contract_id, c.unit_id, c.period_start, '
+                . 'c.period_end, c.due_date, c.amount, c.currency, c.paid_amount_cache, c.grace_days, c.description, '
+                . 'c.waived_amount, c.waive_reason, c.closed_at FROM %i c LEFT JOIN %i f '
+                . 'ON f.account_id = c.account_id AND f.source_charge_id = c.id AND f.late_fee_stage = 1 '
+                . 'WHERE c.account_id = %d AND c.status = %s '
+                . 'AND c.type = %s AND c.contract_id IS NOT NULL AND c.id > %d '
+                . 'AND DATE_ADD(c.due_date, INTERVAL c.grace_days DAY) < %s AND f.id IS NULL ORDER BY c.id LIMIT %d',
+            $this->table,
+            $this->table,
+            $this->context->accountId,
+            ChargeStatus::Open->value,
+            ChargeType::Rent->value,
+            $afterId,
+            $today->value,
+            $limit
+        );
+        return array_map(self::charge(...), $rows);
     }
 
     /** @param array<string, mixed> $row */

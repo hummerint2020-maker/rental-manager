@@ -160,6 +160,21 @@ final class WpdbContracts extends TenantRepository implements ContractStore
         return [array_map(self::contract(...), $rows), $total];
     }
 
+    public function activeEndingOn(array $dates): array
+    {
+        if ($dates === []) {
+            return [];
+        }
+        $rows = $this->db->fetchAll(
+            "SELECT " . self::COLUMNS . " FROM %i WHERE account_id = %d AND status = 'active' AND end_date IN ("
+                . implode(', ', array_fill(0, count($dates), '%s')) . ') ORDER BY id',
+            $this->table,
+            $this->context->accountId,
+            ...array_map(static fn (LocalDate $date): string => $date->value, $dates)
+        );
+        return array_map(self::contract(...), $rows);
+    }
+
     /** @return array<string, int|string|null> */
     private static function columns(ContractTerms $terms): array
     {

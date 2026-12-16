@@ -6,7 +6,8 @@ namespace RentalManager\Modules\Notifications\Domain;
 
 /**
  * The text of each notification email (PLAN T8.2), in Arabic, or in English for accounts set to English. Emails
- * say what happened and link to the app; they carry no amounts or notes, so nothing private sits in a mailbox.
+ * say what happened and link to the app; they carry no amounts or notes, so nothing private sits in a mailbox. The
+ * owner's overdue digest gives only how many rent payments became overdue that day.
  */
 final class EmailTemplates
 {
@@ -24,6 +25,10 @@ final class EmailTemplates
                 'مطلوب توضيح لإبلاغ الدفع',
                 'هناك سؤال عن إبلاغ الدفع الذي أرسلته. يمكنك تعديله وإرساله مرة أخرى.',
             ],
+            'rent_overdue_digest' => [
+                'دفعات إيجار متأخرة',
+                'عدد دفعات الإيجار التي أصبحت متأخرة اليوم: %d. افتح التطبيق لمتابعة المستأجرين.',
+            ],
             'reason' => 'السبب: ',
             'open' => 'افتح التطبيق',
             'footer' => 'وصلتك هذه الرسالة من مدير الإيجارات. يمكنك إيقافها من صفحة الإشعارات.',
@@ -40,6 +45,10 @@ final class EmailTemplates
             'submission_clarification_requested' => [
                 'A question about your payment report',
                 'There is a question about the payment report you sent. You can change it and send it again.',
+            ],
+            'rent_overdue_digest' => [
+                'Rent payments are overdue',
+                'Rent payments that became overdue today: %d. Open the app to follow up with the renters.',
             ],
             'reason' => 'Reason: ',
             'open' => 'Open the app',
@@ -76,7 +85,8 @@ final class EmailTemplates
             return null;
         }
         [$subject, $body] = $lines;
-        $paragraphs = [$body];
+        $count = $notification->data['count'] ?? 0;
+        $paragraphs = [sprintf($body, is_int($count) ? $count : 0)];
         $reason = $notification->data['reason_code'] ?? null;
         if (is_string($reason) && isset(self::REASONS[$locale][$reason])) {
             $paragraphs[] = $text['reason'] . self::REASONS[$locale][$reason];
@@ -96,6 +106,7 @@ final class EmailTemplates
     {
         return match ($notification->entityType) {
             'payment_submission' => 'payments/' . rawurlencode($notification->entityId),
+            'overdue_digest' => '',
             default => null,
         };
     }

@@ -12,9 +12,12 @@ use RentalManager\Kernel\Db\Connection;
 use RentalManager\Kernel\Db\TablePrefix;
 use RentalManager\Kernel\Db\TransactionalUnitOfWork;
 use RentalManager\Kernel\Db\UnitOfWork;
+use RentalManager\Kernel\Jobs\DailyJobRegistry;
+use RentalManager\Kernel\Jobs\JobRuns;
 use RentalManager\Kernel\Outbox\BufferedEventRecorder;
 use RentalManager\Kernel\Outbox\EventRecorder;
 use RentalManager\Kernel\Outbox\ListenerRegistry;
+use RentalManager\Kernel\Outbox\OutboxCleanup;
 use RentalManager\Kernel\Outbox\OutboxRepository;
 use RentalManager\Kernel\Sequences\Sequences;
 use RentalManager\Kernel\Sequences\TransactionalSequences;
@@ -39,6 +42,25 @@ final class AuditServices
         });
         $root->set(ListenerRegistry::class, new ListenerRegistry([]));
         $root->set(EventRecorder::class, BufferedEventRecorder::class, Lifetime::Scoped);
+        $root->set(DailyJobRegistry::class, new DailyJobRegistry([]));
+        $root->factory(JobRuns::class, static function (Container $scope): JobRuns {
+            /** @var Connection $connection */
+            $connection = $scope->get(Connection::class);
+            /** @var wpdb $db */
+            $db = $GLOBALS['wpdb'];
+            return new JobRuns($connection, $db->prefix . 'rm_job_runs');
+        });
+        $root->factory(OutboxCleanup::class, static function (Container $scope): OutboxCleanup {
+            /** @var Connection $connection */
+            $connection = $scope->get(Connection::class);
+            /** @var AccountContext $context */
+            $context = $scope->get(AccountContext::class);
+            /** @var Clock $clock */
+            $clock = $scope->get(Clock::class);
+            /** @var wpdb $db */
+            $db = $GLOBALS['wpdb'];
+            return new OutboxCleanup($connection, $context, $clock, $db->prefix . 'rm_outbox');
+        }, Lifetime::Scoped);
         $root->factory(OutboxRepository::class, static function (Container $scope): OutboxRepository {
             /** @var Connection $connection */
             $connection = $scope->get(Connection::class);

@@ -10,6 +10,7 @@ use RentalManager\Kernel\Container\Lifetime;
 use RentalManager\Kernel\Container\ModuleDefinition;
 use RentalManager\Kernel\Db\Connection;
 use RentalManager\Kernel\Db\TablePrefix;
+use RentalManager\Kernel\Jobs\AccountToday;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Settings\Api\AccountLocales;
 use RentalManager\Modules\Settings\Api\AccountRules;
@@ -19,6 +20,7 @@ use RentalManager\Modules\Settings\Infrastructure\CrossAccount\WpdbAccountLocale
 use RentalManager\Modules\Settings\Application\GetSettings;
 use RentalManager\Modules\Settings\Application\SettingsStore;
 use RentalManager\Modules\Settings\Application\UpdateSettings;
+use RentalManager\Modules\Settings\Infrastructure\SettingsCalendar;
 use RentalManager\Modules\Settings\Infrastructure\SettingsIssuer;
 use RentalManager\Modules\Settings\Infrastructure\SettingsRules;
 use RentalManager\Modules\Settings\Infrastructure\WpdbAccountSettings;
@@ -40,6 +42,7 @@ return new ModuleDefinition('Settings', static function (Container $root): void 
     $root->factory(AccountSettingsInitializer::class, $settings, Lifetime::Scoped);
     $root->factory(SettingsStore::class, $settings, Lifetime::Scoped);
     $root->set(AccountRules::class, SettingsRules::class, Lifetime::Scoped);
+    $root->set(AccountToday::class, SettingsCalendar::class, Lifetime::Scoped);
     $root->set(DocumentIssuer::class, SettingsIssuer::class, Lifetime::Scoped);
     $root->set(GetSettings::class, GetSettings::class, Lifetime::Scoped);
     $root->set(UpdateSettings::class, UpdateSettings::class, Lifetime::Scoped);

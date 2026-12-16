@@ -126,6 +126,24 @@ No Composer platform requirement is ignored or removed.
 Record results here or on issue #1. These human checks are pending; no real-hosting compatibility,
 private-file security or production Arabic-rendering claim is made before them.
 
+## Scheduled jobs (T8.3)
+
+Background work runs through the bundled Action Scheduler, which WordPress starts from WP-Cron:
+
+- `rm_dispatch_outbox` every minute delivers outbox events (notifications, emails).
+- `rm_run_daily_jobs` every 15 minutes runs each account's daily jobs once per account-local day: late fees,
+  rent reminders (due in 3 days, due today, first overdue day) with the owner's overdue digest, contract
+  reminders (60 and 30 days before the end, and the day after it), and deleting delivered outbox events older
+  than 90 days. At most 25 accounts do work per tick; the rest follow on the next ticks. A job that fails is
+  retried on the next tick, and every job is safe to run twice.
+- `rm_purge_stale_documents` every hour deletes uploads never attached after 24 hours.
+
+WP-Cron only runs when someone visits the site, so on real hosting set `define('DISABLE_WP_CRON', true);` in
+`wp-config.php` and add a server cron that runs every minute, for example
+`* * * * * cd /path/to/wordpress && wp cron event run --due-now --quiet` (or
+`wp action-scheduler run --group=rental-manager`). Without it, reminders and late fees wait for visits. This is
+an [AHMED] step; the agent does not configure the server.
+
 ## Automated validation
 
 `composer check` covers threshold/version cases, storage status/marker/transport/cleanup cases,

@@ -6,6 +6,7 @@ namespace RentalManager\Modules\Billing\Application;
 
 use DateTimeImmutable;
 use RentalManager\Kernel\Errors\Conflict;
+use RentalManager\Kernel\Time\LocalDate;
 use RentalManager\Modules\Billing\Domain\Charge;
 use RentalManager\Modules\Billing\Domain\ChargeDraft;
 
@@ -50,4 +51,26 @@ interface ChargeStore
 
     /** Writes the charge's status, amount, period end, paid amount and waive or cancel details. */
     public function save(Charge $charge, ?int $actor, DateTimeImmutable $now): void;
+
+    /**
+     * Open charges of the type due on the day, for the due-soon and due-today reminders.
+     *
+     * @return list<Charge>
+     */
+    public function dueOn(string $type, LocalDate $day): array;
+
+    /**
+     * Open charges of the type whose first overdue day is $day (the day after due date plus grace days).
+     *
+     * @return list<Charge>
+     */
+    public function overdueFrom(string $type, LocalDate $day): array;
+
+    /**
+     * Open contract rent charges past due date plus grace days on $today that have no first-stage late fee yet,
+     * by ascending id after $afterId (DOMAIN §13).
+     *
+     * @return list<Charge>
+     */
+    public function withoutLateFee(LocalDate $today, int $afterId, int $limit): array;
 }

@@ -18,6 +18,10 @@ use RentalManager\Modules\Billing\Api\ExpenseCharges;
 use RentalManager\Modules\Billing\Api\OpeningBalances;
 use RentalManager\Modules\Billing\Application\BillingReads;
 use RentalManager\Modules\Billing\Application\ChargeLedger;
+use RentalManager\Modules\Billing\Application\ChargeReminders;
+use RentalManager\Modules\Billing\Application\LateFeeTerms;
+use RentalManager\Modules\Billing\Application\LateFees;
+use RentalManager\Modules\Billing\Infrastructure\LeaseLateFeeTerms;
 use RentalManager\Modules\Billing\Application\ChargeStore;
 use RentalManager\Modules\Billing\Application\DepositChains;
 use RentalManager\Modules\Billing\Application\DepositReads;
@@ -120,6 +124,9 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
         return new WpdbReceipts($connection, $context, $prefix->table('receipts'), $ids);
     }, Lifetime::Scoped);
     $root->set(ChargeLedger::class, ChargeLedger::class, Lifetime::Scoped);
+    $root->set(LateFeeTerms::class, LeaseLateFeeTerms::class, Lifetime::Scoped);
+    $root->set(LateFees::class, LateFees::class, Lifetime::Scoped);
+    $root->set(ChargeReminders::class, ChargeReminders::class, Lifetime::Scoped);
     $root->set(Ledgers::class, Ledgers::class, Lifetime::Scoped);
     $root->set(Openings::class, Openings::class, Lifetime::Scoped);
     $root->set(ChargeScheduler::class, ContractCharges::class, Lifetime::Scoped);
@@ -345,4 +352,7 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
     new Route('GET', '/receipts', ReceiptsController::class, 'index', 'receipts.view'),
     new Route('GET', '/receipts/' . $id, ReceiptsController::class, 'show', 'receipts.view'),
     new Route('GET', '/receipts/' . $id . '/pdf', ReceiptsController::class, 'pdf', 'receipts.view'),
+], jobs: [
+    ['key' => 'billing.late_fees', 'service' => LateFees::class],
+    ['key' => 'billing.charge_reminders', 'service' => ChargeReminders::class],
 ]);
