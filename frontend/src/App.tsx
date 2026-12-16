@@ -21,6 +21,8 @@ import { SubmissionDetailPage } from './pages/SubmissionDetailPage';
 import { RecordPaymentPage } from './pages/RecordPaymentPage';
 import { ReceiptDetailPage } from './pages/ReceiptDetailPage';
 import { ReceiptsPage } from './pages/ReceiptsPage';
+import { DepositsPage } from './pages/DepositsPage';
+import { DepositSettlementPage } from './pages/DepositSettlementPage';
 import { NewUnitPage, UnitsPage } from './pages/UnitsPage';
 import { Dashboard, Failed, Loading, NotFound } from './pages/Screens';
 import { RenterDocumentsPage } from './pages/renter/RenterDocumentsPage';
@@ -129,6 +131,12 @@ function Guarded() {
           <>
             <Route path="/receipts" element={<ReceiptsPage />} />
             <Route path="/receipts/:id" element={<ReceiptDetailPage />} />
+          </>
+        ) : null}
+        {data.current.permissions.includes('deposits.manage') ? (
+          <>
+            <Route path="/deposits" element={<DepositsPage />} />
+            <Route path="/deposit-settlements/:id" element={<DepositSettlementPage />} />
           </>
         ) : null}
         {data.current.permissions.includes('contracts.view') ? (

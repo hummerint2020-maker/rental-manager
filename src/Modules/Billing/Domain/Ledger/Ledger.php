@@ -10,8 +10,8 @@ use RentalManager\Kernel\Errors\DomainRuleException;
 use RentalManager\Kernel\Money\Money;
 use RentalManager\Modules\Billing\Domain\Charge;
 use RentalManager\Modules\Billing\Domain\ChargeStatus;
+use RentalManager\Modules\Billing\Domain\ChargeType;
 use RentalManager\Modules\Billing\Domain\TransactionDirection;
-use RentalManager\Modules\Billing\Domain\TransactionKind;
 
 /**
  * Locked transactions, charges and their live allocations, with the money rules of DOMAIN §10 and §11:
@@ -21,7 +21,7 @@ use RentalManager\Modules\Billing\Domain\TransactionKind;
  * - an allocation is positive, in the currency of both its transaction and its charge, between a transaction and
  *   a charge of the same renter, and never goes to a waived or cancelled charge;
  * - a renter's credit, Σ unallocated money of posted incoming transactions − Σ posted credit refunds, is never
- *   negative.
+ *   negative; a deposit refund, which is tied to its contract, is not a credit refund.
  *
  * The caller loads every live allocation of the loaded transactions and charges, and for credit every transaction
  * of the renter (the renter is then "complete"). Changes are collected for the caller to store in the same unit of
@@ -130,11 +130,46 @@ final class Ledger
             }
             if ($transaction->posted() && $transaction->carriesAllocations()) {
                 $credit = $credit->add($this->unallocated($transaction->id));
-            } elseif ($transaction->posted() && $transaction->kind === TransactionKind::Refund) {
+            } elseif ($transaction->posted() && $transaction->refundsCredit()) {
                 $credit = $credit->sub($transaction->amount);
             }
         }
         return $credit;
+    }
+
+    /**
+     * The deposit held for the given contracts (DOMAIN §12): what live allocations paid on their loaded deposit
+     * charges, less posted deposit applications and deposit refunds tied to them. The caller loads every deposit
+     * charge of the contracts and every transaction of the renter.
+     *
+     * @param list<int> $contractIds
+     */
+    public function heldDeposit(int $renterId, array $contractIds, string $currency): Money
+    {
+        if (!isset($this->complete[$renterId])) {
+            throw new LogicException('Every transaction of renter ' . $renterId . ' must be loaded for a deposit.');
+        }
+        $held = new Money(0, $currency);
+        foreach ($this->live() as $allocation) {
+            $charge = $this->charges[$allocation->chargeId] ?? null;
+            if (
+                $charge !== null && $charge->type === ChargeType::Deposit && $charge->renterId === $renterId
+                && in_array($charge->contractId, $contractIds, true)
+                && $allocation->amount->currency === $currency
+            ) {
+                $held = $held->add($allocation->amount);
+            }
+        }
+        foreach ($this->transactions as $transaction) {
+            if (
+                $transaction->renterId === $renterId && $transaction->posted() && $transaction->drawsDeposit()
+                && in_array($transaction->contractId, $contractIds, true)
+                && $transaction->amount->currency === $currency
+            ) {
+                $held = $held->sub($transaction->amount);
+            }
+        }
+        return $held;
     }
 
     /** Puts part of a transaction towards a charge. */

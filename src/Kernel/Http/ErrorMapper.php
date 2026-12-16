@@ -133,6 +133,30 @@ final class ErrorMapper
                 'This payment report was already decided, so it cannot be withdrawn.',
                 'rental-manager'
             ),
+            'settlement_exists' => __(
+                'This contract already has a deposit settlement.',
+                'rental-manager'
+            ),
+            'settlement_not_draft' => __(
+                'A finalized deposit settlement cannot change.',
+                'rental-manager'
+            ),
+            'settlement_not_finalized' => __(
+                'Only a finalized deposit settlement can be reversed.',
+                'rental-manager'
+            ),
+            'contract_not_settleable' => __(
+                'Only an active, ended or terminated contract has a deposit to settle.',
+                'rental-manager'
+            ),
+            'deposit_transferred' => __(
+                'This deposit moved to the renewal contract.',
+                'rental-manager'
+            ),
+            'deposit_settled' => __(
+                'This payment went to a deposit that was settled. Reverse the settlement first.',
+                'rental-manager'
+            ),
             'submission_not_pending' => __(
                 'This payment report was already decided or is waiting for the renter.',
                 'rental-manager'

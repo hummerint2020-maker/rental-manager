@@ -59,6 +59,22 @@ final class Transaction
         ], true);
     }
 
+    /**
+     * Whether this pays a renter's credit back. A refund tied to a contract pays its deposit back instead (DOMAIN
+     * §12), so it leaves credit alone.
+     */
+    public function refundsCredit(): bool
+    {
+        return $this->kind === TransactionKind::Refund && $this->contractId === null;
+    }
+
+    /** Whether this takes money out of a contract's deposit: a deposit application or a deposit refund. */
+    public function drawsDeposit(): bool
+    {
+        return $this->kind === TransactionKind::DepositApplication
+            || ($this->kind === TransactionKind::Refund && $this->contractId !== null);
+    }
+
     /** Marks the transaction reversed; the ledger releases its allocations. */
     public function markReversed(): void
     {
