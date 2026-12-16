@@ -60,6 +60,12 @@ is missing, it answers 503 with `Retry-After: 60` and a short Arabic notice. The
   other deductions, the date and refund method, and live totals (held, deductions, refund, still owed) after each
   save. Finalize saves the form first and asks for confirmation; a finalized settlement is read-only, and the owner
   (`payments.reverse`) can reverse it with a reason and their password.
+- Owners and managers see Expenses (`/expenses`, needs `expenses.view`): newest first, filtered by unit, category,
+  who pays, dates and archived, with the total of what is shown. `expenses.manage` adds New expense and Edit
+  (`/expenses/new`, `/expenses/<id>/edit`): unit, date (not in the future), category, amount, who pays (owner,
+  renter or shared, with a line on what each does), supplier, method, note and one invoice per save (uploaded as an
+  `expense_invoice` document). The expense page shows the renter's charge when there is one and the invoices, with
+  archive, restore and delete; delete asks first and explains that a renter's paid charge blocks it.
 - Renters get a phone-first portal (360–430px) with a bottom bar: Home (what they owe, next payment, a banner for
   open reports, the latest receipt and the contract), Pay (`/pay`: charges checklist, method pills, proof by camera
   or file through `POST /documents/payment-proofs`), Payments (`/payments`: reports with their status, edit and

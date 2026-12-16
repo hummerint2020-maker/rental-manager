@@ -8,10 +8,10 @@ import { Button } from './ui/button';
 const ZOOMS = [0.5, 0.75, 1, 1.5, 2, 3];
 
 /**
- * One proof file of a payment report: a picture with zoom and rotate, or a download button for a PDF. The bytes come
+ * One proof file of a payment report, or an expense invoice when a name is given: a picture with zoom and rotate, or a download button for a PDF. The bytes come
  * through the API (the same nonce and account header as every call), so the picture shows from a local blob URL.
  */
-export function ProofViewer({ documentId, index }: { documentId: string; index: number }) {
+export function ProofViewer({ documentId, index, name }: { documentId: string; index: number; name?: string }) {
   const { t } = useI18n();
   const file = useQuery({
     queryKey: ['document-file', documentId],
@@ -31,9 +31,9 @@ export function ProofViewer({ documentId, index }: { documentId: string; index: 
     return () => URL.revokeObjectURL(next);
   }, [blob, image]);
   const download = useMutation({
-    mutationFn: () => apiDownload(`documents/${documentId}/download`, `proof-${index + 1}`),
+    mutationFn: () => apiDownload(`documents/${documentId}/download`, `${name ? 'invoice' : 'proof'}-${index + 1}`),
   });
-  const label = `${t('proofFile')} ${index + 1}`;
+  const label = `${name ?? t('proofFile')} ${index + 1}`;
 
   if (file.isPending) return <p className="text-sm text-slate-600">{t('loading')}</p>;
   if (file.isError) return <p className="text-sm text-red-700">{t('proofUnavailable')}</p>;

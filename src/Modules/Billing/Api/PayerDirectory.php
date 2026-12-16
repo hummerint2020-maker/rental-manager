@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace RentalManager\Modules\Billing\Api;
 
+use RentalManager\Kernel\Time\LocalDate;
+
 /**
  * Finds renters of the current account for Billing. Billing may not read the Renters module, so Leasing, which
  * may read both, provides this (AGENTS.md module directions). Another account's renter is never found.
@@ -24,4 +26,16 @@ interface PayerDirectory
 
     /** One contract of the current account with its renter, unit, status and grace days; null when unknown. */
     public function lease(string $contractPublicId): ?Lease;
+
+    /** A unit of the current account; null when unknown. */
+    public function unit(string $publicId): ?PropertyUnit;
+
+    /**
+     * @param list<int> $unitIds
+     * @return array<int, PropertyUnit> by id
+     */
+    public function units(array $unitIds): array;
+
+    /** The active contract on the unit whose period (to its termination, if any) includes $on; null when none. */
+    public function leaseOn(int $unitId, LocalDate $on): ?Lease;
 }

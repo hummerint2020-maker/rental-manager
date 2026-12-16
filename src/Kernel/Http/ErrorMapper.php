@@ -157,6 +157,10 @@ final class ErrorMapper
                 'This payment went to a deposit that was settled. Reverse the settlement first.',
                 'rental-manager'
             ),
+            'expense_charge_paid' => __(
+                'The renter already paid or was let off the charge for this expense. Archive the expense instead.',
+                'rental-manager'
+            ),
             'submission_not_pending' => __(
                 'This payment report was already decided or is waiting for the renter.',
                 'rental-manager'

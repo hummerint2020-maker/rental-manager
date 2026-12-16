@@ -90,21 +90,22 @@ export function newKey(): string {
 }
 
 /**
- * Uploads one file as multipart `file` (a payment proof). The browser sets the multipart boundary, so no
- * Content-Type header is sent; a stale nonce is refreshed and the upload tried once more.
+ * Uploads one file as multipart `file` (a payment proof, or a document with a `type` field). The browser sets the
+ * multipart boundary, so no Content-Type header is sent; a stale nonce is refreshed and the upload tried once more.
  */
-export async function apiUpload<T>(path: string, file: File, retry = true): Promise<T> {
+export async function apiUpload<T>(path: string, file: File, fields: Record<string, string> = {}, retry = true): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (nonce) headers['X-WP-Nonce'] = nonce;
   if (account) headers['X-RM-Account'] = account;
   const body = new FormData();
+  for (const [name, value] of Object.entries(fields)) body.append(name, value);
   body.append('file', file, file.name);
   const response = await fetch(restUrl(path), { method: 'POST', headers, credentials: 'same-origin', body });
   const payload = (await response.json().catch(() => null)) as (ErrorBody & { data?: unknown }) | null;
   if (!response.ok) {
     const error = payload?.error;
     const code = error?.code ?? payload?.code ?? 'internal_error';
-    if (code === 'rest_cookie_invalid_nonce' && retry && (await refreshNonce())) return apiUpload<T>(path, file, false);
+    if (code === 'rest_cookie_invalid_nonce' && retry && (await refreshNonce())) return apiUpload<T>(path, file, fields, false);
     throw new ApiError(response.status, code, error?.message ?? payload?.message ?? '', error?.request_id ?? null, error?.details ?? {});
   }
   return (payload && 'data' in payload ? payload.data : payload) as T;

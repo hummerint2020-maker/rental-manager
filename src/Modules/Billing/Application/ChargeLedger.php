@@ -209,4 +209,17 @@ final class ChargeLedger
         ], ['reason' => $charge->waiveReason()]);
         return $charge;
     }
+
+    /** Locks one charge and withdraws it while nothing is paid on it (an expense billed to the renter, undone). */
+    public function cancel(int $chargeId): Charge
+    {
+        $charge = $this->charges->lock([$chargeId])[0] ?? throw new NotFound('not_found', 'Charge not found.');
+        $now = $this->clock->now();
+        $charge->cancel($now);
+        $this->charges->save($charge, $this->context->userId, $now);
+        $this->audit->record('charge.cancelled', 'charge', $charge->id, ['status' => ChargeStatus::Open->value], [
+            'status' => ChargeStatus::Cancelled->value,
+        ]);
+        return $charge;
+    }
 }
