@@ -6,8 +6,8 @@ namespace RentalManager\Modules\Documents\Api;
 
 /**
  * Files the plugin makes itself, such as `receipt_pdf` (DOMAIN §15), kept as attached documents so they are made
- * once and served again. Neither method may be called inside a Unit of Work: `store` writes the file first and then
- * runs its own short one for the row.
+ * once and served again. `find` and `store` may not be called inside a Unit of Work: `store` writes the file first
+ * and then runs its own short one for the row. `discard` runs inside the caller's.
  */
 interface GeneratedDocuments
 {
@@ -26,4 +26,11 @@ interface GeneratedDocuments
         int $ownerId,
         ?int $renterId
     ): DocumentFile;
+
+    /**
+     * Drops every kept file of $type attached to the owner, so the next `find` misses and the file is made again.
+     * Runs inside the caller's Unit of Work; if that rolls back, the rows come back without their files and `find`
+     * still misses, which is safe.
+     */
+    public function discard(string $type, string $ownerType, int $ownerId): void;
 }

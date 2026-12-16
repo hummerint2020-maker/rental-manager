@@ -98,4 +98,9 @@ export type ReceiptSnapshot = {
   replaces: string | null;
 };
 
-export type Receipt = ReceiptSummary & { void_reason: string | null; snapshot: ReceiptSnapshot };
+export type Receipt = ReceiptSummary & {
+  void_reason: string | null;
+  snapshot: ReceiptSnapshot;
+  /** The receipt issued when the voided one's payment was recorded again. */
+  replaced_by: { id: string; number: string } | null;
+};

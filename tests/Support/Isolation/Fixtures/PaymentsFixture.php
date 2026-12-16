@@ -10,7 +10,11 @@ use RentalManager\Tests\Support\World;
 return new class implements IsolationFixture {
     public function routes(): array
     {
-        return ['GET /payments/(?P<id>[^/]+)', 'GET /renters/(?P<id>[^/]+)/credit'];
+        return [
+            'GET /payments/(?P<id>[^/]+)',
+            'POST /payments/(?P<id>[^/]+)/reverse',
+            'GET /renters/(?P<id>[^/]+)/credit',
+        ];
     }
 
     /** A payment, or the renter who made it, of account B, addressed from account A. */
@@ -32,6 +36,7 @@ return new class implements IsolationFixture {
             'currency' => 'EGP', 'received_on' => '2026-03-01', 'method' => 'cash',
             'created_at' => $now, 'updated_at' => $now,
         ]);
-        return new IsolationAttempt(['id' => str_ends_with($route->path, '/credit') ? $renter : $payment], []);
+        $body = str_ends_with($route->path, '/reverse') ? ['reason' => 'خطأ', 'password' => 'not-checked'] : [];
+        return new IsolationAttempt(['id' => str_ends_with($route->path, '/credit') ? $renter : $payment], $body);
     }
 };

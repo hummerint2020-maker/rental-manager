@@ -12,27 +12,41 @@ use RentalManager\Kernel\Http\Response;
 use RentalManager\Kernel\Money\Money;
 use RentalManager\Modules\Billing\Application\BillingReads;
 use RentalManager\Modules\Billing\Application\RecordPayment;
+use RentalManager\Modules\Billing\Application\ReversePayment;
 
 /**
  * Manual payments and renter credit (PLAN T5.2). Money is {"amount", "currency"} in minor units. Without
  * `allocations` the payment goes to the renter's oldest open charges first; with it, exactly as split. Whatever
- * is not split stays as the renter's credit.
+ * is not split stays as the renter's credit. `replaces_receipt_id` names the voided receipt this payment records
+ * again (DOMAIN §11). The owner reverses a payment with a reason and their password (PLAN T5.5).
  */
 final class PaymentsController extends BaseController
 {
-    public function __construct(private readonly RecordPayment $payments, private readonly BillingReads $reads)
-    {
+    public function __construct(
+        private readonly RecordPayment $payments,
+        private readonly ReversePayment $reverse,
+        private readonly BillingReads $reads
+    ) {
     }
 
     public function store(Request $request): Response
     {
         $body = $request->body();
-        $input = $this->input($body)->only('renter_id', 'amount', 'received_on', 'method', 'reference', 'allocations');
+        $input = $this->input($body)->only(
+            'renter_id',
+            'amount',
+            'received_on',
+            'method',
+            'reference',
+            'allocations',
+            'replaces_receipt_id'
+        );
         $renter = $input->string('renter_id', true, 26);
         $amount = $input->money('amount');
         $received = $input->date('received_on');
         $method = $input->enum('method', RecordPayment::methods());
         $reference = $input->string('reference', false, 190);
+        $replaces = $input->string('replaces_receipt_id', false, 26);
         [$split, $errors] = $this->split($body['allocations'] ?? null, array_key_exists('allocations', $body));
         try {
             $input->validate();
@@ -45,13 +59,40 @@ final class PaymentsController extends BaseController
             ksort($errors);
             throw ValidationFailed::fields($errors);
         }
-        $id = $this->payments->record($renter, $amount, $received, $method, $reference, $split);
+        $id = $this->payments->record($renter, $amount, $received, $method, $reference, $split, $replaces);
         return $this->created($this->reads->payment($id));
     }
 
     public function show(Request $request): Response
     {
         return $this->ok($this->reads->payment($this->publicId($request)));
+    }
+
+    public function reverse(Request $request): Response
+    {
+        $body = $request->body();
+        $input = $this->input($body)->only('reason', 'password');
+        $reason = $input->string('reason', true, ReversePayment::REASON_MAX);
+        $password = $body['password'] ?? null;
+        $errors = [];
+        if (!is_string($password) || $password === '') {
+            $errors['password'] = 'required';
+        } elseif (strlen($password) > 4096) {
+            $errors['password'] = 'too_long';
+        }
+        try {
+            $input->validate();
+        } catch (ValidationFailed $failed) {
+            /** @var array{fields?: array<string, string>} $details */
+            $details = $failed->details();
+            $errors += $details['fields'] ?? [];
+        }
+        if ($errors !== [] || $reason === null || !is_string($password)) {
+            ksort($errors);
+            throw ValidationFailed::fields($errors);
+        }
+        $id = ($this->reverse)($this->publicId($request), $reason, $password);
+        return $this->ok($this->reads->payment($id));
     }
 
     public function credit(Request $request): Response

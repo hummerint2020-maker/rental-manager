@@ -1,11 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, FileDown } from 'lucide-react';
+import { ArrowLeft, FileDown, RotateCcw } from 'lucide-react';
 import { api, apiDownload, ApiError } from '../api';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { chargeTypeLabels, formatDate, formatMoney } from '../contracts';
 import { useI18n } from '../i18n';
+import { useMe } from '../me';
 import { methodLabels, type Receipt } from '../payments';
 import { ReceiptBadge } from './ReceiptsPage';
 import { NotFound } from './Screens';
@@ -23,6 +24,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 export function ReceiptDetailPage() {
   const { id = '' } = useParams();
   const { t, locale } = useI18n();
+  const canRecord = useMe().data?.current?.permissions.includes('payments.approve') ?? false;
   const receipt = useQuery({
     queryKey: ['receipt', id],
     queryFn: () => api<Receipt>('GET', `receipts/${id}`),
@@ -59,7 +61,26 @@ export function ReceiptDetailPage() {
         <p role="status" className="rounded-md bg-red-50 p-3 text-sm text-red-800">
           {t('receiptVoidedNote')}
           {data.void_reason ? ` ${t('voidReason')}: ${data.void_reason}` : null}
+          {data.replaced_by ? (
+            <>
+              {' '}
+              {t('replacedBy')}{' '}
+              <Link className="font-medium underline" to={`/receipts/${data.replaced_by.id}`}>
+                <span dir="ltr">{data.replaced_by.number}</span>
+              </Link>
+            </>
+          ) : null}
         </p>
+      ) : null}
+      {data.status === 'voided' && !data.replaced_by && canRecord && data.renter.id ? (
+        <div>
+          <Button asChild variant="outline">
+            <Link to={`/renters/${data.renter.id}/payment?replaces=${encodeURIComponent(data.id)}`}>
+              <RotateCcw className="size-4" aria-hidden />
+              {t('recordAgain')}
+            </Link>
+          </Button>
+        </div>
       ) : null}
 
       <Card className="flex flex-col gap-6">

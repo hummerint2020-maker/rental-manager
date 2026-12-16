@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Wallet } from 'lucide-react';
 import { api, apiOnce, ApiError, apiPage, newKey } from '../api';
 import { Button } from '../components/ui/button';
@@ -22,6 +22,8 @@ type Mode = 'auto' | 'manual';
 /** Staff record money a renter paid (PLAN T5.2): oldest charges first, or a split they choose. */
 export function RecordPaymentPage() {
   const { id = '' } = useParams();
+  // Set when staff record again a payment whose receipt was voided (DOMAIN §11); the new receipt says what it replaces.
+  const replaces = useSearchParams()[0].get('replaces');
   const { t, locale } = useI18n();
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -75,6 +77,7 @@ export function RecordPaymentPage() {
           received_on: receivedOn || null,
           method,
           reference: reference.trim() === '' ? null : reference.trim(),
+          ...(replaces ? { replaces_receipt_id: replaces } : {}),
           ...(mode === 'manual'
             ? { allocations: lines.map((line) => ({ charge_id: line.charge.id, amount: { amount: line.minor ?? -1, currency } })) }
             : {}),
@@ -93,6 +96,7 @@ export function RecordPaymentPage() {
       if (fields) {
         const raw = error instanceof ApiError ? (error.details.fields as Record<string, string>) : {};
         if (raw.received_on === 'too_large') fields.received_on = t('receivedOnFuture');
+        if (fields.replaces_receipt_id) setProblem(t('replacesNotAllowed'));
         setErrors(fields);
         return;
       }
@@ -131,6 +135,11 @@ export function RecordPaymentPage() {
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <Card className="flex flex-col gap-4">
           <p className="text-sm text-slate-600">{t('recordPaymentHint')}</p>
+          {replaces ? (
+            <p role="status" className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+              {t('recordAgainNote')}
+            </p>
+          ) : null}
           {credit.data && credit.data.credit.amount > 0 ? (
             <p className="text-sm">
               {t('renterCredit')}: <span className="font-medium">{formatMoney(credit.data.credit, locale)}</span>

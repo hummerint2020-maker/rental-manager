@@ -44,7 +44,8 @@ final class PaymentPosting
         LocalDate $receivedOn,
         PaymentMethod $method,
         ?string $reference,
-        ?array $split
+        ?array $split,
+        ?Receipt $replaces = null
     ): array {
         $ledger = $this->ledgers->open(
             [],
@@ -89,7 +90,7 @@ final class PaymentPosting
         foreach ($allocations as $allocation) {
             $charges[$allocation->chargeId] = $ledger->charge($allocation->chargeId);
         }
-        $receipt = $this->receipts->issue($payment, $renter, $allocations, $charges);
+        $receipt = $this->receipts->issue($payment, $renter, $allocations, $charges, $replaces);
         return [$payment, $allocations, $credit, $receipt];
     }
 }

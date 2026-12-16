@@ -25,7 +25,10 @@ interface ReceiptStore
         ?int $replacesReceiptId
     ): Receipt;
 
-    public function find(string $publicId): ?Receipt;
+    public function find(string $publicId, bool $forUpdate = false): ?Receipt;
+
+    /** The receipt issued in place of a voided one, if any. */
+    public function replacing(int $receiptId): ?Receipt;
 
     public function byTransaction(int $transactionId, bool $forUpdate = false): ?Receipt;
 

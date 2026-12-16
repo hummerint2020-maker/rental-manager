@@ -12,6 +12,8 @@ use RentalManager\Kernel\Money\Money;
 use RentalManager\Kernel\Time\LocalDate;
 use RentalManager\Modules\Billing\Domain\Party;
 use RentalManager\Modules\Billing\Domain\PaymentMethod;
+use RentalManager\Modules\Billing\Domain\Receipt;
+use RentalManager\Modules\Billing\Domain\ReceiptStatus;
 use RentalManager\Modules\Settings\Api\AccountRules;
 
 /**
@@ -27,6 +29,7 @@ final class RecordPayment
         private readonly PaymentPosting $posting,
         private readonly ChargeStore $charges,
         private readonly Parties $parties,
+        private readonly ReceiptStore $receipts,
         private readonly AccountRules $rules,
         private readonly Clock $clock
     ) {
@@ -47,9 +50,18 @@ final class RecordPayment
         LocalDate $receivedOn,
         string $method,
         ?string $reference,
-        ?array $split
+        ?array $split,
+        ?string $replacesId = null
     ): string {
-        return $this->work->run(function () use ($renterId, $amount, $receivedOn, $method, $reference, $split): string {
+        return $this->work->run(function () use (
+            $renterId,
+            $amount,
+            $receivedOn,
+            $method,
+            $reference,
+            $split,
+            $replacesId
+        ): string {
             $rules = $this->rules->current();
             $errors = [];
             $renter = $this->parties->find($renterId);
@@ -75,6 +87,10 @@ final class RecordPayment
                 }
                 $lines[] = ['charge' => $charge->id, 'amount' => $line['amount']];
             }
+            $replaces = $replacesId === null ? null : $this->receipts->find($replacesId, true);
+            if ($replacesId !== null) {
+                $errors += self::replaceable($replaces, $renter, $this->receipts);
+            }
             if ($errors !== []) {
                 ksort($errors);
                 throw ValidationFailed::fields($errors);
@@ -86,9 +102,27 @@ final class RecordPayment
                 $receivedOn,
                 PaymentMethod::from($method),
                 $reference,
-                $split === null ? null : $lines
+                $split === null ? null : $lines,
+                $replaces
             );
             return $payment->publicId;
         });
+    }
+
+    /**
+     * A payment may record again only a voided receipt of the same renter that nothing replaced yet (DOMAIN §11).
+     *
+     * @return array<string, string>
+     */
+    private static function replaceable(?Receipt $old, ?Party $renter, ReceiptStore $receipts): array
+    {
+        $error = match (true) {
+            $old === null => 'not_found',
+            $old->status() !== ReceiptStatus::Voided => 'not_voided',
+            $renter !== null && $old->renterId !== $renter->id => 'other_renter',
+            $receipts->replacing($old->id) !== null => 'already_replaced',
+            default => null,
+        };
+        return $error === null ? [] : ['replaces_receipt_id' => $error];
     }
 }

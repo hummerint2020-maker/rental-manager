@@ -115,6 +115,16 @@ final class ErrorMapper
             'allocation_exceeds_transaction' => __('The split is more than the payment.', 'rental-manager'),
             'duplicate_allocation' => __('Each charge can appear only once in a split.', 'rental-manager'),
             'insufficient_credit' => __('The renter does not have this much credit.', 'rental-manager'),
+            'password_incorrect' => __('The password is incorrect.', 'rental-manager'),
+            'transaction_already_reversed' => __('This payment is already reversed.', 'rental-manager'),
+            'reversal_waived_charge' => __(
+                'A charge this payment went to was waived since. It cannot be reversed.',
+                'rental-manager'
+            ),
+            'reversal_credit_refunded' => __(
+                'Part of this payment was already refunded to the renter as credit.',
+                'rental-manager'
+            ),
             'contract_not_draft' => __('Only a draft contract can be changed this way.', 'rental-manager'),
             'contract_not_active' => __('Only an active contract can be changed this way.', 'rental-manager'),
             'contract_not_finished' => __('A contract can be closed after its end date.', 'rental-manager'),
