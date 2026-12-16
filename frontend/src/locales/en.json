@@ -321,5 +321,14 @@
   "replacedBy": "Replaced by receipt",
   "recordAgain": "Record payment again",
   "recordAgainNote": "You are recording again a payment whose receipt was voided. The new receipt will say which one it replaces.",
-  "replacesNotAllowed": "This receipt can't be replaced: it must be a voided receipt of this renter that hasn't been replaced yet."
+  "replacesNotAllowed": "This receipt can't be replaced: it must be a voided receipt of this renter that hasn't been replaced yet.",
+  "noCredit": "No credit to use or pay back.",
+  "useCredit": "Use credit",
+  "useCreditHint": "Put part of the renter's credit towards one of their open charges. No new receipt is issued.",
+  "creditCharge": "Charge",
+  "chooseCharge": "Choose a charge",
+  "creditAvailable": "Available credit",
+  "refundCredit": "Pay back credit",
+  "refundCreditHint": "Record that you paid credit back to the renter. It can't be more than their credit.",
+  "refundPaidOn": "Paid back on"
 }

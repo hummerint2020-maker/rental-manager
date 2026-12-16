@@ -300,3 +300,49 @@ test('the owner reverses a payment with a reason and their password, then record
     replaces_receipt_id: RECEIPT,
   });
 });
+
+test('staff put credit towards a charge and pay the rest back', async ({ page }) => {
+  let credit = 200000;
+  let refunds = 0;
+  const requests = await mockApi(page, {
+    'GET me': () => ({ status: 200, body: { data: me([manager], manager) } }),
+    [`GET renters/${RENTER}`]: () => ({ status: 200, body: { data: renter } }),
+    [`GET renters/${RENTER}/credit`]: () => ({ status: 200, body: { data: { credit: egp(credit) } } }),
+    'GET charges': () => ({ status: 200, body: { data: open, meta: { page: 1, per_page: 100, total: 2 } } }),
+    [`POST renters/${RENTER}/credit/allocations`]: () => {
+      credit = 0;
+      return { status: 200, body: { data: { credit: egp(0), charge: open[1] } } };
+    },
+    [`POST renters/${RENTER}/credit/refunds`]: () => {
+      refunds += 1;
+      if (refunds === 1) return { status: 422, body: error('insufficient_credit', 'لا يملك المستأجر هذا الرصيد.') };
+      credit = 0;
+      return { status: 201, body: { data: { credit: egp(0), refund: { id: '01REFUNDAAAAAAAAAAAAAAAAAA' } } } };
+    },
+  });
+
+  await page.goto(`/app/renters/${RENTER}`);
+  const shown = new Intl.NumberFormat('ar-EG', { style: 'currency', currency: 'EGP', minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  await expect(page.getByText(shown.format(2000), { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: ar.refundCredit }).click();
+  const refund = page.getByRole('dialog', { name: ar.refundCredit });
+  await expect(refund.getByLabel(ar.amount)).toHaveValue('2000');
+  await refund.getByLabel(ar.paymentReference).fill('R-9');
+  await refund.getByRole('button', { name: ar.refundCredit }).click();
+  await expect(refund.getByRole('alert')).toContainText('لا يملك المستأجر هذا الرصيد.');
+  await refund.getByRole('button', { name: ar.cancel }).click();
+
+  await page.getByRole('button', { name: ar.useCredit }).click();
+  const use = page.getByRole('dialog', { name: ar.useCredit });
+  await use.getByLabel(ar.creditCharge).selectOption(JANUARY);
+  await expect(use.getByLabel(ar.amount)).toHaveValue('2000');
+  await use.getByRole('button', { name: ar.useCredit }).click();
+  await expect(use).toBeHidden();
+  await expect(page.getByText(ar.noCredit)).toBeVisible();
+
+  const used = requests.filter((request) => request.key === `POST renters/${RENTER}/credit/allocations`);
+  expect(used.map((request) => request.body)).toEqual([{ charge_id: JANUARY, amount: egp(200000) }]);
+  const tried = requests.find((request) => request.key === `POST renters/${RENTER}/credit/refunds`);
+  expect(tried?.body).toMatchObject({ amount: egp(200000), method: 'cash', reference: 'R-9' });
+  expect(tried?.headers['idempotency-key']).toBeTruthy();
+});

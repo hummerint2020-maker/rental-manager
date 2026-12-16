@@ -10,21 +10,27 @@ use RentalManager\Kernel\Http\Input;
 use RentalManager\Kernel\Http\Request;
 use RentalManager\Kernel\Http\Response;
 use RentalManager\Kernel\Money\Money;
+use RentalManager\Kernel\Time\LocalDate;
 use RentalManager\Modules\Billing\Application\BillingReads;
 use RentalManager\Modules\Billing\Application\RecordPayment;
+use RentalManager\Modules\Billing\Application\RefundCredit;
 use RentalManager\Modules\Billing\Application\ReversePayment;
+use RentalManager\Modules\Billing\Application\UseCredit;
 
 /**
  * Manual payments and renter credit (PLAN T5.2). Money is {"amount", "currency"} in minor units. Without
  * `allocations` the payment goes to the renter's oldest open charges first; with it, exactly as split. Whatever
  * is not split stays as the renter's credit. `replaces_receipt_id` names the voided receipt this payment records
- * again (DOMAIN §11). The owner reverses a payment with a reason and their password (PLAN T5.5).
+ * again (DOMAIN §11). The owner reverses a payment with a reason and their password (PLAN T5.5). Staff put credit
+ * towards a charge or record paying it back (PLAN T5.6).
  */
 final class PaymentsController extends BaseController
 {
     public function __construct(
         private readonly RecordPayment $payments,
         private readonly ReversePayment $reverse,
+        private readonly UseCredit $useCredit,
+        private readonly RefundCredit $refundCredit,
         private readonly BillingReads $reads
     ) {
     }
@@ -98,6 +104,35 @@ final class PaymentsController extends BaseController
     public function credit(Request $request): Response
     {
         return $this->ok($this->reads->credit($this->publicId($request)));
+    }
+
+    public function allocateCredit(Request $request): Response
+    {
+        $input = $this->input($request->body())->only('charge_id', 'amount');
+        $charge = $input->string('charge_id', true, 26);
+        $amount = $input->money('amount');
+        $input->validate();
+        /** @var string $charge */
+        /** @var Money $amount */
+        $renter = $this->publicId($request);
+        $chargeId = ($this->useCredit)($renter, $charge, $amount);
+        return $this->ok($this->reads->credit($renter) + ['charge' => $this->reads->charge($chargeId)]);
+    }
+
+    public function refundCredit(Request $request): Response
+    {
+        $input = $this->input($request->body())->only('amount', 'paid_on', 'method', 'reference');
+        $amount = $input->money('amount');
+        $paidOn = $input->date('paid_on');
+        $method = $input->enum('method', RefundCredit::methods());
+        $reference = $input->string('reference', false, 190);
+        $input->validate();
+        /** @var Money $amount */
+        /** @var LocalDate $paidOn */
+        /** @var string $method */
+        $renter = $this->publicId($request);
+        $id = ($this->refundCredit)($renter, $amount, $paidOn, $method, $reference);
+        return $this->created($this->reads->credit($renter) + ['refund' => $this->reads->refund($id)]);
     }
 
     /**

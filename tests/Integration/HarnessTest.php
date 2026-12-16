@@ -57,7 +57,8 @@ final class HarnessTest extends DatabaseTestCase
                     'Billing' => [
                         'GET /charges', 'POST /payments', 'GET /payments/(?P<id>[^/]+)',
                         'POST /payments/(?P<id>[^/]+)/reverse',
-                        'GET /renters/(?P<id>[^/]+)/credit', 'GET /receipts', 'GET /receipts/(?P<id>[^/]+)',
+                        'GET /renters/(?P<id>[^/]+)/credit', 'POST /renters/(?P<id>[^/]+)/credit/allocations',
+                        'POST /renters/(?P<id>[^/]+)/credit/refunds', 'GET /receipts', 'GET /receipts/(?P<id>[^/]+)',
                         'GET /receipts/(?P<id>[^/]+)/pdf',
                     ],
                     default => [],

@@ -14,6 +14,8 @@ return new class implements IsolationFixture {
             'GET /payments/(?P<id>[^/]+)',
             'POST /payments/(?P<id>[^/]+)/reverse',
             'GET /renters/(?P<id>[^/]+)/credit',
+            'POST /renters/(?P<id>[^/]+)/credit/allocations',
+            'POST /renters/(?P<id>[^/]+)/credit/refunds',
         ];
     }
 
@@ -36,7 +38,21 @@ return new class implements IsolationFixture {
             'currency' => 'EGP', 'received_on' => '2026-03-01', 'method' => 'cash',
             'created_at' => $now, 'updated_at' => $now,
         ]);
-        $body = str_ends_with($route->path, '/reverse') ? ['reason' => 'خطأ', 'password' => 'not-checked'] : [];
-        return new IsolationAttempt(['id' => str_ends_with($route->path, '/credit') ? $renter : $payment], $body);
+        $money = ['amount' => 1000, 'currency' => 'EGP'];
+        $body = match (true) {
+            str_ends_with($route->path, '/reverse') => ['reason' => 'خطأ', 'password' => 'not-checked'],
+            str_ends_with($route->path, '/allocations') => [
+                'charge_id' => '01BBBG' . str_repeat('0', 20),
+                'amount' => $money,
+            ],
+            str_ends_with($route->path, '/refunds') => [
+                'amount' => $money,
+                'paid_on' => '2026-03-02',
+                'method' => 'cash',
+            ],
+            default => [],
+        };
+        $byRenter = str_contains($route->path, '/renters/');
+        return new IsolationAttempt(['id' => $byRenter ? $renter : $payment], $body);
     }
 };
