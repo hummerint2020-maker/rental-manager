@@ -339,5 +339,21 @@
   "addChargeHint": "Add a utility bill, a repair or another amount the renter owes under this contract.",
   "chargeDescription": "Description",
   "waiveCharge": "Waive",
-  "waiveChargeHint": "The renter will no longer owe what is left on this charge:"
+  "waiveChargeHint": "The renter will no longer owe what is left on this charge:",
+  "statement": "Statement",
+  "statementHint": "A positive balance is owed by the renter; a negative one is paid ahead. Credit kept for them shows on the credit card.",
+  "statementFrom": "From",
+  "statementTo": "To",
+  "statementDate": "Date",
+  "statementDetails": "Details",
+  "debit": "Debit",
+  "creditSide": "Credit",
+  "runningBalance": "Balance",
+  "statementOpening": "Opening balance",
+  "statementClosing": "Closing balance",
+  "noStatementLines": "Nothing happened in this period.",
+  "downloadCsv": "Download CSV",
+  "lineCreditUsed": "From credit",
+  "lineReversal": "Payment reversed",
+  "lineFromDeposit": "From the deposit"
 }

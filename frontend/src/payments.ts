@@ -104,3 +104,37 @@ export type Receipt = ReceiptSummary & {
   /** The receipt issued when the voided one's payment was recorded again. */
   replaced_by: { id: string; number: string } | null;
 };
+
+export type StatementCharge = {
+  id: string;
+  type: string;
+  description: string | null;
+  period_start: string | null;
+  period_end: string | null;
+  due_date: string;
+};
+
+/** One line of a renter statement (PLAN T5.8); `balance` is what the renter owes after it. */
+export type StatementLine = {
+  date: string;
+  kind: string;
+  debit: Money | null;
+  credit: Money | null;
+  balance: Money;
+  charge: StatementCharge | null;
+  transaction: { id: string; kind: string; method: PaymentMethod | null; reference: string | null } | null;
+  charges: (StatementCharge & { amount: Money })[];
+  reason: string | null;
+};
+
+export type Statement = {
+  renter: { id: string; name: string };
+  currency: string;
+  from: string | null;
+  to: string;
+  opening_balance: Money;
+  total_debit: Money;
+  total_credit: Money;
+  closing_balance: Money;
+  lines: StatementLine[];
+};

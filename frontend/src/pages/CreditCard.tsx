@@ -30,6 +30,7 @@ function useCreditAction<T>(renterId: string, send: (key: string) => Promise<T>,
       void client.invalidateQueries({ queryKey: ['credit', renterId] });
       void client.invalidateQueries({ queryKey: ['charges'] });
       void client.invalidateQueries({ queryKey: ['contract'] });
+      void client.invalidateQueries({ queryKey: ['statement', renterId] });
       setOpen(false);
       onDone();
     },

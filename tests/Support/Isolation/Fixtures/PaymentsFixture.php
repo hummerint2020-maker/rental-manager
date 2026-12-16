@@ -14,6 +14,9 @@ return new class implements IsolationFixture {
             'GET /payments/(?P<id>[^/]+)',
             'POST /payments/(?P<id>[^/]+)/reverse',
             'GET /renters/(?P<id>[^/]+)/credit',
+            'GET /renters/(?P<id>[^/]+)/statement',
+            'GET /renters/(?P<id>[^/]+)/statement/csv',
+            'GET /renters/(?P<id>[^/]+)/statement/pdf',
             'POST /renters/(?P<id>[^/]+)/credit/allocations',
             'POST /renters/(?P<id>[^/]+)/credit/refunds',
         ];
