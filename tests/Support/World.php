@@ -34,6 +34,10 @@ final class World
             'receipt_prefix' => 'RCPT-', 'rounding_mode' => 'half_up', 'rounding_unit' => 100,
             'default_grace_days' => 0,
         ] + $stamps);
+        // Pro, active, no end date: the plan the T9.1 migration gives accounts made before plans.
+        $this->insert('subscriptions', [
+            'account_id' => $account, 'plan_version_id' => $this->planVersion('pro'), 'status' => 'active',
+        ] + $stamps);
         $renter = $this->insert('renters', [
             'account_id' => $account, 'public_id' => self::publicId(), 'full_name' => 'Renter ' . $name,
         ]);
@@ -62,6 +66,30 @@ final class World
             throw new RuntimeException($this->db->last_error);
         }
         return new TestAccount($account, $publicId, $renter, $users, $memberships);
+    }
+
+    /** A platform admin's override for an account (DOMAIN §16); it replaces the plan value. */
+    public function override(TestAccount $account, string $key, int $value, ?string $expiresAt = null): int
+    {
+        $now = gmdate('Y-m-d H:i:s');
+        return $this->insert('account_overrides', [
+            'account_id' => $account->id, 'entitlement_key' => $key, 'value' => $value, 'reason' => 'test',
+            'granted_by' => 1, 'expires_at' => $expiresAt, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+    }
+
+    private function planVersion(string $code): int
+    {
+        $id = $this->db->get_var($this->db->prepare(
+            'SELECT v.id FROM %i v JOIN %i p ON p.id = v.plan_id WHERE p.code = %s AND v.version = 1',
+            FixtureSchema::table($this->db, 'plan_versions'),
+            FixtureSchema::table($this->db, 'plans'),
+            $code
+        ));
+        if ($id === null) {
+            throw new RuntimeException('The seeded plans are missing; run the plugin migrations.');
+        }
+        return (int) $id;
     }
 
     /** @param array<string, int|string|null> $values */

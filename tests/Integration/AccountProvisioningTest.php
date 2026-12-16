@@ -92,7 +92,24 @@ final class AccountProvisioningTest extends DatabaseTestCase
             ['action' => 'membership.created', 'entity_type' => 'membership', 'entity_id' => $membership['id'],
                 'actor_type' => 'system_admin', 'actor_user_id' => (string) $this->admin,
                 'request_id' => 'provisioning-request'],
+            ['action' => 'subscription.started', 'entity_type' => 'account', 'entity_id' => (string) $account->id,
+                'actor_type' => 'system_admin', 'actor_user_id' => (string) $this->admin,
+                'request_id' => 'provisioning-request'],
         ], $audit);
+
+        // A new account starts a 14-day Starter trial (docs/QUESTIONS.md, T9.1).
+        $subscription = $this->connection->fetchRow(
+            'SELECT p.code, v.version, s.status, s.trial_ends_at, s.current_period_end FROM %i s '
+                . 'JOIN %i v ON v.id = s.plan_version_id JOIN %i p ON p.id = v.plan_id WHERE s.account_id = %d',
+            $this->db->prefix . 'rm_subscriptions',
+            $this->db->prefix . 'rm_plan_versions',
+            $this->db->prefix . 'rm_plans',
+            $account->id
+        );
+        self::assertSame([
+            'code' => 'starter', 'version' => '1', 'status' => 'trial',
+            'trial_ends_at' => '2026-12-27 21:00:00', 'current_period_end' => '2026-12-27 21:00:00',
+        ], $subscription);
     }
 
     public function testAnExistingUserWithTheEmailBecomesTheOwner(): void

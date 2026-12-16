@@ -10,6 +10,7 @@ use RentalManager\Kernel\Container\Lifetime;
 use RentalManager\Kernel\Container\ModuleDefinition;
 use RentalManager\Kernel\Db\Connection;
 use RentalManager\Kernel\Db\TablePrefix;
+use RentalManager\Kernel\Entitlements\Entitlements;
 use RentalManager\Kernel\Http\Route;
 use RentalManager\Kernel\Migrations\SchemaGate;
 use RentalManager\Kernel\Http\RouteAuthorizer;
@@ -22,6 +23,7 @@ use RentalManager\Modules\Platform\Application\AccountActivation;
 use RentalManager\Modules\Platform\Application\AccountDirectory;
 use RentalManager\Modules\Platform\Application\DescribeMe;
 use RentalManager\Modules\Platform\Application\InitializeAccount;
+use RentalManager\Modules\Platform\Application\SubscriptionStart;
 use RentalManager\Modules\Platform\Application\ResolveAccount;
 use RentalManager\Modules\Platform\Application\UserProfiles;
 use RentalManager\Modules\Platform\Infrastructure\AccountResolver;
@@ -33,11 +35,14 @@ use RentalManager\Modules\Platform\Infrastructure\CrossAccount\WpdbAccountDirect
 use RentalManager\Modules\Platform\Infrastructure\WpUserProfiles;
 use RentalManager\Modules\Platform\Presentation\MeController;
 use RentalManager\Modules\Platform\Infrastructure\WpdbAccountActivation;
+use RentalManager\Modules\Platform\Infrastructure\WpdbEntitlements;
+use RentalManager\Modules\Platform\Infrastructure\WpdbSubscriptionStart;
 
 return new ModuleDefinition(
     'Platform',
     static function (Container $root): void {
         $root->set(DueEvents::class, DueOutboxEvents::class);
+        $root->set(Entitlements::class, WpdbEntitlements::class, Lifetime::Scoped);
         $root->factory(AccountProvisioner::class, static function (Container $c): AccountProvisioner {
             /** @var Connection $connection */
             $connection = $c->get(Connection::class);
@@ -60,6 +65,7 @@ return new ModuleDefinition(
             $clock = $scope->get(Clock::class);
             return new WpdbAccountActivation($connection, $context, $prefix->table('accounts'), $clock);
         }, Lifetime::Scoped);
+        $root->set(SubscriptionStart::class, WpdbSubscriptionStart::class, Lifetime::Scoped);
         $root->set(InitializeAccount::class, InitializeAccount::class, Lifetime::Scoped);
         $root->factory(AccountDirectory::class, static function (Container $c): AccountDirectory {
             /** @var Connection $connection */

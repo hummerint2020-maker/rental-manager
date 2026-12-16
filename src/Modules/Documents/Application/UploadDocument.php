@@ -7,6 +7,7 @@ namespace RentalManager\Modules\Documents\Application;
 use RentalManager\Kernel\Audit\AuditLog;
 use RentalManager\Kernel\Clock\Clock;
 use RentalManager\Kernel\Db\UnitOfWork;
+use RentalManager\Kernel\Entitlements\Entitlements;
 use RentalManager\Kernel\Errors\DomainRuleException;
 use RentalManager\Kernel\Storage\StorageInterface;
 use RentalManager\Kernel\Tenancy\AccountContext;
@@ -19,7 +20,8 @@ use Throwable;
 /**
  * POST /documents: checks and cleans the file, stores it in the account's private folder and records it as
  * `pending` until another module attaches it (DOMAIN §15). The file is written before the transaction because a
- * Unit of Work may run twice; if the row cannot be written, the stored file is removed again.
+ * Unit of Work may run twice; if the row cannot be written, the stored file is removed again. An upload that would
+ * take the account past `storage.mb` is refused (DOMAIN §16); generated documents are not checked.
  */
 final class UploadDocument
 {
@@ -31,7 +33,8 @@ final class UploadDocument
         private readonly UnitOfWork $work,
         private readonly AuditLog $audit,
         private readonly AccountContext $context,
-        private readonly Clock $clock
+        private readonly Clock $clock,
+        private readonly Entitlements $entitlements
     ) {
     }
 
@@ -63,6 +66,7 @@ final class UploadDocument
             if (max($size, $prepared->sizeBytes) > $prepared->format->maxBytes()) {
                 throw self::tooLarge($prepared->format->maxBytes());
             }
+            $this->checkStorage($prepared->sizeBytes);
             $key = $this->storage->store($this->accounts->publicId($this->context->accountId), $prepared->path);
         } finally {
             $this->sanitizer->discard($prepared);
@@ -87,6 +91,18 @@ final class UploadDocument
         } catch (Throwable $error) {
             $this->storage->delete($key);
             throw $error;
+        }
+    }
+
+    private function checkStorage(int $bytes): void
+    {
+        $limit = $this->entitlements->limit(Entitlements::STORAGE_MB);
+        if ($this->documents->bytesUsed() + $bytes > $limit * 1024 * 1024) {
+            throw new DomainRuleException(
+                'limit_reached',
+                'The account has reached its storage limit.',
+                ['key' => Entitlements::STORAGE_MB, 'limit' => $limit]
+            );
         }
     }
 
