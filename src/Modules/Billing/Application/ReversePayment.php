@@ -14,6 +14,9 @@ use RentalManager\Kernel\Errors\NotFound;
 use RentalManager\Kernel\Errors\PermissionDenied;
 use RentalManager\Kernel\Outbox\EventRecorder;
 use RentalManager\Kernel\Tenancy\AccountContext;
+use RentalManager\Modules\Billing\Domain\ChargeType;
+use RentalManager\Modules\Billing\Domain\Deposit\SettlementStatus;
+use RentalManager\Modules\Billing\Domain\Ledger\Ledger;
 use RentalManager\Modules\Billing\Domain\TransactionDirection;
 use RentalManager\Modules\Billing\Domain\TransactionDraft;
 use RentalManager\Modules\Billing\Domain\TransactionKind;
@@ -42,7 +45,9 @@ final class ReversePayment
         private readonly EventRecorder $events,
         private readonly AccountRules $rules,
         private readonly AccountContext $context,
-        private readonly Clock $clock
+        private readonly Clock $clock,
+        private readonly DepositStore $settlements,
+        private readonly DepositChains $chains
     ) {
     }
 
@@ -62,6 +67,7 @@ final class ReversePayment
             if (!$payment->posted()) {
                 throw new Conflict('transaction_already_reversed', 'This payment is already reversed.');
             }
+            $this->assertDepositNotSettled($ledger, $payment->id);
             $released = $ledger->reverse($payment->id);
             $now = $this->clock->now();
             $today = $this->clock->today(new DateTimeZone($this->rules->current()->timezone));
@@ -94,5 +100,29 @@ final class ReversePayment
             ]);
             return $payment->publicId;
         });
+    }
+
+    /**
+     * A deposit that was settled was paid back or used up; taking the payment that made it would leave less than
+     * nothing held. The settlement is reversed first (DOMAIN §12).
+     */
+    private function assertDepositNotSettled(Ledger $ledger, int $paymentId): void
+    {
+        foreach ($ledger->liveAllocations() as $allocation) {
+            if ($allocation->transactionId !== $paymentId) {
+                continue;
+            }
+            $charge = $ledger->charge($allocation->chargeId);
+            if ($charge->type !== ChargeType::Deposit || $charge->contractId === null) {
+                continue;
+            }
+            $settlement = $this->settlements->current($this->chains->holder($charge->contractId));
+            if ($settlement?->status() === SettlementStatus::Finalized) {
+                throw new DomainRuleException(
+                    'deposit_settled',
+                    'This payment went to a deposit that was settled. Reverse the settlement first.'
+                );
+            }
+        }
     }
 }

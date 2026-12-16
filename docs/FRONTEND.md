@@ -54,6 +54,12 @@ is missing, it answers 503 with `Retry-After: 60` and a short Arabic notice. The
   waiting ones first, and `/approvals/<id>` with the proof (zoom and rotate for pictures), the duplicate warning,
   and, for `payments.approve`, approve (amount, date and an optional split), reject with a reason or ask a
   question, plus the history.
+- Owners and managers see Deposits (`/deposits`, needs `deposits.manage`): deposits still held, largest first. A
+  contract page that is active, ended or terminated shows the held deposit with Settle deposit, which opens
+  `/deposit-settlements/<id>`: a draft with unpaid charges (chosen from the contract's open charges), damage and
+  other deductions, the date and refund method, and live totals (held, deductions, refund, still owed) after each
+  save. Finalize saves the form first and asks for confirmation; a finalized settlement is read-only, and the owner
+  (`payments.reverse`) can reverse it with a reason and their password.
 - Renters get a phone-first portal (360–430px) with a bottom bar: Home (what they owe, next payment, a banner for
   open reports, the latest receipt and the contract), Pay (`/pay`: charges checklist, method pills, proof by camera
   or file through `POST /documents/payment-proofs`), Payments (`/payments`: reports with their status, edit and

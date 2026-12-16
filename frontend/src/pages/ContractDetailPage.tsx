@@ -25,6 +25,7 @@ import { FieldError, fieldErrors } from '../lib/fields';
 import { useMe } from '../me';
 import { AddChargeDialog, WaiveDialog } from './ChargeActions';
 import { ContractStateBadge } from './ContractsPage';
+import { DepositCard } from './DepositsPage';
 import { SchedulePreview } from './ContractWizard';
 import { NotFound } from './Screens';
 
@@ -36,6 +37,7 @@ export function ContractDetailPage() {
   const permissions = useMe().data?.current?.permissions ?? [];
   const canManage = permissions.includes('contracts.manage');
   const canCharge = permissions.includes('charges.manage');
+  const canSettle = permissions.includes('deposits.manage');
   const [problem, setProblem] = useState<string | null>(null);
   const key = ['contract', id];
   const contract = useQuery({
@@ -224,6 +226,8 @@ export function ContractDetailPage() {
           </ul>
         </Card>
       ) : null}
+
+      {canSettle && ['active', 'ended', 'terminated'].includes(data.status) ? <DepositCard contractId={data.id} /> : null}
 
       <Card>
         {draft ? (

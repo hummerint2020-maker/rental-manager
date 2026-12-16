@@ -230,6 +230,24 @@ msgstr ""
 msgid "This payment report was already decided, so it cannot be withdrawn."
 msgstr ""
 
+msgid "This contract already has a deposit settlement."
+msgstr ""
+
+msgid "A finalized deposit settlement cannot change."
+msgstr ""
+
+msgid "Only a finalized deposit settlement can be reversed."
+msgstr ""
+
+msgid "Only an active, ended or terminated contract has a deposit to settle."
+msgstr ""
+
+msgid "This deposit moved to the renewal contract."
+msgstr ""
+
+msgid "This payment went to a deposit that was settled. Reverse the settlement first."
+msgstr ""
+
 msgid "This payment report was already decided or is waiting for the renter."
 msgstr ""
 

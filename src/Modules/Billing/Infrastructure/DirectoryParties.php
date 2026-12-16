@@ -31,7 +31,15 @@ final class DirectoryParties implements Parties
     {
         $tenancies = [];
         foreach ($this->directory->leases($contractIds) as $id => $lease) {
-            $tenancies[$id] = new Tenancy($lease->contractId, $lease->contractPublicId, $lease->unitName);
+            $tenancies[$id] = new Tenancy(
+                $lease->contractId,
+                $lease->contractPublicId,
+                $lease->unitName,
+                $lease->renterId,
+                $lease->unitId,
+                $lease->status,
+                $lease->graceDays
+            );
         }
         return $tenancies;
     }

@@ -18,6 +18,10 @@ use RentalManager\Modules\Billing\Api\OpeningBalances;
 use RentalManager\Modules\Billing\Application\BillingReads;
 use RentalManager\Modules\Billing\Application\ChargeLedger;
 use RentalManager\Modules\Billing\Application\ChargeStore;
+use RentalManager\Modules\Billing\Application\DepositChains;
+use RentalManager\Modules\Billing\Application\DepositReads;
+use RentalManager\Modules\Billing\Application\DepositSettlements;
+use RentalManager\Modules\Billing\Application\DepositStore;
 use RentalManager\Modules\Billing\Application\DepositTransfers;
 use RentalManager\Modules\Billing\Application\Ledgers;
 use RentalManager\Modules\Billing\Application\Openings;
@@ -46,6 +50,7 @@ use RentalManager\Modules\Billing\Infrastructure\ContractCharges;
 use RentalManager\Modules\Billing\Infrastructure\ContractOpenings;
 use RentalManager\Modules\Billing\Infrastructure\DirectoryParties;
 use RentalManager\Modules\Billing\Infrastructure\WpdbCharges;
+use RentalManager\Modules\Billing\Infrastructure\WpdbDeposits;
 use RentalManager\Modules\Billing\Infrastructure\WpdbDepositTransfers;
 use RentalManager\Modules\Billing\Infrastructure\MpdfReceipts;
 use RentalManager\Modules\Billing\Infrastructure\WpdbReceipts;
@@ -55,6 +60,7 @@ use RentalManager\Modules\Billing\Infrastructure\WpPasswordCheck;
 use RentalManager\Modules\Billing\Infrastructure\WpStaffNames;
 use RentalManager\Modules\Billing\Infrastructure\WpdbTransactions;
 use RentalManager\Modules\Billing\Presentation\ChargesController;
+use RentalManager\Modules\Billing\Presentation\DepositsController;
 use RentalManager\Modules\Billing\Presentation\PaymentsController;
 use RentalManager\Modules\Billing\Presentation\ReceiptsController;
 use RentalManager\Modules\Billing\Presentation\StatementsController;
@@ -173,6 +179,30 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
     $root->set(ChargesController::class, ChargesController::class, Lifetime::Scoped);
     $root->set(PaymentsController::class, PaymentsController::class, Lifetime::Scoped);
     $root->set(ReceiptsController::class, ReceiptsController::class, Lifetime::Scoped);
+    $root->factory(DepositStore::class, static function (Container $scope): DepositStore {
+        /** @var Connection $connection */
+        $connection = $scope->get(Connection::class);
+        /** @var AccountContext $context */
+        $context = $scope->get(AccountContext::class);
+        /** @var TablePrefix $prefix */
+        $prefix = $scope->get(TablePrefix::class);
+        /** @var Ulid $ids */
+        $ids = $scope->get(Ulid::class);
+        return new WpdbDeposits(
+            $connection,
+            $context,
+            $prefix->table('deposit_settlements'),
+            $prefix->table('deposit_settlement_lines'),
+            $prefix->table('charges'),
+            $prefix->table('allocations'),
+            $prefix->table('transactions'),
+            $ids
+        );
+    }, Lifetime::Scoped);
+    $root->set(DepositChains::class, DepositChains::class, Lifetime::Scoped);
+    $root->set(DepositSettlements::class, DepositSettlements::class, Lifetime::Scoped);
+    $root->set(DepositReads::class, DepositReads::class, Lifetime::Scoped);
+    $root->set(DepositsController::class, DepositsController::class, Lifetime::Scoped);
 }, routes: [
     new Route('GET', '/charges', ChargesController::class, 'index', 'charges.view'),
     new Route('POST', '/charges', ChargesController::class, 'store', 'charges.manage', idempotent: true),
@@ -272,6 +302,42 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
         'clarify',
         'payments.approve',
         idempotent: true
+    ),
+    new Route('GET', '/deposits', DepositsController::class, 'index', 'deposits.manage'),
+    new Route('GET', '/contracts/' . $id . '/deposit', DepositsController::class, 'contract', 'deposits.manage'),
+    new Route(
+        'POST',
+        '/contracts/' . $id . '/deposit-settlement',
+        DepositsController::class,
+        'open',
+        'deposits.manage',
+        idempotent: true
+    ),
+    new Route('GET', '/deposit-settlements/' . $id, DepositsController::class, 'show', 'deposits.manage'),
+    new Route(
+        'PUT',
+        '/deposit-settlements/' . $id,
+        DepositsController::class,
+        'update',
+        'deposits.manage',
+        idempotent: true
+    ),
+    new Route(
+        'POST',
+        '/deposit-settlements/' . $id . '/finalize',
+        DepositsController::class,
+        'finalize',
+        'deposits.manage',
+        idempotent: true
+    ),
+    new Route(
+        'POST',
+        '/deposit-settlements/' . $id . '/reverse',
+        DepositsController::class,
+        'reverse',
+        'payments.reverse',
+        idempotent: true,
+        rateLimit: new RateLimit(10, 60)
     ),
     new Route('GET', '/receipts', ReceiptsController::class, 'index', 'receipts.view'),
     new Route('GET', '/receipts/' . $id, ReceiptsController::class, 'show', 'receipts.view'),

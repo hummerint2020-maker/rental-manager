@@ -48,7 +48,16 @@ final class BillingPayers implements PayerDirectory
         ))));
         $leases = [];
         foreach ($contracts as $id => $contract) {
-            $leases[$id] = new Lease($id, $contract->publicId, ($units[$contract->terms()->unitId] ?? null)?->name);
+            $terms = $contract->terms();
+            $leases[$id] = new Lease(
+                $id,
+                $contract->publicId,
+                ($units[$terms->unitId] ?? null)?->name,
+                $terms->renterId,
+                $terms->unitId,
+                $contract->status()->value,
+                $terms->graceDays
+            );
         }
         return $leases;
     }
