@@ -10,21 +10,34 @@ use RentalManager\Kernel\Http\BaseController;
 use RentalManager\Kernel\Http\FileResponse;
 use RentalManager\Kernel\Http\Request;
 use RentalManager\Kernel\Http\Response;
+use RentalManager\Kernel\Http\PageRequest;
+use RentalManager\Modules\Documents\Application\DocumentAccess;
 use RentalManager\Modules\Documents\Application\DownloadDocument;
 use RentalManager\Modules\Documents\Application\GetDocument;
 use RentalManager\Modules\Documents\Application\UploadDocument;
 
 /**
  * Upload (multipart field `file` plus `type`), details and download of documents (PLAN T3.5), and a renter's
- * upload of a payment proof (PLAN T6.1).
+ * upload of a payment proof (PLAN T6.1), and the list a caller may see (PLAN T6.4).
  */
 final class DocumentsController extends BaseController
 {
     public function __construct(
         private readonly UploadDocument $upload,
         private readonly GetDocument $get,
-        private readonly DownloadDocument $download
+        private readonly DownloadDocument $download,
+        private readonly DocumentAccess $access
     ) {
+    }
+
+    /** The documents the caller may see (a renter: their own, not internal), newest first (PLAN T6.4). */
+    public function index(Request $request): Response
+    {
+        $query = $request->query();
+        $page = PageRequest::fromQuery($query);
+        $this->input($query)->only('page', 'per_page')->validate();
+        [$items, $total] = $this->access->list($page->offset(), $page->perPage);
+        return $this->page($items, $page, $total);
     }
 
     public function store(Request $request): Response

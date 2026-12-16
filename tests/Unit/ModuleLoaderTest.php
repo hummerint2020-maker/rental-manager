@@ -87,7 +87,8 @@ PHP);
                         'POST /renters/(?P<id>[^/]+)/reveal-id', 'POST /renters/(?P<id>[^/]+)/invite',
                     ],
                     'Documents' => [
-                        'POST /documents', 'POST /documents/payment-proofs', 'GET /documents/(?P<id>[^/]+)',
+                        'POST /documents', 'POST /documents/payment-proofs', 'GET /documents',
+                        'GET /documents/(?P<id>[^/]+)',
                         'GET /documents/(?P<id>[^/]+)/download',
                     ],
                     'Leasing' => [

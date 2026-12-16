@@ -51,7 +51,14 @@ export async function mockApi(page: Page, handlers: Record<string, Handler>) {
     const request = route.request();
     const path = new URL(request.url()).pathname.replace(/^.*\/rental-manager\/v1\//, '');
     const key = `${request.method()} ${path}`;
-    requests.push({ key, headers: request.headers(), body: request.postDataJSON() });
+    let body: unknown = null;
+    try {
+      body = request.postDataJSON();
+    } catch {
+      // A multipart upload is not JSON; tests read it through `headers` and the handler's request.
+      body = request.postData();
+    }
+    requests.push({ key, headers: request.headers(), body });
     const answer = handlers[key]?.(request) ?? { status: 404, body: error('rest_no_route', 'No route') };
     if (answer.status === 204) return route.fulfill({ status: 204 });
     await route.fulfill({ status: answer.status, contentType: 'application/json', body: JSON.stringify(answer.body) });

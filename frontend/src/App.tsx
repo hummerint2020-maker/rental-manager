@@ -22,7 +22,13 @@ import { RecordPaymentPage } from './pages/RecordPaymentPage';
 import { ReceiptDetailPage } from './pages/ReceiptDetailPage';
 import { ReceiptsPage } from './pages/ReceiptsPage';
 import { NewUnitPage, UnitsPage } from './pages/UnitsPage';
-import { Dashboard, Failed, Loading, NotFound, RenterHome } from './pages/Screens';
+import { Dashboard, Failed, Loading, NotFound } from './pages/Screens';
+import { RenterDocumentsPage } from './pages/renter/RenterDocumentsPage';
+import { RenterHomePage } from './pages/renter/RenterHomePage';
+import { RenterPaymentsPage } from './pages/renter/RenterPaymentsPage';
+import { RenterStatementPage } from './pages/renter/RenterStatementPage';
+import { RenterSubmissionPage } from './pages/renter/RenterSubmissionPage';
+import { RenterEditSubmissionPage, RenterSubmitPage } from './pages/renter/RenterSubmitPage';
 import { useQueryClient } from '@tanstack/react-query';
 
 export function App() {
@@ -73,7 +79,17 @@ function Guarded() {
     return (
       <RenterLayout me={data}>
         <Routes>
-          <Route path="/" element={<RenterHome me={data} />} />
+          <Route path="/" element={<RenterHomePage me={data} />} />
+          {data.current.permissions.includes('payments.submit') ? (
+            <>
+              <Route path="/pay" element={<RenterSubmitPage />} />
+              <Route path="/payments/:id/edit" element={<RenterEditSubmissionPage />} />
+            </>
+          ) : null}
+          <Route path="/payments" element={<RenterPaymentsPage />} />
+          <Route path="/payments/:id" element={<RenterSubmissionPage />} />
+          <Route path="/statement" element={<RenterStatementPage />} />
+          <Route path="/documents" element={<RenterDocumentsPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </RenterLayout>

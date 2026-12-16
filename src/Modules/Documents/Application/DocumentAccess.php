@@ -29,4 +29,12 @@ final class DocumentAccess
         }
         return $document;
     }
+
+    /** @return array{list<array<string, mixed>>, int} the documents the caller may see, newest first */
+    public function list(int $offset, int $limit): array
+    {
+        $renter = $this->context->role === 'renter' ? ($this->context->renterId ?? 0) : null;
+        [$documents, $total] = $this->documents->visible($renter, $offset, $limit);
+        return [array_map(DocumentView::of(...), $documents), $total];
+    }
 }

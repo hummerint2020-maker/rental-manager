@@ -50,6 +50,14 @@ is missing, it answers 503 with `Retry-After: 60` and a short Arabic notice. The
   keeps the number only in that card's state until Hide or leaving the page. The portal card shows the
   derived status and, for `renters.manage`, creates an invite link (shown once, with Copy) when the renter
   has a mobile or email. Renters themselves keep their own home screen; a renter profile page comes later.
+- Owners and managers see Approvals (`/approvals`, needs `payments.view`): the queue of payments renters reported,
+  waiting ones first, and `/approvals/<id>` with the proof (zoom and rotate for pictures), the duplicate warning,
+  and, for `payments.approve`, approve (amount, date and an optional split), reject with a reason or ask a
+  question, plus the history.
+- Renters get a phone-first portal (360–430px) with a bottom bar: Home (what they owe, next payment, a banner for
+  open reports, the latest receipt and the contract), Pay (`/pay`: charges checklist, method pills, proof by camera
+  or file through `POST /documents/payment-proofs`), Payments (`/payments`: reports with their status, edit and
+  send again after a question, withdraw, receipt PDFs), Statement and Documents.
 - The account's `locale` from `/me` sets the language; the language select overrides it for the visit.
   Copy lives in `src/locales/ar.json` and `en.json`, which must keep the same keys.
 - Query and mutation failures that a screen does not handle itself show the global error toast with the

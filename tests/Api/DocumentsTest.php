@@ -172,6 +172,28 @@ final class DocumentsTest extends DatabaseTestCase
         }
         [$status, $body] = $this->call($this->world->a->user('manager'), 'GET', '/documents/' . $internal);
         self::assertSame([200, 'attached', true], [$status, $body['data']['status'], $body['data']['internal']]);
+
+        // The list (PLAN T6.4): a renter sees only their own shared documents; staff see every attached one.
+        self::assertSame([200, [$own], 1], $this->listed($renter));
+        self::assertSame([200, [$other, $internal], 3], $this->listed($this->world->a->user('manager'), 2));
+        [$status, $ids] = $this->listed($this->world->b->user('owner'), 100, $this->world->b->publicId);
+        self::assertSame([200, []], [$status, array_intersect([$own, $internal, $other], $ids)]);
+    }
+
+    /** @return array{0: int, 1: list<string>, 2?: int} status, ids and total of GET /documents */
+    private function listed(int $user, int $perPage = 25, ?string $account = null): array
+    {
+        $request = $this->build($user, 'GET', '/documents');
+        $request->set_query_params(['per_page' => $perPage]);
+        if ($account !== null) {
+            $request->set_header('X-RM-Account', $account);
+        }
+        $response = rest_do_request($request);
+        $data = json_decode((string) wp_json_encode($response->get_data()), true) ?? [];
+        self::assertIsArray($data, (string) wp_json_encode($data));
+        $ids = array_column($data['data'] ?? [], 'id');
+        return $account === null ? [$response->get_status(), $ids, $data['meta']['total'] ?? -1]
+            : [$response->get_status(), $ids];
     }
 
     public function testAttachingIsOnceOnlyAndUsageCountsStoredBytes(): void
