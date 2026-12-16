@@ -30,7 +30,9 @@ use RentalManager\Modules\Billing\Application\ReceiptReads;
 use RentalManager\Modules\Billing\Application\ReceiptStore;
 use RentalManager\Modules\Billing\Application\PasswordCheck;
 use RentalManager\Modules\Billing\Application\RecordPayment;
+use RentalManager\Modules\Billing\Application\RefundCredit;
 use RentalManager\Modules\Billing\Application\ReversePayment;
+use RentalManager\Modules\Billing\Application\UseCredit;
 use RentalManager\Modules\Billing\Application\StaffNames;
 use RentalManager\Modules\Billing\Application\TransactionStore;
 use RentalManager\Modules\Billing\Infrastructure\ContractCharges;
@@ -113,6 +115,8 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
     $root->set(RecordPayment::class, RecordPayment::class, Lifetime::Scoped);
     $root->set(PasswordCheck::class, WpPasswordCheck::class, Lifetime::Scoped);
     $root->set(ReversePayment::class, ReversePayment::class, Lifetime::Scoped);
+    $root->set(UseCredit::class, UseCredit::class, Lifetime::Scoped);
+    $root->set(RefundCredit::class, RefundCredit::class, Lifetime::Scoped);
     $root->set(BillingReads::class, BillingReads::class, Lifetime::Scoped);
     $root->set(ChargesController::class, ChargesController::class, Lifetime::Scoped);
     $root->set(PaymentsController::class, PaymentsController::class, Lifetime::Scoped);
@@ -131,6 +135,22 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
         rateLimit: new RateLimit(10, 60)
     ),
     new Route('GET', '/renters/' . $id . '/credit', PaymentsController::class, 'credit', 'payments.view'),
+    new Route(
+        'POST',
+        '/renters/' . $id . '/credit/allocations',
+        PaymentsController::class,
+        'allocateCredit',
+        'payments.approve',
+        idempotent: true
+    ),
+    new Route(
+        'POST',
+        '/renters/' . $id . '/credit/refunds',
+        PaymentsController::class,
+        'refundCredit',
+        'payments.approve',
+        idempotent: true
+    ),
     new Route('GET', '/receipts', ReceiptsController::class, 'index', 'receipts.view'),
     new Route('GET', '/receipts/' . $id, ReceiptsController::class, 'show', 'receipts.view'),
     new Route('GET', '/receipts/' . $id . '/pdf', ReceiptsController::class, 'pdf', 'receipts.view'),

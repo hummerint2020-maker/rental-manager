@@ -122,6 +122,36 @@ final class BillingReads
         return ['credit' => self::money($ledger->credit($renter, $this->rules->current()->currency))];
     }
 
+    /** @return array<string, mixed> one charge, staff only (the routes that call it need payments.approve) */
+    public function charge(string $publicId): array
+    {
+        $charge = $this->charges->find($publicId) ?? throw new NotFound('not_found', 'Charge not found.');
+        return ChargeView::of($charge, $this->today());
+    }
+
+    /** @return array<string, mixed> */
+    public function refund(string $publicId): array
+    {
+        $refund = $this->transactions->find($publicId);
+        if (
+            $refund === null || $refund->kind !== TransactionKind::Refund
+            || ($this->scopedRenter() !== null && $this->scopedRenter() !== $refund->renterId)
+        ) {
+            throw new NotFound('not_found', 'Refund not found.');
+        }
+        $renter = $this->parties->byId($refund->renterId);
+        return [
+            'id' => $refund->publicId,
+            'status' => $refund->status()->value,
+            'renter' => $renter === null ? null : ['id' => $renter->publicId, 'name' => $renter->name],
+            'amount' => self::money($refund->amount),
+            'paid_on' => $refund->receivedOn->value,
+            'method' => $refund->method,
+            'reference' => $refund->reference,
+            'created_at' => $refund->createdAt?->format('Y-m-d\TH:i:s\Z'),
+        ];
+    }
+
     /** @return array{amount: int, currency: string} */
     public static function money(Money $money): array
     {
