@@ -9,6 +9,7 @@ const fieldMessages: Record<string, MessageKey> = {
   invalid: 'fieldInvalid',
   not_found: 'fieldNotFound',
   currency_mismatch: 'fieldCurrency',
+  not_open: 'fieldNotOpen',
 };
 
 /** Field-level messages from a 400 validation_failed answer, or null when the error is not about fields. */
