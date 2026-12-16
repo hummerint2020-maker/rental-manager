@@ -15,6 +15,7 @@ use RentalManager\Kernel\Sequences\Sequences;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Billing\Application\Ledgers;
 use RentalManager\Modules\Billing\Application\Parties;
+use RentalManager\Modules\Billing\Application\EventScopes;
 use RentalManager\Modules\Billing\Application\PaymentPosting;
 use RentalManager\Modules\Billing\Application\ReceiptIssuer;
 use RentalManager\Modules\Billing\Application\StaffNames;
@@ -165,7 +166,8 @@ final class ApprovalServices
                 $clock
             ),
             $audit,
-            $events
+            $events,
+            new EventScopes($parties)
         );
         return new SubmissionDecisions(
             $work,

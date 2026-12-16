@@ -280,8 +280,12 @@ final class DepositSettlements
                 'shortfall' => $plan->shortfall->amount,
                 'refund_transaction_id' => $refund?->id,
             ]);
+            $tenancy = $this->parties->tenancies([$settlement->contractId])[$settlement->contractId] ?? null;
             $this->events->record('deposit.settled', [
                 'settlement_id' => $settlement->publicId,
+                'contract_id' => $tenancy?->contractPublicId,
+                'unit_id' => $tenancy?->unitPublicId,
+                'renter_id' => $this->parties->byId($settlement->renterId)?->publicId,
                 'renter_ref' => $settlement->renterId,
                 'held' => $held->amount,
                 'refund' => $plan->refund->amount,

@@ -20,14 +20,17 @@ final class HarnessTest extends DatabaseTestCase
             self::assertSame($name, $definition->name);
             $withServices = [
                 'Platform', 'Identity', 'Settings', 'Units', 'Renters', 'Leasing', 'Documents', 'Billing', 'Expenses',
-                'Maintenance', 'Notifications',
+                'Maintenance', 'Notifications', 'Activity',
             ];
             if (in_array($name, $withServices, true)) {
                 self::assertNotNull($definition->services);
             } else {
                 self::assertNull($definition->services);
             }
-            self::assertSame(in_array($name, ['Platform', 'Identity', 'Documents'], true), $definition->hooks !== null);
+            self::assertSame(
+                in_array($name, ['Platform', 'Identity', 'Documents', 'Activity'], true),
+                $definition->hooks !== null
+            );
             self::assertSame(
                 match ($name) {
                     'Platform' => ['GET /me'],
@@ -37,6 +40,7 @@ final class HarnessTest extends DatabaseTestCase
                         'POST /invitations/accept', 'POST /auth/login', 'POST /auth/logout',
                     ],
                     'Settings' => ['GET /settings', 'PUT /settings'],
+                    'Activity' => ['GET /activity'],
                     'Units' => [
                         'GET /units', 'POST /units', 'GET /units/(?P<id>[^/]+)', 'PATCH /units/(?P<id>[^/]+)',
                         'POST /units/(?P<id>[^/]+)/archive', 'POST /units/(?P<id>[^/]+)/restore',
@@ -104,12 +108,20 @@ final class HarnessTest extends DatabaseTestCase
             );
             self::assertSame([], $definition->migrations);
             self::assertSame(
-                $name === 'Notifications' ? [
-                    'submission.created', 'submission.resubmitted', 'submission.approved', 'submission.rejected',
-                    'submission.clarification_requested', 'maintenance.created', 'maintenance.updated',
-                    'deposit.settled', 'charge.due_soon', 'charge.due_today', 'charge.overdue',
-                    'charges.overdue_digest', 'contract.expiring', 'contract.expired',
-                ] : [],
+                match ($name) {
+                    'Notifications' => [
+                        'submission.created', 'submission.resubmitted', 'submission.approved', 'submission.rejected',
+                        'submission.clarification_requested', 'maintenance.created', 'maintenance.updated',
+                        'deposit.settled', 'charge.due_soon', 'charge.due_today', 'charge.overdue',
+                        'charges.overdue_digest', 'contract.expiring', 'contract.expired',
+                    ],
+                    'Activity' => [
+                        'contract.activated', 'contract.amended', 'contract.terminated', 'contract.closed',
+                        'contract.renewal_created', 'charge.added', 'payment.recorded', 'payment.reversed',
+                        'deposit.settled', 'expense.created', 'maintenance.created', 'maintenance.updated',
+                    ],
+                    default => [],
+                },
                 array_column($definition->listeners, 'event')
             );
             self::assertSame(

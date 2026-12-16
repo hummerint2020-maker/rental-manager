@@ -17,7 +17,8 @@ final class Tenancy
         public readonly int $renterId = 0,
         public readonly int $unitId = 0,
         public readonly string $status = '',
-        public readonly int $graceDays = 0
+        public readonly int $graceDays = 0,
+        public readonly string $unitPublicId = ''
     ) {
     }
 }

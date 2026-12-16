@@ -38,7 +38,8 @@ final class DirectoryParties implements Parties
                 $lease->renterId,
                 $lease->unitId,
                 $lease->status,
-                $lease->graceDays
+                $lease->graceDays,
+                $lease->unitPublicId
             );
         }
         return $tenancies;
@@ -54,7 +55,8 @@ final class DirectoryParties implements Parties
             $lease->renterId,
             $lease->unitId,
             $lease->status,
-            $lease->graceDays
+            $lease->graceDays,
+            $lease->unitPublicId
         );
     }
 

@@ -10,6 +10,7 @@ use RentalManager\Kernel\Db\Connection;
 use RentalManager\Kernel\Db\TransactionalUnitOfWork;
 use RentalManager\Kernel\Id\Ulid;
 use RentalManager\Kernel\Money\RoundingMode;
+use RentalManager\Kernel\Outbox\EventRecorder;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Billing\Application\ChargeLedger;
 use RentalManager\Modules\Billing\Application\Openings;
@@ -98,7 +99,13 @@ final class ContractServices
             new WpdbAmendments($db, $context, $tables['contract_amendments'], $ids),
             $rules,
             $context,
-            $clock
+            $clock,
+            new class implements EventRecorder {
+                public function record(string $name, array $payload): string
+                {
+                    return '';
+                }
+            }
         );
     }
 }

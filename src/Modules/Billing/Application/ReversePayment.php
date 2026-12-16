@@ -14,8 +14,10 @@ use RentalManager\Kernel\Errors\NotFound;
 use RentalManager\Kernel\Errors\PermissionDenied;
 use RentalManager\Kernel\Outbox\EventRecorder;
 use RentalManager\Kernel\Tenancy\AccountContext;
+use RentalManager\Modules\Billing\Domain\Charge;
 use RentalManager\Modules\Billing\Domain\ChargeType;
 use RentalManager\Modules\Billing\Domain\Deposit\SettlementStatus;
+use RentalManager\Modules\Billing\Domain\Ledger\Allocation;
 use RentalManager\Modules\Billing\Domain\Ledger\Ledger;
 use RentalManager\Modules\Billing\Domain\TransactionDirection;
 use RentalManager\Modules\Billing\Domain\TransactionDraft;
@@ -47,7 +49,9 @@ final class ReversePayment
         private readonly AccountContext $context,
         private readonly Clock $clock,
         private readonly DepositStore $settlements,
-        private readonly DepositChains $chains
+        private readonly DepositChains $chains,
+        private readonly EventScopes $scopes,
+        private readonly Parties $parties
     ) {
     }
 
@@ -97,7 +101,13 @@ final class ReversePayment
                 'transaction_id' => $payment->publicId,
                 'reversal_id' => $reversal->publicId,
                 'receipt_id' => $receipt?->publicId,
-            ]);
+                'renter_id' => $this->parties->byId($payment->renterId)?->publicId,
+                'amount' => $payment->amount->amount,
+                'currency' => $payment->amount->currency,
+            ] + $this->scopes->ofCharges(array_values(array_map(
+                static fn (Allocation $allocation): Charge => $ledger->charge($allocation->chargeId),
+                $released
+            ))));
             return $payment->publicId;
         });
     }

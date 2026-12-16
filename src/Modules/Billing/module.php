@@ -31,6 +31,7 @@ use RentalManager\Modules\Billing\Application\DepositTransfers;
 use RentalManager\Modules\Billing\Application\Ledgers;
 use RentalManager\Modules\Billing\Application\Openings;
 use RentalManager\Modules\Billing\Application\Parties;
+use RentalManager\Modules\Billing\Application\EventScopes;
 use RentalManager\Modules\Billing\Application\PaymentPosting;
 use RentalManager\Modules\Billing\Application\ReceiptIssuer;
 use RentalManager\Modules\Billing\Application\ReceiptPdfRenderer;
@@ -139,6 +140,7 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
     $root->set(ReceiptPdfRenderer::class, MpdfReceipts::class, Lifetime::Scoped);
     $root->set(ReceiptPdfs::class, ReceiptPdfs::class, Lifetime::Scoped);
     $root->set(PaymentPosting::class, PaymentPosting::class, Lifetime::Scoped);
+    $root->set(EventScopes::class, EventScopes::class, Lifetime::Scoped);
     $root->set(RecordPayment::class, RecordPayment::class, Lifetime::Scoped);
     $root->set(PasswordCheck::class, WpPasswordCheck::class, Lifetime::Scoped);
     $root->set(ReversePayment::class, ReversePayment::class, Lifetime::Scoped);

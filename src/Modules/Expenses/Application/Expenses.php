@@ -64,6 +64,8 @@ final class Expenses
         $this->audit->record('expense.created', 'expense', $expense->id, [], self::snapshot($expense));
         $this->events->record('expense.created', [
             'expense_id' => $expense->publicId,
+            'unit_id' => $input->unitId,
+            'category' => $details->category->value,
             'amount' => $details->amount->amount,
             'currency' => $details->amount->currency,
             'charge_id' => $charge?->publicId,

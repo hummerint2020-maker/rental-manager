@@ -20,7 +20,8 @@ final class Lease
         public readonly string $status = '',
         public readonly int $graceDays = 0,
         public readonly string $lateFeeType = 'none',
-        public readonly int $lateFeeValue = 0
+        public readonly int $lateFeeValue = 0,
+        public readonly string $unitPublicId = ''
     ) {
     }
 }

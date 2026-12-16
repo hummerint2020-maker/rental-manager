@@ -100,3 +100,52 @@ test('a unit from another account or a deleted one shows not found', async ({ pa
   await expect(page.getByRole('heading', { name: ar.notFound })).toBeVisible();
   await expect(page.getByRole('listitem')).toHaveCount(0);
 });
+
+test('staff read what happened on a unit, newest first, and open older entries', async ({ page }) => {
+  const entries = [
+    {
+      id: '01EVAAAAAAAAAAAAAAAAAAAAA3', type: 'expense_recorded', occurred_at: '2026-12-16T09:00:00Z',
+      data: { expense_id: '01EXAAAAAAAAAAAAAAAAAAAAAA', category: 'electricity', amount: 35000, currency: 'EGP' },
+    },
+    {
+      id: '01EVAAAAAAAAAAAAAAAAAAAAA2', type: 'payment_recorded', occurred_at: '2026-12-15T09:00:00Z',
+      data: { transaction_id: '01PYAAAAAAAAAAAAAAAAAAAAAA', amount: 200000, currency: 'EGP' },
+    },
+    {
+      id: '01EVAAAAAAAAAAAAAAAAAAAAA1', type: 'contract_activated', occurred_at: '2026-12-01T09:00:00Z',
+      data: {
+        contract_id: '01C0AAAAAAAAAAAAAAAAAAAAAA', start_date: '2026-12-01', end_date: '2027-11-30',
+        amount: 500000, currency: 'EGP',
+      },
+    },
+  ];
+  const queries: Record<string, string>[] = [];
+  await mockApi(page, {
+    'GET me': () => ({ status: 200, body: { data: me([manager], manager) } }),
+    [`GET units/${unit().id}`]: () => ({ status: 200, body: { data: unit() } }),
+    'GET contracts': () => ({ status: 200, body: { data: [], meta: { page: 1, per_page: 1, total: 0 } } }),
+    'GET activity': (request) => {
+      const query = Object.fromEntries(new URL(request.url()).searchParams);
+      queries.push(query);
+      const rows = entries.slice(0, Number(query.per_page) === 10 ? 2 : 3);
+      return { status: 200, body: { data: rows, meta: { page: 1, per_page: Number(query.per_page), total: 3 } } };
+    },
+  });
+  await page.goto(`/app/units/${unit().id}`);
+  await expect(page.getByRole('heading', { name: ar.unitTimeline })).toBeVisible();
+  const expense = page.getByRole('link', { name: new RegExp(ar.activityExpenseRecorded) });
+  await expect(expense).toHaveAttribute('href', '/app/expenses/01EXAAAAAAAAAAAAAAAAAAAAAA');
+  await expect(expense).toContainText(ar.expenseElectricity);
+  await expect(page.getByRole('link', { name: new RegExp(ar.activityPaymentRecorded) })).toHaveAttribute(
+    'href',
+    '/app/payments/01PYAAAAAAAAAAAAAAAAAAAAAA',
+  );
+  expect(queries[0]).toEqual({ scope: 'unit', id: unit().id, per_page: '10' });
+
+  await page.getByRole('button', { name: ar.activityLoadMore }).click();
+  await expect(page.getByRole('link', { name: new RegExp(ar.activityContractActivated) })).toHaveAttribute(
+    'href',
+    '/app/contracts/01C0AAAAAAAAAAAAAAAAAAAAAA',
+  );
+  await expect(page.getByRole('button', { name: ar.activityLoadMore })).toHaveCount(0);
+});

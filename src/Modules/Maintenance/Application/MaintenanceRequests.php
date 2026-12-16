@@ -240,8 +240,10 @@ final class MaintenanceRequests
 
     private function changed(MaintenanceRequest $request, string $change): void
     {
+        $unit = $this->expenses->units([$request->unitId])[$request->unitId] ?? null;
         $this->events->record('maintenance.updated', [
             'request_id' => $request->publicId,
+            'unit_id' => $unit?->publicId,
             'status' => $request->status()->value,
             'change' => $change,
             'renter_ref' => $request->renterId,

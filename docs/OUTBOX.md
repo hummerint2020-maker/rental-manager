@@ -33,3 +33,9 @@ sends only to members whose row is still unsent.
 
 The daily job `kernel.outbox_cleanup` deletes each account's delivered events once they are older than 90 days.
 Dead events stay for inspection, and pending ones are never touched.
+
+The Activity listener (T8.4) projects contract, payment, charge, deposit, expense and maintenance events into
+`rm_activity`, one row per event and unit, renter or contract named in the payload (`unit_id`/`unit_ids`,
+`renter_id`, `contract_id`/`contract_ids`, all public ids). The unique (event, scope) key makes a retry harmless.
+`wp rm activity:rebuild [--account=<id>]` reads the kept events through `OutboxHistory`, replaces their rows and
+projects them again; rows of events already deleted by the cleanup stay as they are.

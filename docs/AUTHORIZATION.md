@@ -16,7 +16,8 @@ The gates run in the order AGENTS.md fixes:
 `Role::canGrant()` encodes "cannot grant a role higher than your own"; T2.7 uses it with the self-change and
 last-owner rules. `maintenance.create` splits the renter's "own view + create" maintenance cell out of
 `maintenance.manage`. `notifications.view` (T8.1, not in DOMAIN §2) lets every member read, mark and set email
-choices for their own notifications only; another member's notification is 404.
+choices for their own notifications only; another member's notification is 404. `activity.view` (T8.4, not in
+DOMAIN §2) lets owners and managers read unit, renter and contract timelines; renters have none yet.
 
 `tests/Unit/AuthorizationTest.php` holds a hand-copied DOMAIN §2 table and checks every role × permission cell.
 When DOMAIN §2 changes, change both the map and that table.

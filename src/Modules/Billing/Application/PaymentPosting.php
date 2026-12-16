@@ -29,7 +29,8 @@ final class PaymentPosting
         private readonly Ledgers $ledgers,
         private readonly ReceiptIssuer $receipts,
         private readonly AuditLog $audit,
-        private readonly EventRecorder $events
+        private readonly EventRecorder $events,
+        private readonly EventScopes $scopes
     ) {
     }
 
@@ -83,16 +84,16 @@ final class PaymentPosting
             'allocations' => count($allocations),
             'credit' => $credit->amount,
         ]);
+        $charges = [];
+        foreach ($allocations as $allocation) {
+            $charges[$allocation->chargeId] = $ledger->charge($allocation->chargeId);
+        }
         $this->events->record('payment.recorded', [
             'transaction_id' => $payment->publicId,
             'renter_id' => $renter->publicId,
             'amount' => $amount->amount,
             'currency' => $amount->currency,
-        ]);
-        $charges = [];
-        foreach ($allocations as $allocation) {
-            $charges[$allocation->chargeId] = $ledger->charge($allocation->chargeId);
-        }
+        ] + $this->scopes->ofCharges(array_values($charges)));
         $receipt = $this->receipts->issue($payment, $renter, $allocations, $charges, $replaces);
         return [$payment, $allocations, $credit, $receipt];
     }
