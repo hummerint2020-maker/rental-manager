@@ -1,0 +1,15 @@
+<?php
+
+// Static-only declarations for the parts of WP-CLI used by `wp rm activity:rebuild`.
+class WP_CLI
+{
+    /**
+     * @param callable $callable
+     * @param array<string, mixed> $args
+     */
+    public static function add_command(string $name, $callable, array $args = []): bool {}
+    public static function log(string $message): void {}
+    public static function success(string $message): void {}
+    /** @return never */
+    public static function error(string $message, bool|int $exit = true): void {}
+}

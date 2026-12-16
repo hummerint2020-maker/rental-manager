@@ -77,6 +77,9 @@ is missing, it answers 503 with `Retry-After: 60` and a short Arabic notice. The
   It opens Notifications (`/notifications`): newest first, all or unread only, mark all as read, and a tap marks one
   read and opens what it is about (a payment report, a maintenance request, a deposit settlement or, for a renter,
   their statement). Under the list are the email choices of the member's role; in-app notifications are always on.
+- Owners and managers (`activity.view`) see a History card on the unit page (`GET /activity?scope=unit&id=`):
+  newest first, ten at a time with Show older, each line linking to its contract, payment, settlement, expense or
+  maintenance request.
 - Renters get a phone-first portal (360–430px) with a bottom bar: Home (what they owe, next payment, a banner for
   open reports, the latest receipt and the contract), Pay (`/pay`: charges checklist, method pills, proof by camera
   or file through `POST /documents/payment-proofs`), Payments (`/payments`: reports with their status, edit and

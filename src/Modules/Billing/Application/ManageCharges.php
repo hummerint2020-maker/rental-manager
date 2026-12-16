@@ -77,6 +77,7 @@ final class ManageCharges
             $this->events->record('charge.added', [
                 'charge_id' => $charge->publicId,
                 'contract_id' => $tenancy->contractPublicId,
+                'unit_id' => $tenancy->unitPublicId,
                 'type' => $charge->type->value,
                 'amount' => $amount->amount,
                 'currency' => $amount->currency,

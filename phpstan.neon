@@ -8,6 +8,7 @@ parameters:
         - tests/Support/wordpress-constants.stub
         - tests/Support/mpdf-prefixed.stub
         - tests/Support/action-scheduler.stub
+        - tests/Support/wp-cli.stub
     paths:
         - src
         - rental-manager.php

@@ -144,6 +144,9 @@ WP-Cron only runs when someone visits the site, so on real hosting set `define('
 `wp action-scheduler run --group=rental-manager`). Without it, reminders and late fees wait for visits. This is
 an [AHMED] step; the agent does not configure the server.
 
+`wp rm activity:rebuild` rebuilds every active account's unit, renter and contract timelines from the outbox
+events still kept (`--account=<id>` for one account). It is safe to run any time, for example after a restore.
+
 ## Automated validation
 
 `composer check` covers threshold/version cases, storage status/marker/transport/cleanup cases,

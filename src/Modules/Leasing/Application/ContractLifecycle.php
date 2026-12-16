@@ -14,6 +14,7 @@ use RentalManager\Kernel\Errors\DomainRuleException;
 use RentalManager\Kernel\Errors\NotFound;
 use RentalManager\Kernel\Errors\ValidationFailed;
 use RentalManager\Kernel\Money\Money;
+use RentalManager\Kernel\Outbox\EventRecorder;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Kernel\Time\LocalDate;
 use RentalManager\Modules\Billing\Api\ChargeLine;
@@ -50,7 +51,8 @@ final class ContractLifecycle
         private readonly AmendmentStore $amendments,
         private readonly AccountRules $rules,
         private readonly AccountContext $context,
-        private readonly Clock $clock
+        private readonly Clock $clock,
+        private readonly EventRecorder $events
     ) {
     }
 
@@ -158,6 +160,13 @@ final class ContractLifecycle
                 'charges' => count($lines),
                 'opening_balance' => $opening !== null,
             ]);
+            $terms = $contract->terms();
+            $this->events->record('contract.activated', $this->refs($contract) + [
+                'start_date' => $terms->startDate->value,
+                'end_date' => $terms->endDate->value,
+                'amount' => $terms->rent->amount,
+                'currency' => $terms->rent->currency,
+            ]);
             return $contract;
         });
     }
@@ -236,6 +245,9 @@ final class ContractLifecycle
                 'termination_date' => $day->value,
                 'charges_changed' => count($changed),
             ]);
+            $this->events->record('contract.terminated', $this->refs($contract) + [
+                'termination_date' => $day->value,
+            ]);
             return $contract;
         });
     }
@@ -294,6 +306,11 @@ final class ContractLifecycle
                 'rent_amount' => $rent,
                 'charges_replaced' => count($created),
             ]);
+            $this->events->record('contract.amended', $this->refs($contract) + [
+                'effective_date' => $effective->value,
+                'amount' => $rent,
+                'currency' => $newRent->currency,
+            ]);
             return $amendment;
         });
     }
@@ -314,6 +331,7 @@ final class ContractLifecycle
             $this->audit->record('contract.closed', 'contract', $contract->id, ['status' => 'active'], [
                 'status' => 'ended',
             ]);
+            $this->events->record('contract.closed', $this->refs($contract));
             return $contract;
         });
     }
@@ -362,8 +380,29 @@ final class ContractLifecycle
             $this->audit->record('contract.renewal_created', 'contract', $contract->id, [], $terms->toArray(), [
                 'renews_contract_id' => $source->id,
             ]);
+            $this->events->record('contract.renewal_created', $this->refs($source) + [
+                'renewal_id' => $contract->publicId,
+                'start_date' => $terms->startDate->value,
+            ]);
             return $contract;
         });
+    }
+
+    /**
+     * The public ids an event carries so the activity timeline can file it under the contract, its unit and its
+     * renter, and the renter's internal id for notifications.
+     *
+     * @return array<string, int|string|null>
+     */
+    private function refs(Contract $contract): array
+    {
+        $terms = $contract->terms();
+        return [
+            'contract_id' => $contract->publicId,
+            'unit_id' => ($this->units->byIds([$terms->unitId])[$terms->unitId] ?? null)?->publicId,
+            'renter_id' => $this->renters->byId($terms->renterId)?->publicId,
+            'renter_ref' => $terms->renterId,
+        ];
     }
 
     public function load(string $publicId, bool $forUpdate = false): Contract

@@ -61,7 +61,8 @@ final class BillingPayers implements PayerDirectory
                 $contract->status()->value,
                 $terms->graceDays,
                 $terms->lateFeeType->value,
-                $terms->lateFeeValue
+                $terms->lateFeeValue,
+                ($units[$terms->unitId] ?? null)?->publicId ?? ''
             );
         }
         return $leases;
@@ -82,7 +83,10 @@ final class BillingPayers implements PayerDirectory
             $terms->renterId,
             $terms->unitId,
             $contract->status()->value,
-            $terms->graceDays
+            $terms->graceDays,
+            $terms->lateFeeType->value,
+            $terms->lateFeeValue,
+            $unit?->publicId ?? ''
         );
     }
 

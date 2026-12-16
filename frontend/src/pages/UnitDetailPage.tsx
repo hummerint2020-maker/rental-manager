@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { Archive, ArchiveRestore, ArrowLeft, Pencil, Plus } from 'lucide-react';
+import { activityDetail, activityLabels, activityLink, type ActivityEntry } from '../activity';
 import { api, apiPage, ApiError } from '../api';
 import { formatDate, formatMoney, type Contract } from '../contracts';
 import { ContractStateBadge } from './ContractsPage';
@@ -9,6 +10,7 @@ import { ConfirmDialog } from '../components/ui/alert-dialog';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { useI18n } from '../i18n';
+import { formatMoment } from '../maintenance';
 import { useMe } from '../me';
 import { typeLabels, statusLabels, type Unit } from '../units';
 import { NotFound } from './Screens';
@@ -126,11 +128,76 @@ export function UnitDetailPage() {
 
       <CurrentContract unitId={data.id} archived={data.archived_at !== null} />
 
-      <Card>
-        <h2 className="mb-2 text-lg font-bold">{t('unitTimeline')}</h2>
-        <p className="text-sm text-slate-600">{t('unitTimelineSoon')}</p>
-      </Card>
+      <UnitTimeline unitId={data.id} />
     </section>
+  );
+}
+
+/** What happened on the unit, newest first, for staff who may read the timeline (PLAN T8.4). */
+function UnitTimeline({ unitId }: { unitId: string }) {
+  const { t, locale } = useI18n();
+  const canView = useMe().data?.current?.permissions.includes('activity.view') ?? false;
+  const [perPage, setPerPage] = useState(10);
+  const timeline = useQuery({
+    queryKey: ['activity', 'unit', unitId, perPage],
+    queryFn: () => apiPage<ActivityEntry>(`activity?scope=unit&id=${unitId}&per_page=${perPage}`),
+    enabled: canView,
+    placeholderData: keepPreviousData,
+    retry: false,
+    meta: { silent: true },
+  });
+  if (!canView) return null;
+  const entries = timeline.data?.data ?? [];
+  const total = timeline.data?.meta.total ?? 0;
+  return (
+    <Card>
+      <h2 className="mb-2 text-lg font-bold">{t('unitTimeline')}</h2>
+      {timeline.isPending ? (
+        <p className="text-sm text-slate-600">{t('loading')}</p>
+      ) : entries.length === 0 ? (
+        <p className="text-sm text-slate-600">{t('unitTimelineEmpty')}</p>
+      ) : (
+        <ol className="flex flex-col">
+          {entries.map((entry) => {
+            const label = activityLabels[entry.type];
+            const link = activityLink(entry);
+            const detail = activityDetail(entry, t, locale);
+            const body = (
+              <>
+                <span className="flex flex-col text-sm">
+                  <span className="font-medium">{label ? t(label) : entry.type}</span>
+                  {detail ? <span className="text-slate-600">{detail}</span> : null}
+                </span>
+                <time dateTime={entry.occurred_at} className="text-xs text-slate-500">
+                  {formatMoment(entry.occurred_at, locale)}
+                </time>
+              </>
+            );
+            return (
+              <li key={`${entry.id}-${entry.type}`} className="border-b border-slate-100 last:border-b-0">
+                {link ? (
+                  <Link to={link} className="flex flex-wrap items-center justify-between gap-2 rounded-lg p-2 hover:bg-slate-50">
+                    {body}
+                  </Link>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-2">{body}</div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {entries.length < total && perPage < 100 ? (
+        <Button
+          variant="outline"
+          className="mt-3"
+          disabled={timeline.isFetching}
+          onClick={() => setPerPage((current) => Math.min(current + 10, 100))}
+        >
+          {t('activityLoadMore')}
+        </Button>
+      ) : null}
+    </Card>
   );
 }
 

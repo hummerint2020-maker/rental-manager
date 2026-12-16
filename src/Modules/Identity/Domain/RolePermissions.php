@@ -42,6 +42,7 @@ final class RolePermissions
         'documents.manage' => [self::A, self::A, self::N],
         'reports.view' => [self::A, self::A, self::N],
         'notifications.view' => [self::A, self::A, self::O],
+        'activity.view' => [self::A, self::A, self::N],
         'account.users.manage' => [self::A, self::N, self::N],
         'account.settings.manage' => [self::A, self::N, self::N],
         'account.export' => [self::A, self::N, self::N],
