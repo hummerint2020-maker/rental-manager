@@ -10,7 +10,7 @@ use RentalManager\Tests\Support\World;
 return new class implements IsolationFixture {
     public function routes(): array
     {
-        return ['GET /receipts/(?P<id>[^/]+)'];
+        return ['GET /receipts/(?P<id>[^/]+)', 'GET /receipts/(?P<id>[^/]+)/pdf'];
     }
 
     /** A receipt of account B, addressed from account A. */

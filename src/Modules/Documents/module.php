@@ -15,10 +15,12 @@ use RentalManager\Kernel\Id\Ulid;
 use RentalManager\Kernel\Migrations\SchemaGate;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Documents\Api\DocumentLinker;
+use RentalManager\Modules\Documents\Api\GeneratedDocuments;
 use RentalManager\Modules\Documents\Api\StorageUsage;
 use RentalManager\Modules\Documents\Application\DocumentAccess;
 use RentalManager\Modules\Documents\Application\DocumentStore;
 use RentalManager\Modules\Documents\Application\DownloadDocument;
+use RentalManager\Modules\Documents\Application\GenerateDocuments;
 use RentalManager\Modules\Documents\Application\FileSanitizer;
 use RentalManager\Modules\Documents\Application\GetDocument;
 use RentalManager\Modules\Documents\Application\LinkDocuments;
@@ -27,6 +29,7 @@ use RentalManager\Modules\Documents\Application\UploadDocument;
 use RentalManager\Modules\Documents\Infrastructure\CrossAccount\WpdbStaleDocumentAccounts;
 use RentalManager\Modules\Documents\Infrastructure\DocumentLinks;
 use RentalManager\Modules\Documents\Infrastructure\DocumentSweep;
+use RentalManager\Modules\Documents\Infrastructure\GeneratedFiles;
 use RentalManager\Modules\Documents\Infrastructure\ImageSanitizer;
 use RentalManager\Modules\Documents\Infrastructure\WpdbDocuments;
 use RentalManager\Modules\Documents\Presentation\DocumentsController;
@@ -55,12 +58,14 @@ return new ModuleDefinition('Documents', static function (Container $root): void
     });
     foreach (
         [DocumentAccess::class, UploadDocument::class, GetDocument::class, DownloadDocument::class,
-        LinkDocuments::class, PurgeStaleDocuments::class, DocumentsController::class] as $service
+        LinkDocuments::class, PurgeStaleDocuments::class, GenerateDocuments::class,
+        DocumentsController::class] as $service
     ) {
         $root->set($service, $service, Lifetime::Scoped);
     }
     $root->set(DocumentLinker::class, DocumentLinks::class, Lifetime::Scoped);
     $root->set(StorageUsage::class, DocumentLinks::class, Lifetime::Scoped);
+    $root->set(GeneratedDocuments::class, GeneratedFiles::class, Lifetime::Scoped);
 }, routes: [
     new Route(
         'POST',

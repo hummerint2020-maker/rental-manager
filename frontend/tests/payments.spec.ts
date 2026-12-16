@@ -221,4 +221,16 @@ test('staff filter the receipt register and open a receipt drawn from its snapsh
   await expect(page.getByRole('cell', { name: ar.keptAsCredit })).toBeVisible();
   await expect(page.getByText('This receipt is not a tax invoice.')).toBeVisible();
   await expect(page.getByText('هذا الإيصال ليس فاتورة ضريبية.', { exact: false })).toBeVisible();
+
+  await page.route(`**/wp-json/rental-manager/v1/receipts/${RECEIPT}/pdf`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/pdf',
+      headers: { 'Content-Disposition': `attachment; filename="RCPT-2026-000001.pdf"; filename*=UTF-8''RCPT-2026-000001.pdf` },
+      body: '%PDF-1.4 test',
+    }),
+  );
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: ar.downloadPdf }).click();
+  expect((await download).suggestedFilename()).toBe('RCPT-2026-000001.pdf');
 });

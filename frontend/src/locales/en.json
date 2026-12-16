@@ -312,5 +312,7 @@
   "receiptVoidedNote": "This receipt was voided and no longer counts as proof of payment.",
   "viewReceipt": "View receipt",
   "replacesReceipt": "Replaces receipt",
-  "total": "Total"
+  "total": "Total",
+  "downloadPdf": "Download PDF",
+  "preparingPdf": "Preparing the file…"
 }
