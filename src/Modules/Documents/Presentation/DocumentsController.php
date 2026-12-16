@@ -14,7 +14,10 @@ use RentalManager\Modules\Documents\Application\DownloadDocument;
 use RentalManager\Modules\Documents\Application\GetDocument;
 use RentalManager\Modules\Documents\Application\UploadDocument;
 
-/** Upload (multipart field `file` plus `type`), details and download of documents (PLAN T3.5). */
+/**
+ * Upload (multipart field `file` plus `type`), details and download of documents (PLAN T3.5), and a renter's
+ * upload of a payment proof (PLAN T6.1).
+ */
 final class DocumentsController extends BaseController
 {
     public function __construct(
@@ -29,16 +32,14 @@ final class DocumentsController extends BaseController
         $input = $this->input($request->body())->only('type');
         $type = $input->enum('type', UploadDocument::types(), true);
         $input->validate();
-        $file = $request->file('file');
-        if ($file !== null && $file->tooLarge()) {
-            throw new DomainRuleException('file_too_large', 'The file is larger than the server accepts.');
-        }
-        if ($file === null || !$file->ok()) {
-            throw new ValidationFailed('validation_failed', 'Send one file in the "file" field.', [
-                'fields' => ['file' => 'required'],
-            ]);
-        }
-        return $this->created(($this->upload)((string) $type, $file->path, $file->size, $file->clientName));
+        return $this->created($this->upload((string) $type, $request));
+    }
+
+    /** A renter's proof of payment (PLAN T6.1): always `payment_proof`, kept pending until a submission claims it. */
+    public function storeProof(Request $request): Response
+    {
+        $this->input($request->body())->only()->validate();
+        return $this->created($this->upload('payment_proof', $request));
     }
 
     public function show(Request $request): Response
@@ -50,5 +51,20 @@ final class DocumentsController extends BaseController
     {
         $file = ($this->download)($this->publicId($request));
         return new FileResponse($file['stream'], $file['size'], $file['mime'], $file['filename']);
+    }
+
+    /** @return array<string, mixed> */
+    private function upload(string $type, Request $request): array
+    {
+        $file = $request->file('file');
+        if ($file !== null && $file->tooLarge()) {
+            throw new DomainRuleException('file_too_large', 'The file is larger than the server accepts.');
+        }
+        if ($file === null || !$file->ok()) {
+            throw new ValidationFailed('validation_failed', 'Send one file in the "file" field.', [
+                'fields' => ['file' => 'required'],
+            ]);
+        }
+        return ($this->upload)($type, $file->path, $file->size, $file->clientName);
     }
 }

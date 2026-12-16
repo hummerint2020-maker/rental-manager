@@ -29,6 +29,7 @@ use RentalManager\Modules\Billing\Application\ReceiptPdfs;
 use RentalManager\Modules\Billing\Application\ReceiptReads;
 use RentalManager\Modules\Billing\Application\ReceiptStore;
 use RentalManager\Modules\Billing\Application\PasswordCheck;
+use RentalManager\Modules\Billing\Application\PaymentSubmissions;
 use RentalManager\Modules\Billing\Application\RecordPayment;
 use RentalManager\Modules\Billing\Application\RefundCredit;
 use RentalManager\Modules\Billing\Application\RenterStatements;
@@ -37,6 +38,8 @@ use RentalManager\Modules\Billing\Application\UseCredit;
 use RentalManager\Modules\Billing\Application\ManageCharges;
 use RentalManager\Modules\Billing\Application\StaffNames;
 use RentalManager\Modules\Billing\Application\StatementStore;
+use RentalManager\Modules\Billing\Application\SubmissionReads;
+use RentalManager\Modules\Billing\Application\SubmissionStore;
 use RentalManager\Modules\Billing\Application\TransactionStore;
 use RentalManager\Modules\Billing\Infrastructure\ContractCharges;
 use RentalManager\Modules\Billing\Infrastructure\ContractOpenings;
@@ -46,6 +49,7 @@ use RentalManager\Modules\Billing\Infrastructure\WpdbDepositTransfers;
 use RentalManager\Modules\Billing\Infrastructure\MpdfReceipts;
 use RentalManager\Modules\Billing\Infrastructure\WpdbReceipts;
 use RentalManager\Modules\Billing\Infrastructure\WpdbStatements;
+use RentalManager\Modules\Billing\Infrastructure\WpdbSubmissions;
 use RentalManager\Modules\Billing\Infrastructure\WpPasswordCheck;
 use RentalManager\Modules\Billing\Infrastructure\WpStaffNames;
 use RentalManager\Modules\Billing\Infrastructure\WpdbTransactions;
@@ -53,6 +57,7 @@ use RentalManager\Modules\Billing\Presentation\ChargesController;
 use RentalManager\Modules\Billing\Presentation\PaymentsController;
 use RentalManager\Modules\Billing\Presentation\ReceiptsController;
 use RentalManager\Modules\Billing\Presentation\StatementsController;
+use RentalManager\Modules\Billing\Presentation\SubmissionsController;
 
 $id = '(?P<id>[^/]+)';
 
@@ -138,6 +143,28 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
             $prefix->table('allocations')
         );
     }, Lifetime::Scoped);
+    $root->factory(SubmissionStore::class, static function (Container $scope): SubmissionStore {
+        /** @var Connection $connection */
+        $connection = $scope->get(Connection::class);
+        /** @var AccountContext $context */
+        $context = $scope->get(AccountContext::class);
+        /** @var TablePrefix $prefix */
+        $prefix = $scope->get(TablePrefix::class);
+        /** @var Ulid $ids */
+        $ids = $scope->get(Ulid::class);
+        return new WpdbSubmissions(
+            $connection,
+            $context,
+            $prefix->table('payment_submissions'),
+            $prefix->table('submission_items'),
+            $prefix->table('submission_events'),
+            $prefix->table('transactions'),
+            $ids
+        );
+    }, Lifetime::Scoped);
+    $root->set(PaymentSubmissions::class, PaymentSubmissions::class, Lifetime::Scoped);
+    $root->set(SubmissionReads::class, SubmissionReads::class, Lifetime::Scoped);
+    $root->set(SubmissionsController::class, SubmissionsController::class, Lifetime::Scoped);
     $root->set(RenterStatements::class, RenterStatements::class, Lifetime::Scoped);
     $root->set(StatementsController::class, StatementsController::class, Lifetime::Scoped);
     $root->set(BillingReads::class, BillingReads::class, Lifetime::Scoped);
@@ -191,6 +218,33 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
         PaymentsController::class,
         'refundCredit',
         'payments.approve',
+        idempotent: true
+    ),
+    new Route('GET', '/submissions', SubmissionsController::class, 'index', 'payments.view'),
+    new Route(
+        'POST',
+        '/submissions',
+        SubmissionsController::class,
+        'store',
+        'payments.submit',
+        idempotent: true,
+        rateLimit: new RateLimit(20, 60)
+    ),
+    new Route('GET', '/submissions/' . $id, SubmissionsController::class, 'show', 'payments.view'),
+    new Route(
+        'PUT',
+        '/submissions/' . $id,
+        SubmissionsController::class,
+        'update',
+        'payments.submit',
+        idempotent: true
+    ),
+    new Route(
+        'POST',
+        '/submissions/' . $id . '/withdraw',
+        SubmissionsController::class,
+        'withdraw',
+        'payments.submit',
         idempotent: true
     ),
     new Route('GET', '/receipts', ReceiptsController::class, 'index', 'receipts.view'),

@@ -29,14 +29,23 @@ final class LinkDocuments
         string $ownerType,
         int $ownerId,
         ?int $renterId = null,
-        bool $internal = false
+        bool $internal = false,
+        ?string $type = null,
+        ?int $uploadedBy = null
     ): Document {
         if (preg_match(self::OWNER, $ownerType) !== 1 || $ownerId < 1 || ($renterId !== null && $renterId < 1)) {
             throw new DomainRuleException('invalid_owner', 'Documents attach to a named owner with a positive id.');
         }
         $document = $this->documents->find($documentId, true);
-        if ($document === null) {
+        if ($document === null || ($uploadedBy !== null && $document->uploadedBy !== $uploadedBy)) {
             throw new NotFound('document_not_found', 'Document not found.');
+        }
+        if ($type !== null && $document->type->value !== $type) {
+            throw new DomainRuleException(
+                'document_type_mismatch',
+                'This document is not of the kind needed here.',
+                ['type' => $type]
+            );
         }
         if ($document->status === DocumentStatus::Attached) {
             if ($document->ownerType === $ownerType && $document->ownerId === $ownerId) {

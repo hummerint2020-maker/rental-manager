@@ -125,6 +125,14 @@ final class ErrorMapper
                 'Part of this payment was already refunded to the renter as credit.',
                 'rental-manager'
             ),
+            'submission_not_editable' => __(
+                'Only a payment report waiting for a clarification can be changed.',
+                'rental-manager'
+            ),
+            'submission_not_withdrawable' => __(
+                'This payment report was already decided, so it cannot be withdrawn.',
+                'rental-manager'
+            ),
             'contract_not_draft' => __('Only a draft contract can be changed this way.', 'rental-manager'),
             'contract_not_active' => __('Only an active contract can be changed this way.', 'rental-manager'),
             'contract_not_finished' => __('A contract can be closed after its end date.', 'rental-manager'),

@@ -44,7 +44,8 @@ final class HarnessTest extends DatabaseTestCase
                         'POST /renters/(?P<id>[^/]+)/reveal-id', 'POST /renters/(?P<id>[^/]+)/invite',
                     ],
                     'Documents' => [
-                        'POST /documents', 'GET /documents/(?P<id>[^/]+)', 'GET /documents/(?P<id>[^/]+)/download',
+                        'POST /documents', 'POST /documents/payment-proofs', 'GET /documents/(?P<id>[^/]+)',
+                        'GET /documents/(?P<id>[^/]+)/download',
                     ],
                     'Leasing' => [
                         'GET /contracts', 'POST /contracts', 'POST /contracts/preview', 'GET /contracts/(?P<id>[^/]+)',
@@ -61,7 +62,9 @@ final class HarnessTest extends DatabaseTestCase
                         'GET /renters/(?P<id>[^/]+)/credit', 'GET /renters/(?P<id>[^/]+)/statement',
                         'GET /renters/(?P<id>[^/]+)/statement/csv', 'GET /renters/(?P<id>[^/]+)/statement/pdf',
                         'POST /renters/(?P<id>[^/]+)/credit/allocations',
-                        'POST /renters/(?P<id>[^/]+)/credit/refunds', 'GET /receipts', 'GET /receipts/(?P<id>[^/]+)',
+                        'POST /renters/(?P<id>[^/]+)/credit/refunds', 'GET /submissions', 'POST /submissions',
+                        'GET /submissions/(?P<id>[^/]+)', 'PUT /submissions/(?P<id>[^/]+)',
+                        'POST /submissions/(?P<id>[^/]+)/withdraw', 'GET /receipts', 'GET /receipts/(?P<id>[^/]+)',
                         'GET /receipts/(?P<id>[^/]+)/pdf',
                     ],
                     default => [],
