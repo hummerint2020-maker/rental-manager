@@ -194,6 +194,7 @@ final class SubmissionDecisions
         $this->events->record('submission.' . $action, array_filter([
             'submission_id' => $submission->publicId,
             'renter_id' => $this->parties->byId($submission->renterId)?->publicId,
+            'renter_ref' => $submission->renterId,
             'reason_code' => $reasonCode,
             'payment_id' => $snapshot['payment_id'] ?? null,
         ], static fn ($v) => $v !== null));

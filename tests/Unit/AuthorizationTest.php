@@ -30,7 +30,8 @@ final class AuthorizationTest extends TestCase
 {
     /**
      * DOMAIN §2, copied by hand: owner, manager, renter. "own" = renter's own scope, "-" = denied.
-     * maintenance.create is the renter's "own view + create" split out of maintenance.manage.
+     * maintenance.create is the renter's "own view + create" split out of maintenance.manage. notifications.view
+     * (T8.1) lets every member read and mark their own notifications.
      */
     private const EXPECTED = [
         'units.view' => ['all', 'all', 'own'],
@@ -56,6 +57,7 @@ final class AuthorizationTest extends TestCase
         'documents.view' => ['all', 'all', 'own'],
         'documents.manage' => ['all', 'all', '-'],
         'reports.view' => ['all', 'all', '-'],
+        'notifications.view' => ['all', 'all', 'own'],
         'account.users.manage' => ['all', '-', '-'],
         'account.settings.manage' => ['all', '-', '-'],
         'account.export' => ['all', '-', '-'],

@@ -73,6 +73,10 @@ is missing, it answers 503 with `Retry-After: 60` and a short Arabic notice. The
   form with photos until it is closed or cancelled; with `maintenance.manage` it also offers the next step: assign,
   start work, mark resolved (an optional cost, who pays, date and supplier, recorded as an expense), close or cancel
   (with a reason).
+- Every member with `notifications.view` gets a bell in the header with their unread count, checked every minute.
+  It opens Notifications (`/notifications`): newest first, all or unread only, mark all as read, and a tap marks one
+  read and opens what it is about (a payment report, a maintenance request, a deposit settlement or, for a renter,
+  their statement). Under the list are the email choices of the member's role; in-app notifications are always on.
 - Renters get a phone-first portal (360–430px) with a bottom bar: Home (what they owe, next payment, a banner for
   open reports, the latest receipt and the contract), Pay (`/pay`: charges checklist, method pills, proof by camera
   or file through `POST /documents/payment-proofs`), Payments (`/payments`: reports with their status, edit and

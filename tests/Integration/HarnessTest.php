@@ -20,7 +20,7 @@ final class HarnessTest extends DatabaseTestCase
             self::assertSame($name, $definition->name);
             $withServices = [
                 'Platform', 'Identity', 'Settings', 'Units', 'Renters', 'Leasing', 'Documents', 'Billing', 'Expenses',
-                'Maintenance',
+                'Maintenance', 'Notifications',
             ];
             if (in_array($name, $withServices, true)) {
                 self::assertNotNull($definition->services);
@@ -90,6 +90,11 @@ final class HarnessTest extends DatabaseTestCase
                         'POST /maintenance/(?P<id>[^/]+)/resolve', 'POST /maintenance/(?P<id>[^/]+)/close',
                         'POST /maintenance/(?P<id>[^/]+)/cancel',
                     ],
+                    'Notifications' => [
+                        'GET /notifications', 'GET /notifications/unread-count', 'POST /notifications/read-all',
+                        'POST /notifications/(?P<id>[^/]+)/read', 'GET /notifications/preferences',
+                        'PUT /notifications/preferences',
+                    ],
                     default => [],
                 },
                 array_map(
@@ -98,7 +103,14 @@ final class HarnessTest extends DatabaseTestCase
                 )
             );
             self::assertSame([], $definition->migrations);
-            self::assertSame([], $definition->listeners);
+            self::assertSame(
+                $name === 'Notifications' ? [
+                    'submission.created', 'submission.resubmitted', 'submission.approved', 'submission.rejected',
+                    'submission.clarification_requested', 'maintenance.created', 'maintenance.updated',
+                    'deposit.settled',
+                ] : [],
+                array_column($definition->listeners, 'event')
+            );
             self::assertSame([], $definition->jobs);
         }
         $publicMethods = (new \ReflectionClass($kernel))->getMethods(\ReflectionMethod::IS_PUBLIC);

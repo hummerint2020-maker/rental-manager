@@ -73,7 +73,7 @@ final class OutboxTest extends CommittedDatabaseTestCase
                 }
             };
             $work = new TransactionalUnitOfWork($this->connection, $flush);
-            $recorder = new BufferedEventRecorder($work, new Ulid($this->clock));
+            $recorder = new BufferedEventRecorder($work, new Ulid($this->clock), $this->context(10));
             try {
                 $work->run(static fn () => $recorder->record('event.one', []));
                 self::fail('Expected rollback.');

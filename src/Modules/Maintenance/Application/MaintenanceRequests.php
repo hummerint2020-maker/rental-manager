@@ -88,6 +88,8 @@ final class MaintenanceRequests
                 'request_id' => $request->publicId,
                 'unit_id' => $unit->publicId,
                 'reporter_type' => $this->actor(),
+                'renter_ref' => $request->renterId,
+                'title' => $request->title,
             ]);
             return $request->publicId;
         });
@@ -242,6 +244,8 @@ final class MaintenanceRequests
             'request_id' => $request->publicId,
             'status' => $request->status()->value,
             'change' => $change,
+            'renter_ref' => $request->renterId,
+            'title' => $request->title,
         ]);
     }
 
