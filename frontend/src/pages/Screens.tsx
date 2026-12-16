@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Card } from '../components/ui/card';
 import { useI18n } from '../i18n';
-import type { Me } from '../me';
 import { ApiError } from '../api';
 
 export function Dashboard() {
@@ -12,16 +11,6 @@ export function Dashboard() {
       <Card>
         <p className="leading-8 text-slate-600">{t('dashboardEmpty')}</p>
       </Card>
-    </section>
-  );
-}
-
-export function RenterHome({ me }: { me: Me }) {
-  const { t } = useI18n();
-  return (
-    <section>
-      <h1 className="mb-2 text-2xl font-bold">{me.user.display_name}</h1>
-      <p className="leading-8 text-slate-600">{t('renterWelcome')}</p>
     </section>
   );
 }
