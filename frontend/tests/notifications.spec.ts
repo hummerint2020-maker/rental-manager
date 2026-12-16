@@ -23,13 +23,21 @@ const report = {
   read_at: '2026-12-16T09:00:00Z',
   created_at: '2026-12-16T08:00:00Z',
 };
+const digest = {
+  id: '01N0T1F1CAT10NCCCCCCCCCCCC',
+  type: 'rent_overdue_digest',
+  entity: { type: 'overdue_digest', id: '2026-12-16' },
+  data: { count: 3 },
+  read_at: '2026-12-16T07:00:00Z',
+  created_at: '2026-12-16T07:00:00Z',
+};
 
 test('staff see the unread count on the bell, open a notification and mark everything read', async ({ page }) => {
   let unread = 1;
   const requests = await mockApi(page, {
     'GET me': () => ({ status: 200, body: { data: me([manager], manager, 'en') } }),
     'GET notifications/unread-count': () => ({ status: 200, body: { data: { count: unread } } }),
-    'GET notifications': () => ({ status: 200, body: page0([maintenance, report]) }),
+    'GET notifications': () => ({ status: 200, body: page0([maintenance, report, digest]) }),
     'GET notifications/preferences': () => ({ status: 200, body: { data: { email: { overdue_digest: true } } } }),
     [`POST notifications/${maintenance.id}/read`]: () => {
       unread = 0;
@@ -42,6 +50,8 @@ test('staff see the unread count on the bell, open a notification and mark every
   await expect(page.getByRole('heading', { name: 'Notifications' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Notifications (1)' })).toBeVisible();
   await expect(page.getByText('New payment report')).toBeVisible();
+  await expect(page.getByText('Rent payments became overdue today')).toBeVisible();
+  await expect(page.getByText('3 overdue')).toBeVisible();
   await expect(page.getByLabel('Overdue rent summary')).toBeChecked();
 
   await page.getByRole('button', { name: 'Mark all as read' }).click();

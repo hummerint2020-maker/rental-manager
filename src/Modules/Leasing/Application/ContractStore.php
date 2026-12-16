@@ -47,4 +47,12 @@ interface ContractStore
      * @return array{0: list<Contract>, 1: int} the page and the total
      */
     public function search(array $statuses, ?int $unitId, ?int $renterId, int $offset, int $limit): array;
+
+    /**
+     * Active contracts whose end date is one of $dates, for the expiry reminders.
+     *
+     * @param list<LocalDate> $dates
+     * @return list<Contract>
+     */
+    public function activeEndingOn(array $dates): array;
 }

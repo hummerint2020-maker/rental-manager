@@ -23,7 +23,9 @@ final class ChargeDraft
         public readonly LocalDate $dueDate,
         public readonly Money $amount,
         public readonly int $graceDays,
-        public readonly ?string $description = null
+        public readonly ?string $description = null,
+        public readonly ?int $sourceChargeId = null,
+        public readonly ?int $lateFeeStage = null
     ) {
         if ($amount->amount <= 0) {
             throw new InvalidArgumentException('A charge amount must be positive.');
@@ -39,6 +41,9 @@ final class ChargeDraft
         }
         if ($graceDays < 0) {
             throw new InvalidArgumentException('Grace days cannot be negative.');
+        }
+        if (($type === ChargeType::LateFee) !== ($sourceChargeId !== null && $lateFeeStage !== null)) {
+            throw new InvalidArgumentException('A late fee, and only a late fee, names its source charge and stage.');
         }
         if ($description !== null && mb_strlen($description) > self::DESCRIPTION_MAX) {
             throw new InvalidArgumentException('The charge description is too long.');

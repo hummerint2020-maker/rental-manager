@@ -1,5 +1,5 @@
 import type { MessageKey } from './i18n';
-import { formatMoney } from './contracts';
+import { formatDate, formatMoney } from './contracts';
 import type { Locale } from './i18n';
 import { maintenanceStatusLabels, type MaintenanceStatus } from './maintenance';
 import { rejectReasonLabels, type RejectReason } from './submissions';
@@ -25,6 +25,12 @@ export const notificationLabels: Record<string, MessageKey> = {
   maintenance_created: 'notifMaintenanceCreated',
   maintenance_updated: 'notifMaintenanceUpdated',
   deposit_settled: 'notifDepositSettled',
+  rent_due_soon: 'notifRentDueSoon',
+  rent_due_today: 'notifRentDueToday',
+  rent_overdue: 'notifRentOverdue',
+  rent_overdue_digest: 'notifRentOverdueDigest',
+  contract_expiring: 'notifContractExpiring',
+  contract_expired: 'notifContractExpired',
 };
 
 export const emailKindLabels: Record<string, MessageKey> = {
@@ -42,6 +48,12 @@ export function notificationLink(notification: AppNotification, renter: boolean)
       return `/maintenance/${id}`;
     case 'deposit_settlement':
       return renter ? '/statement' : `/deposit-settlements/${id}`;
+    case 'charge':
+      return renter ? '/statement' : null;
+    case 'contract':
+      return renter ? '/' : `/contracts/${id}`;
+    case 'overdue_digest':
+      return renter ? null : '/';
     default:
       return null;
   }
@@ -65,6 +77,9 @@ export function notificationDetail(
   if (typeof data.reason_code === 'string' && data.reason_code in rejectReasonLabels) {
     parts.push(t(rejectReasonLabels[data.reason_code as RejectReason]));
   }
+  if (typeof data.due_date === 'string') parts.push(t('notifDueOn').replace('{date}', formatDate(data.due_date, locale)));
+  if (typeof data.end_date === 'string') parts.push(t('notifEndsOn').replace('{date}', formatDate(data.end_date, locale)));
+  if (typeof data.count === 'number') parts.push(t('notifOverdueCount').replace('{count}', String(data.count)));
   const amount = money(data.amount);
   if (amount) parts.push(amount);
   const refund = money(data.refund);

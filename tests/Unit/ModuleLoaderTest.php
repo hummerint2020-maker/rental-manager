@@ -150,11 +150,19 @@ PHP);
                 $name === 'Notifications' ? [
                     'submission.created', 'submission.resubmitted', 'submission.approved', 'submission.rejected',
                     'submission.clarification_requested', 'maintenance.created', 'maintenance.updated',
-                    'deposit.settled',
+                    'deposit.settled', 'charge.due_soon', 'charge.due_today', 'charge.overdue',
+                    'charges.overdue_digest', 'contract.expiring', 'contract.expired',
                 ] : [],
                 array_column($definition->listeners, 'event')
             );
-            self::assertSame([], $definition->jobs);
+            self::assertSame(
+                match ($name) {
+                    'Billing' => ['billing.late_fees', 'billing.charge_reminders'],
+                    'Leasing' => ['leasing.contract_reminders'],
+                    default => [],
+                },
+                array_column($definition->jobs, 'key')
+            );
         }
     }
 

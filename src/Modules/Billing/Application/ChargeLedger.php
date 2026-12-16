@@ -8,6 +8,7 @@ use RentalManager\Kernel\Audit\AuditLog;
 use RentalManager\Kernel\Clock\Clock;
 use RentalManager\Kernel\Errors\DomainRuleException;
 use RentalManager\Kernel\Errors\NotFound;
+use RentalManager\Kernel\Money\Money;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Kernel\Time\LocalDate;
 use RentalManager\Modules\Billing\Domain\Charge;
@@ -68,6 +69,36 @@ final class ChargeLedger
             'amount' => $charge->amount()->amount,
             'currency' => $charge->amount()->currency,
             'due_date' => $charge->dueDate->value,
+        ]);
+        return $charge;
+    }
+
+    /**
+     * Adds the first-stage late fee for an overdue charge (DOMAIN §13), due on $today with no grace days.
+     *
+     * @throws \RentalManager\Kernel\Errors\Conflict charge_already_exists when the charge already has one
+     */
+    public function addLateFee(Charge $source, Money $fee, LocalDate $today): Charge
+    {
+        $charge = $this->charges->add(new ChargeDraft(
+            ChargeType::LateFee,
+            $source->renterId,
+            $source->contractId,
+            $source->unitId,
+            null,
+            null,
+            $today,
+            $fee,
+            0,
+            null,
+            $source->id,
+            1
+        ), $this->context->userId, $this->clock->now());
+        $this->audit->record('charge.late_fee_added', 'charge', $charge->id, [], [
+            'source_charge_id' => $source->id,
+            'amount' => $fee->amount,
+            'currency' => $fee->currency,
+            'due_date' => $today->value,
         ]);
         return $charge;
     }

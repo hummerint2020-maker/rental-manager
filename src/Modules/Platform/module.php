@@ -14,6 +14,7 @@ use RentalManager\Kernel\Http\Route;
 use RentalManager\Kernel\Migrations\SchemaGate;
 use RentalManager\Kernel\Http\RouteAuthorizer;
 use RentalManager\Kernel\Id\Ulid;
+use RentalManager\Kernel\Jobs\ActiveAccounts;
 use RentalManager\Kernel\Outbox\DueEvents;
 use RentalManager\Kernel\Tenancy\AccountPublicIds;
 use RentalManager\Kernel\Tenancy\AccountContext;
@@ -66,6 +67,14 @@ return new ModuleDefinition(
             /** @var TablePrefix $prefix */
             $prefix = $c->get(TablePrefix::class);
             return new WpdbAccountDirectory($connection, $prefix->table('accounts'));
+        });
+        $root->factory(ActiveAccounts::class, static function (Container $c): ActiveAccounts {
+            /** @var AccountDirectory $directory */
+            $directory = $c->get(AccountDirectory::class);
+            if (!$directory instanceof ActiveAccounts) {
+                throw new \LogicException('The account directory must also list active accounts.');
+            }
+            return $directory;
         });
         $root->factory(AccountPublicIds::class, static function (Container $c): AccountPublicIds {
             /** @var AccountDirectory $directory */

@@ -18,6 +18,7 @@ use RentalManager\Modules\Leasing\Api\Query\UnitOccupancy;
 use RentalManager\Modules\Leasing\Application\AmendmentStore;
 use RentalManager\Modules\Leasing\Application\ContractLifecycle;
 use RentalManager\Modules\Leasing\Application\ContractReads;
+use RentalManager\Modules\Leasing\Application\ContractReminders;
 use RentalManager\Modules\Leasing\Application\ContractStore;
 use RentalManager\Modules\Leasing\Application\OpeningStore;
 use RentalManager\Modules\Leasing\Infrastructure\BillingPayers;
@@ -77,6 +78,7 @@ return new ModuleDefinition('Leasing', static function (Container $root): void {
     $root->set(ContractLifecycle::class, ContractLifecycle::class, Lifetime::Scoped);
     $root->set(ContractReads::class, ContractReads::class, Lifetime::Scoped);
     $root->set(ContractsController::class, ContractsController::class, Lifetime::Scoped);
+    $root->set(ContractReminders::class, ContractReminders::class, Lifetime::Scoped);
     // Leasing may read both Billing and Renters, so it tells Billing who its renters are.
     $root->set(PayerDirectory::class, BillingPayers::class, Lifetime::Scoped);
 }, routes: [
@@ -93,4 +95,6 @@ return new ModuleDefinition('Leasing', static function (Container $root): void {
     new Route('POST', $contract . '/renew', $controller, 'renew', 'contracts.manage'),
     new Route('POST', $contract . '/close', $controller, 'close', 'contracts.manage'),
     new Route('POST', $contract . '/discard', $controller, 'discard', 'contracts.manage'),
+], jobs: [
+    ['key' => 'leasing.contract_reminders', 'service' => ContractReminders::class],
 ]);
