@@ -57,8 +57,13 @@ final class ReceiptReads
     public function receipt(string $publicId): array
     {
         $receipt = $this->visible($publicId);
+        $replacement = $receipt->status() === ReceiptStatus::Voided ? $this->receipts->replacing($receipt->id) : null;
         return self::summary($receipt) + [
             'void_reason' => $receipt->voidReason(),
+            'replaced_by' => $replacement === null ? null : [
+                'id' => $replacement->publicId,
+                'number' => $replacement->number,
+            ],
             'snapshot' => $receipt->snapshot,
         ];
     }

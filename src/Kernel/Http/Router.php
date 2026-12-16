@@ -246,9 +246,12 @@ final class Router
 
     private static function fingerprint(Route $route, Request $request): string
     {
+        // A password re-entered to confirm a step (PLAN T5.5) must never be stored, even hashed with guessable data.
+        $body = $request->body();
+        unset($body['password']);
         try {
             $canonical = json_encode(
-                [$route->id(), self::sorted($request->params()), self::sorted($request->body())],
+                [$route->id(), self::sorted($request->params()), self::sorted($body)],
                 JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE
             );
         } catch (JsonException $error) {

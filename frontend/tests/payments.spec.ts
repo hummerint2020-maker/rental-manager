@@ -234,3 +234,69 @@ test('staff filter the receipt register and open a receipt drawn from its snapsh
   await page.getByRole('button', { name: ar.downloadPdf }).click();
   expect((await download).suggestedFilename()).toBe('RCPT-2026-000001.pdf');
 });
+
+test('the owner reverses a payment with a reason and their password, then records it again', async ({ page }) => {
+  const owner = membership('owner');
+  const NEXT = '01RECE1PTNEXTAAAAAAAAAAAAA';
+  const posted = { ...payment([{ id: JANUARY, type: 'rent', amount: 500000 }], 700000), receipt: { id: RECEIPT, number: 'RCPT-2026-000001', status: 'issued' } };
+  let attempts = 0;
+  const requests = await mockApi(page, {
+    'GET me': () => ({ status: 200, body: { data: me([owner], owner) } }),
+    [`GET payments/${PAYMENT}`]: () => ({ status: 200, body: { data: posted } }),
+    [`POST payments/${PAYMENT}/reverse`]: () => {
+      attempts += 1;
+      if (attempts === 1) return { status: 422, body: error('password_incorrect', 'كلمة المرور غير صحيحة.') };
+      return {
+        status: 200,
+        body: {
+          data: {
+            ...posted,
+            status: 'reversed',
+            allocations: posted.allocations.map((line) => ({ ...line, reversed: true })),
+            receipt: { ...posted.receipt, status: 'voided' },
+          },
+        },
+      };
+    },
+    [`GET receipts/${RECEIPT}`]: () => ({
+      status: 200,
+      body: { data: { ...summary({ status: 'voided' }), void_reason: 'مبلغ خطأ', snapshot, replaced_by: null } },
+    }),
+    [`GET renters/${RENTER}`]: () => ({ status: 200, body: { data: renter } }),
+    'GET charges': () => ({ status: 200, body: { data: open, meta: { page: 1, per_page: 100, total: 2 } } }),
+    [`GET renters/${RENTER}/credit`]: () => ({ status: 200, body: { data: { credit: egp(0) } } }),
+    'POST payments': () => ({ status: 201, body: { data: { ...posted, receipt: { id: NEXT, number: 'RCPT-2026-000002', status: 'issued' } } } }),
+  });
+
+  await page.goto(`/app/payments/${PAYMENT}`);
+  await page.getByRole('button', { name: ar.reversePayment }).click();
+  const dialog = page.getByRole('dialog', { name: ar.reversePayment });
+  await dialog.getByLabel(ar.voidReason).fill('مبلغ خطأ');
+  await dialog.getByLabel(ar.confirmPassword).fill('wrong');
+  await dialog.getByRole('button', { name: ar.reversePayment }).click();
+  await expect(dialog.getByText('كلمة المرور غير صحيحة.')).toBeVisible();
+  await expect(dialog.getByLabel(ar.confirmPassword)).toHaveValue('');
+
+  await dialog.getByLabel(ar.confirmPassword).fill('right');
+  await dialog.getByRole('button', { name: ar.reversePayment }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText(ar.paymentReversed, { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: ar.reversePayment })).toHaveCount(0);
+  const reversals = requests.filter((request) => request.key === `POST payments/${PAYMENT}/reverse`);
+  expect(reversals.map((request) => request.body)).toEqual([
+    { reason: 'مبلغ خطأ', password: 'wrong' },
+    { reason: 'مبلغ خطأ', password: 'right' },
+  ]);
+  // A refused attempt is not stored, so the corrected one goes with a new idempotency key.
+  expect(reversals[0].headers['idempotency-key']).not.toBe(reversals[1].headers['idempotency-key']);
+
+  await page.goto(`/app/receipts/${RECEIPT}`);
+  await page.getByRole('link', { name: ar.recordAgain }).click();
+  await expect(page.getByText(ar.recordAgainNote)).toBeVisible();
+  await page.getByLabel(ar.amount).fill('12000');
+  await page.getByRole('button', { name: ar.savePayment }).click();
+  await expect.poll(() => requests.find((request) => request.key === 'POST payments')?.body).toMatchObject({
+    renter_id: RENTER,
+    replaces_receipt_id: RECEIPT,
+  });
+});

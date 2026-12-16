@@ -21,7 +21,7 @@ export function me(memberships: Membership[], current: Membership | null, locale
         owner: [
           'account.settings.manage', 'account.users.manage', 'units.view', 'units.manage',
           'renters.view', 'renters.manage', 'renters.sensitive.view', 'contracts.view', 'contracts.manage',
-          'charges.view', 'payments.view', 'payments.approve', 'receipts.view',
+          'charges.view', 'payments.view', 'payments.approve', 'payments.reverse', 'receipts.view',
         ],
         manager: [
           'units.view', 'units.manage', 'renters.view', 'renters.manage', 'renters.sensitive.view', 'contracts.view',

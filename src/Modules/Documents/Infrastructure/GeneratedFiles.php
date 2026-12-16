@@ -34,6 +34,11 @@ final class GeneratedFiles implements GeneratedDocuments
         return self::file($this->generate->store($type, $contents, $name, $ownerType, $ownerId, $renterId));
     }
 
+    public function discard(string $type, string $ownerType, int $ownerId): void
+    {
+        $this->generate->discard($type, $ownerType, $ownerId);
+    }
+
     /** @param array{document: Document, stream: resource, size: int} $found */
     private static function file(array $found): DocumentFile
     {

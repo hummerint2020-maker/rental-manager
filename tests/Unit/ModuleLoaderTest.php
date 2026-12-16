@@ -99,6 +99,7 @@ PHP);
                     ],
                     'Billing' => [
                         'GET /charges', 'POST /payments', 'GET /payments/(?P<id>[^/]+)',
+                        'POST /payments/(?P<id>[^/]+)/reverse',
                         'GET /renters/(?P<id>[^/]+)/credit', 'GET /receipts', 'GET /receipts/(?P<id>[^/]+)',
                         'GET /receipts/(?P<id>[^/]+)/pdf',
                     ],

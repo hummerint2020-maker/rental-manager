@@ -62,13 +62,26 @@ final class WpdbReceipts extends TenantRepository implements ReceiptStore
         return $this->find($publicId) ?? throw new LogicException('The receipt just stored was not found.');
     }
 
-    public function find(string $publicId): ?Receipt
+    public function find(string $publicId, bool $forUpdate = false): ?Receipt
     {
         $row = $this->db->fetchRow(
-            'SELECT ' . self::COLUMNS . ' FROM %i WHERE account_id = %d AND public_id = %s',
+            'SELECT ' . self::COLUMNS . ' FROM %i WHERE account_id = %d AND public_id = %s'
+                . ($forUpdate ? ' FOR UPDATE' : ''),
             $this->table,
             $this->context->accountId,
             $publicId
+        );
+        return $row === null ? null : self::receipt($row);
+    }
+
+    public function replacing(int $receiptId): ?Receipt
+    {
+        $row = $this->db->fetchRow(
+            'SELECT ' . self::COLUMNS . ' FROM %i WHERE account_id = %d AND replaces_receipt_id = %d'
+                . ' ORDER BY id LIMIT 1',
+            $this->table,
+            $this->context->accountId,
+            $receiptId
         );
         return $row === null ? null : self::receipt($row);
     }

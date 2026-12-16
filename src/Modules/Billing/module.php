@@ -9,6 +9,7 @@ use RentalManager\Kernel\Container\Lifetime;
 use RentalManager\Kernel\Container\ModuleDefinition;
 use RentalManager\Kernel\Db\Connection;
 use RentalManager\Kernel\Db\TablePrefix;
+use RentalManager\Kernel\Http\RateLimit;
 use RentalManager\Kernel\Http\Route;
 use RentalManager\Kernel\Id\Ulid;
 use RentalManager\Kernel\Tenancy\AccountContext;
@@ -27,7 +28,9 @@ use RentalManager\Modules\Billing\Application\ReceiptPdfRenderer;
 use RentalManager\Modules\Billing\Application\ReceiptPdfs;
 use RentalManager\Modules\Billing\Application\ReceiptReads;
 use RentalManager\Modules\Billing\Application\ReceiptStore;
+use RentalManager\Modules\Billing\Application\PasswordCheck;
 use RentalManager\Modules\Billing\Application\RecordPayment;
+use RentalManager\Modules\Billing\Application\ReversePayment;
 use RentalManager\Modules\Billing\Application\StaffNames;
 use RentalManager\Modules\Billing\Application\TransactionStore;
 use RentalManager\Modules\Billing\Infrastructure\ContractCharges;
@@ -37,6 +40,7 @@ use RentalManager\Modules\Billing\Infrastructure\WpdbCharges;
 use RentalManager\Modules\Billing\Infrastructure\WpdbDepositTransfers;
 use RentalManager\Modules\Billing\Infrastructure\MpdfReceipts;
 use RentalManager\Modules\Billing\Infrastructure\WpdbReceipts;
+use RentalManager\Modules\Billing\Infrastructure\WpPasswordCheck;
 use RentalManager\Modules\Billing\Infrastructure\WpStaffNames;
 use RentalManager\Modules\Billing\Infrastructure\WpdbTransactions;
 use RentalManager\Modules\Billing\Presentation\ChargesController;
@@ -107,6 +111,8 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
     $root->set(ReceiptPdfs::class, ReceiptPdfs::class, Lifetime::Scoped);
     $root->set(PaymentPosting::class, PaymentPosting::class, Lifetime::Scoped);
     $root->set(RecordPayment::class, RecordPayment::class, Lifetime::Scoped);
+    $root->set(PasswordCheck::class, WpPasswordCheck::class, Lifetime::Scoped);
+    $root->set(ReversePayment::class, ReversePayment::class, Lifetime::Scoped);
     $root->set(BillingReads::class, BillingReads::class, Lifetime::Scoped);
     $root->set(ChargesController::class, ChargesController::class, Lifetime::Scoped);
     $root->set(PaymentsController::class, PaymentsController::class, Lifetime::Scoped);
@@ -115,6 +121,15 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
     new Route('GET', '/charges', ChargesController::class, 'index', 'charges.view'),
     new Route('POST', '/payments', PaymentsController::class, 'store', 'payments.approve', idempotent: true),
     new Route('GET', '/payments/' . $id, PaymentsController::class, 'show', 'payments.view'),
+    new Route(
+        'POST',
+        '/payments/' . $id . '/reverse',
+        PaymentsController::class,
+        'reverse',
+        'payments.reverse',
+        idempotent: true,
+        rateLimit: new RateLimit(10, 60)
+    ),
     new Route('GET', '/renters/' . $id . '/credit', PaymentsController::class, 'credit', 'payments.view'),
     new Route('GET', '/receipts', ReceiptsController::class, 'index', 'receipts.view'),
     new Route('GET', '/receipts/' . $id, ReceiptsController::class, 'show', 'receipts.view'),

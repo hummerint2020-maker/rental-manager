@@ -103,6 +103,21 @@ final class GenerateDocuments
         return ['document' => $document, 'stream' => $this->storage->open($key), 'size' => $file->sizeBytes];
     }
 
+    /** Removes the rows and files of every copy; called inside the caller's Unit of Work. */
+    public function discard(string $typeName, string $ownerType, int $ownerId): void
+    {
+        $type = self::type($typeName);
+        foreach ($this->copies($type, $ownerType, $ownerId) as $document) {
+            $this->documents->remove($document);
+            $this->storage->delete($document->storageKey);
+            $this->audit->record('document.discarded', 'document', $document->id, [], [], [
+                'type' => $type->value,
+                'owner_type' => $ownerType,
+                'owner_id' => $ownerId,
+            ]);
+        }
+    }
+
     /** @return list<Document> oldest first */
     private function copies(DocumentType $type, string $ownerType, int $ownerId): array
     {

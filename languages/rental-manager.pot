@@ -212,6 +212,18 @@ msgstr ""
 msgid "The renter does not have this much credit."
 msgstr ""
 
+msgid "The password is incorrect."
+msgstr ""
+
+msgid "This payment is already reversed."
+msgstr ""
+
+msgid "A charge this payment went to was waived since. It cannot be reversed."
+msgstr ""
+
+msgid "Part of this payment was already refunded to the renter as credit."
+msgstr ""
+
 msgid "Only a draft contract can be changed this way."
 msgstr ""
 
