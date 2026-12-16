@@ -299,6 +299,132 @@ final class SubmissionsTest extends DatabaseTestCase
         self::assertFalse($body['data']['duplicate'], 'Another amount is another payment.');
     }
 
+    public function testStaffApproveASubmissionIntoAPaymentWithAReceipt(): void
+    {
+        $renter = $this->world->a->user('renter');
+        $manager = $this->world->a->user('manager');
+        $this->contract($this->renter, 'شقة 6');
+        $rent = $this->chargeOf($this->renter, 'rent');
+        [, $body] = $this->call($renter, 'POST', '/submissions', [
+            'amount' => $this->egp(600000), 'paid_on' => '2026-12-10', 'method' => 'cash', 'reference' => 'C-1',
+            'charge_ids' => [$rent],
+        ], [], 'approve-1');
+        $id = $body['data']['id'];
+
+        [$status] = $this->call($renter, 'POST', '/submissions/' . $id . '/approve', [], [], 'approve-renter');
+        self::assertSame(403, $status, 'Renters do not approve.');
+        [$status, $body] = $this->call($manager, 'POST', '/submissions/' . $id . '/approve', [
+            'amount' => $this->egp(550000), 'received_on' => '2026-12-12',
+            'allocations' => [['charge_id' => $rent, 'amount' => $this->egp(500000)]],
+        ], [], 'approve-2');
+        self::assertSame(200, $status, (string) wp_json_encode($body));
+        $data = $body['data'];
+        self::assertSame('approved', $data['status']);
+        self::assertNotNull($data['decided_at']);
+        self::assertSame(
+            [550000, '2026-12-12'],
+            [$data['payment']['amount']['amount'], $data['payment']['received_on']]
+        );
+        self::assertNotNull($data['payment']['receipt']['number']);
+        $event = $data['events'][1];
+        self::assertSame(['approved', 'manager'], [$event['action'], $event['actor']['role']]);
+        self::assertSame([['charge_id' => $rent, 'amount' => 500000]], $event['changes']['allocations']);
+        self::assertSame(50000, $event['changes']['credit'], 'What the split leaves stays as credit.');
+
+        $submissionId = (int) $this->db->get_var($this->db->prepare(
+            'SELECT id FROM %i WHERE public_id = %s',
+            $this->db->prefix . 'rm_payment_submissions',
+            $id
+        ));
+        self::assertSame(1, $this->rowsWhere('rm_transactions', 'source_submission_id = ' . $submissionId));
+        self::assertSame(1, $this->rows('rm_receipts'));
+        [, $body] = $this->call($manager, 'GET', '/payments/' . $data['payment']['id']);
+        self::assertSame(['cash', 'C-1'], [$body['data']['method'], $body['data']['reference']]);
+        $filter = ['renter_id' => $this->renter, 'status' => 'settled'];
+        [, $body] = $this->call($manager, 'GET', '/charges', null, $filter);
+        self::assertSame([$rent], array_column($body['data'], 'id'));
+
+        $again = ['approve' => [], 'reject' => ['reason_code' => 'duplicate'], 'clarify' => ['note' => 'ما هذا؟']];
+        foreach ($again as $act => $payload) {
+            $path = '/submissions/' . $id . '/' . $act;
+            [$status, $body] = $this->call($manager, 'POST', $path, $payload, [], 'again-' . $act);
+            self::assertSame([409, 'submission_not_pending'], [$status, $body['error']['code']], $act);
+        }
+        [$status, $body] = $this->call($renter, 'GET', '/submissions/' . $id);
+        self::assertSame(200, $status);
+        self::assertSame($data['payment']['receipt']['id'], $body['data']['payment']['receipt']['id']);
+        self::assertSame(1, $this->rows('rm_transactions'));
+    }
+
+    public function testRejectingOrAskingForAClarificationPostsNoMoney(): void
+    {
+        $renter = $this->world->a->user('renter');
+        $owner = $this->world->a->user('owner');
+        $this->contract($this->renter, 'شقة 7');
+        $claim = ['amount' => $this->egp(300000), 'paid_on' => '2026-12-09', 'method' => 'cash'];
+        [, $body] = $this->call($renter, 'POST', '/submissions', $claim, [], 'decide-1');
+        $first = $body['data']['id'];
+        [, $body] = $this->call($renter, 'POST', '/submissions', $claim, [], 'decide-2');
+        $second = $body['data']['id'];
+
+        [$status, $body] = $this->call($owner, 'POST', '/submissions/' . $first . '/reject', [
+            'reason_code' => 'other',
+        ], [], 'reject-1');
+        self::assertSame(['note' => 'required'], $body['error']['details']['fields'] ?? null, (string) $status);
+        [$status, $body] = $this->call($owner, 'POST', '/submissions/' . $first . '/reject', [
+            'reason_code' => 'lost',
+        ], [], 'reject-2');
+        self::assertSame(['reason_code'], array_keys($body['error']['details']['fields']));
+        [$status, $body] = $this->call($owner, 'POST', '/submissions/' . $first . '/reject', [
+            'reason_code' => 'not_received', 'note' => 'لم يصل المبلغ',
+        ], [], 'reject-3');
+        self::assertSame(200, $status, (string) wp_json_encode($body));
+        self::assertSame('rejected', $body['data']['status']);
+        self::assertSame(
+            ['rejected', 'not_received', 'لم يصل المبلغ'],
+            [$body['data']['events'][1]['action'], $body['data']['events'][1]['reason_code'],
+                $body['data']['events'][1]['note']]
+        );
+        [$status, $body] = $this->call($renter, 'POST', '/submissions/' . $first . '/withdraw', [], [], 'late-w');
+        self::assertSame([409, 'submission_not_withdrawable'], [$status, $body['error']['code']]);
+
+        [$status, $body] = $this->call($owner, 'POST', '/submissions/' . $second . '/clarify', [], [], 'clarify-1');
+        self::assertSame(['note' => 'required'], $body['error']['details']['fields']);
+        [$status, $body] = $this->call($owner, 'POST', '/submissions/' . $second . '/clarify', [
+            'note' => 'ارفع صورة الإيصال',
+        ], [], 'clarify-2');
+        self::assertSame(200, $status);
+        self::assertSame('clarification_requested', $body['data']['status']);
+        foreach (['rm_transactions', 'rm_allocations', 'rm_receipts'] as $table) {
+            self::assertSame(0, $this->rows($table), $table);
+        }
+        [$status, $body] = $this->call($owner, 'POST', '/submissions/' . $second . '/approve', [], [], 'early');
+        self::assertSame([409, 'submission_not_pending'], [$status, $body['error']['code']], 'It waits on the renter.');
+
+        [$status] = $this->call($renter, 'PUT', '/submissions/' . $second, $claim + [
+            'document_ids' => [$this->proof($renter)],
+        ], [], 'decide-fix');
+        self::assertSame(200, $status);
+        [$status, $body] = $this->call($owner, 'POST', '/submissions/' . $second . '/approve', [], [], 'decide-ok');
+        self::assertSame(200, $status, (string) wp_json_encode($body));
+        self::assertSame([300000, '2026-12-09'], [
+            $body['data']['payment']['amount']['amount'], $body['data']['payment']['received_on'],
+        ], 'Without changes staff confirm what the renter claimed.');
+        self::assertSame(
+            ['submitted', 'clarification_requested', 'resubmitted', 'approved'],
+            array_column($body['data']['events'], 'action')
+        );
+    }
+
+    private function rowsWhere(string $table, string $where): int
+    {
+        return (int) $this->db->get_var($this->db->prepare(
+            'SELECT COUNT(*) FROM %i WHERE account_id = %d AND ' . $where,
+            $this->db->prefix . $table,
+            $this->world->a->id
+        ));
+    }
+
     /**
      * @param array<string, mixed> $changes
      * @return list<string>

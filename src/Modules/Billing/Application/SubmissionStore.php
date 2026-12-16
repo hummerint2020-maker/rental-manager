@@ -32,6 +32,15 @@ interface SubmissionStore
     public function save(Submission $submission): void;
 
     /**
+     * Staff's decision as one conditional update from `pending` (DOMAIN §9). False when the submission was no
+     * longer pending, for instance because another approval got there first; the row is then left alone.
+     */
+    public function decide(int $submissionId, SubmissionStatus $to, ?int $decidedBy, DateTimeImmutable $now): bool;
+
+    /** Records the payment an approval posted. */
+    public function linkTransaction(int $submissionId, int $transactionId): void;
+
+    /**
      * Replaces the charges the submission says it pays.
      *
      * @param list<int> $chargeIds

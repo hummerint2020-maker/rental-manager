@@ -38,6 +38,7 @@ use RentalManager\Modules\Billing\Application\UseCredit;
 use RentalManager\Modules\Billing\Application\ManageCharges;
 use RentalManager\Modules\Billing\Application\StaffNames;
 use RentalManager\Modules\Billing\Application\StatementStore;
+use RentalManager\Modules\Billing\Application\SubmissionDecisions;
 use RentalManager\Modules\Billing\Application\SubmissionReads;
 use RentalManager\Modules\Billing\Application\SubmissionStore;
 use RentalManager\Modules\Billing\Application\TransactionStore;
@@ -163,6 +164,7 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
         );
     }, Lifetime::Scoped);
     $root->set(PaymentSubmissions::class, PaymentSubmissions::class, Lifetime::Scoped);
+    $root->set(SubmissionDecisions::class, SubmissionDecisions::class, Lifetime::Scoped);
     $root->set(SubmissionReads::class, SubmissionReads::class, Lifetime::Scoped);
     $root->set(SubmissionsController::class, SubmissionsController::class, Lifetime::Scoped);
     $root->set(RenterStatements::class, RenterStatements::class, Lifetime::Scoped);
@@ -245,6 +247,30 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
         SubmissionsController::class,
         'withdraw',
         'payments.submit',
+        idempotent: true
+    ),
+    new Route(
+        'POST',
+        '/submissions/' . $id . '/approve',
+        SubmissionsController::class,
+        'approve',
+        'payments.approve',
+        idempotent: true
+    ),
+    new Route(
+        'POST',
+        '/submissions/' . $id . '/reject',
+        SubmissionsController::class,
+        'reject',
+        'payments.approve',
+        idempotent: true
+    ),
+    new Route(
+        'POST',
+        '/submissions/' . $id . '/clarify',
+        SubmissionsController::class,
+        'clarify',
+        'payments.approve',
         idempotent: true
     ),
     new Route('GET', '/receipts', ReceiptsController::class, 'index', 'receipts.view'),

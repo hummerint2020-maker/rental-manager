@@ -93,6 +93,30 @@ final class WpdbSubmissions extends TenantRepository implements SubmissionStore
         ], $submission->id);
     }
 
+    public function decide(int $submissionId, SubmissionStatus $to, ?int $decidedBy, DateTimeImmutable $now): bool
+    {
+        $stamp = self::time($now);
+        return $this->db->execute(
+            'UPDATE %i SET status = %s, decided_by = ' . ($decidedBy === null ? 'NULL' : '%d')
+                . ', decided_at = %s, updated_at = %s WHERE account_id = %d AND id = %d AND status = %s',
+            $this->table,
+            ...[
+                $to->value,
+                ...($decidedBy === null ? [] : [$decidedBy]),
+                $stamp,
+                $stamp,
+                $this->context->accountId,
+                $submissionId,
+                SubmissionStatus::Pending->value,
+            ]
+        ) === 1;
+    }
+
+    public function linkTransaction(int $submissionId, int $transactionId): void
+    {
+        $this->update($this->table, ['transaction_id' => $transactionId], $submissionId);
+    }
+
     public function setItems(int $submissionId, array $chargeIds, DateTimeImmutable $now): void
     {
         $this->db->execute(
