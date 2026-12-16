@@ -90,6 +90,32 @@ final class WpdbNotifications extends TenantRepository implements NotificationSt
         return $row === null ? null : self::notification($row);
     }
 
+    public function unsent(int $userId, string $dedupeKey): ?Notification
+    {
+        $row = $this->db->fetchRow(
+            'SELECT ' . self::COLUMNS . ' FROM %i WHERE account_id = %d AND user_id = %d AND dedupe_key = %s '
+                . 'AND emailed_at IS NULL',
+            $this->notifications,
+            $this->context->accountId,
+            $userId,
+            $dedupeKey
+        );
+        return $row === null ? null : self::notification($row);
+    }
+
+    public function markEmailed(int $id, DateTimeImmutable $now): void
+    {
+        $stamp = self::time($now);
+        $this->db->execute(
+            'UPDATE %i SET emailed_at = %s, updated_at = %s WHERE account_id = %d AND id = %d',
+            $this->notifications,
+            $stamp,
+            $stamp,
+            $this->context->accountId,
+            $id
+        );
+    }
+
     public function markRead(int $userId, int $id, DateTimeImmutable $now): void
     {
         $stamp = self::time($now);

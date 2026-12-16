@@ -25,3 +25,8 @@ open. After a worker disappears its processing row becomes eligible again after 
 Failed attempts retry after 1, 2, 4 and 8 minutes. After five attempts the row becomes dead and
 is retained for inspection. Business listeners and operator replay interfaces belong to their
 own feature tasks.
+
+Email goes out only from listeners, never from a request. The Notifications listener sends through
+`NotificationChannel` (WordPress `wp_mail`) after it stores the notification, and marks the row
+`emailed_at` once the mail is accepted. A refused mail throws, so the delivery retries, and the retry
+sends only to members whose row is still unsent.

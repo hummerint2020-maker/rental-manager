@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RentalManager\Modules\Notifications\Domain;
+
+/**
+ * The text of each notification email (PLAN T8.2), in Arabic, or in English for accounts set to English. Emails
+ * say what happened and link to the app; they carry no amounts or notes, so nothing private sits in a mailbox.
+ */
+final class EmailTemplates
+{
+    private const TEXT = [
+        'ar' => [
+            'submission_approved' => [
+                'تمت الموافقة على إبلاغ الدفع',
+                'تمت الموافقة على إبلاغ الدفع الذي أرسلته، وصدر لك إيصال.',
+            ],
+            'submission_rejected' => [
+                'تم رفض إبلاغ الدفع',
+                'تم رفض إبلاغ الدفع الذي أرسلته.',
+            ],
+            'submission_clarification_requested' => [
+                'مطلوب توضيح لإبلاغ الدفع',
+                'هناك سؤال عن إبلاغ الدفع الذي أرسلته. يمكنك تعديله وإرساله مرة أخرى.',
+            ],
+            'reason' => 'السبب: ',
+            'open' => 'افتح التطبيق',
+            'footer' => 'وصلتك هذه الرسالة من مدير الإيجارات. يمكنك إيقافها من صفحة الإشعارات.',
+        ],
+        'en' => [
+            'submission_approved' => [
+                'Your payment report was approved',
+                'The payment report you sent was approved, and a receipt was issued.',
+            ],
+            'submission_rejected' => [
+                'Your payment report was rejected',
+                'The payment report you sent was rejected.',
+            ],
+            'submission_clarification_requested' => [
+                'A question about your payment report',
+                'There is a question about the payment report you sent. You can change it and send it again.',
+            ],
+            'reason' => 'Reason: ',
+            'open' => 'Open the app',
+            'footer' => 'You got this email from Rental Manager. You can turn it off on the Notifications page.',
+        ],
+    ];
+
+    private const REASONS = [
+        'ar' => [
+            'amount_mismatch' => 'المبلغ لا يطابق ما تم استلامه',
+            'not_received' => 'لم يصل المبلغ',
+            'invalid_proof' => 'الإثبات غير صالح',
+            'wrong_period' => 'الفترة غير صحيحة',
+            'duplicate' => 'إبلاغ مكرر',
+            'other' => 'سبب آخر',
+        ],
+        'en' => [
+            'amount_mismatch' => 'The amount does not match what was received',
+            'not_received' => 'The money was not received',
+            'invalid_proof' => 'The proof is not valid',
+            'wrong_period' => 'The period is wrong',
+            'duplicate' => 'A duplicate report',
+            'other' => 'Another reason',
+        ],
+    ];
+
+    /** The email for this notification, or null when its type has no email. */
+    public static function render(Notification $notification, string $to, string $locale): ?EmailMessage
+    {
+        $locale = $locale === 'en' ? 'en' : 'ar';
+        $text = self::TEXT[$locale];
+        $lines = $text[$notification->type] ?? null;
+        if (!is_array($lines)) {
+            return null;
+        }
+        [$subject, $body] = $lines;
+        $paragraphs = [$body];
+        $reason = $notification->data['reason_code'] ?? null;
+        if (is_string($reason) && isset(self::REASONS[$locale][$reason])) {
+            $paragraphs[] = $text['reason'] . self::REASONS[$locale][$reason];
+        }
+        $paragraphs[] = $text['footer'];
+        return new EmailMessage(
+            $to,
+            $locale,
+            $subject,
+            $paragraphs,
+            self::path($notification),
+            $text['open']
+        );
+    }
+
+    private static function path(Notification $notification): ?string
+    {
+        return match ($notification->entityType) {
+            'payment_submission' => 'payments/' . rawurlencode($notification->entityId),
+            default => null,
+        };
+    }
+}
