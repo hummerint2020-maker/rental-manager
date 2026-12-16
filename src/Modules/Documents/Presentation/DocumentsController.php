@@ -55,6 +55,13 @@ final class DocumentsController extends BaseController
         return $this->created($this->upload('payment_proof', $request));
     }
 
+    /** A photo for a maintenance request or note (PLAN T7.3): an image, kept pending until the request takes it. */
+    public function storeMaintenancePhoto(Request $request): Response
+    {
+        $this->input($request->body())->only()->validate();
+        return $this->created($this->upload('maintenance_photo', $request));
+    }
+
     public function show(Request $request): Response
     {
         return $this->ok(($this->get)($this->publicId($request)));

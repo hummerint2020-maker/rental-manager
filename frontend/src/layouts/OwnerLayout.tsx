@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
-import { BadgeCheck, Building2, FileText, House, LayoutDashboard, PiggyBank, ReceiptText, Settings, Users, Wallet } from 'lucide-react';
+import { BadgeCheck, Building2, FileText, House, LayoutDashboard, PiggyBank, ReceiptText, Settings, Users, Wallet, Wrench } from 'lucide-react';
 import { Header } from '../components/Header';
 import { useI18n } from '../i18n';
 import { canOpenSettings, type Me } from '../me';
@@ -60,6 +60,12 @@ export function OwnerLayout({ me, children }: { me: Me; children: ReactNode }) {
         <NavLink to="/expenses" className={link}>
           <Wallet className="size-4" aria-hidden />
           {t('expenses')}
+        </NavLink>
+      ) : null}
+      {me.current?.permissions.includes('maintenance.view') ? (
+        <NavLink to="/maintenance" className={link}>
+          <Wrench className="size-4" aria-hidden />
+          {t('maintenance')}
         </NavLink>
       ) : null}
       {canOpenSettings(me.current?.permissions) ? (

@@ -48,20 +48,27 @@ final class Expenses
 
     public function create(ExpenseInput $input): string
     {
-        return $this->work->run(function () use ($input): string {
-            $details = $this->details($input, null);
-            $charge = $this->bill($details);
-            $expense = $this->expenses->add($details, $charge?->id, $this->context->userId, $this->clock->now());
-            $this->attach($expense, $input->documentId);
-            $this->audit->record('expense.created', 'expense', $expense->id, [], self::snapshot($expense));
-            $this->events->record('expense.created', [
-                'expense_id' => $expense->publicId,
-                'amount' => $details->amount->amount,
-                'currency' => $details->amount->currency,
-                'charge_id' => $charge?->publicId,
-            ]);
-            return $expense->publicId;
-        });
+        return $this->work->run(fn (): string => $this->record($input)->publicId);
+    }
+
+    /**
+     * Records an expense inside the caller's unit of work: Maintenance resolving a request with a cost (PLAN T7.3)
+     * runs this within its own transaction.
+     */
+    public function record(ExpenseInput $input): Expense
+    {
+        $details = $this->details($input, null);
+        $charge = $this->bill($details);
+        $expense = $this->expenses->add($details, $charge?->id, $this->context->userId, $this->clock->now());
+        $this->attach($expense, $input->documentId);
+        $this->audit->record('expense.created', 'expense', $expense->id, [], self::snapshot($expense));
+        $this->events->record('expense.created', [
+            'expense_id' => $expense->publicId,
+            'amount' => $details->amount->amount,
+            'currency' => $details->amount->currency,
+            'charge_id' => $charge?->publicId,
+        ]);
+        return $expense;
     }
 
     public function update(string $publicId, ExpenseInput $input): string

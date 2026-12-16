@@ -393,6 +393,9 @@ msgstr "هذه الدفعة سددت تأمينًا تمت تسويته. اعك�
 msgid "The renter already paid or was let off the charge for this expense. Archive the expense instead."
 msgstr "دفع المستأجر المستحق الخاص بهذا المصروف أو تم إعفاؤه منه. أرشف المصروف بدلًا من حذفه."
 
+msgid "This maintenance request is not in a state that allows this step."
+msgstr "حالة طلب الصيانة لا تسمح بهذه الخطوة الآن."
+
 msgid "This payment report was already decided or is waiting for the renter."
 msgstr "تم البت في إبلاغ الدفع هذا أو أنه بانتظار المستأجر."
 

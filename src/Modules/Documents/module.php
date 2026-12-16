@@ -83,6 +83,14 @@ return new ModuleDefinition('Documents', static function (Container $root): void
         'payments.submit',
         rateLimit: new RateLimit(30, 60)
     ),
+    new Route(
+        'POST',
+        '/documents/maintenance-photos',
+        DocumentsController::class,
+        'storeMaintenancePhoto',
+        'maintenance.create',
+        rateLimit: new RateLimit(30, 60)
+    ),
     new Route('GET', '/documents', DocumentsController::class, 'index', 'documents.view'),
     new Route('GET', '/documents/' . $id, DocumentsController::class, 'show', 'documents.view'),
     new Route('GET', '/documents/' . $id . '/download', DocumentsController::class, 'download', 'documents.view'),

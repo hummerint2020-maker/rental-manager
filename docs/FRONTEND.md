@@ -66,6 +66,13 @@ is missing, it answers 503 with `Retry-After: 60` and a short Arabic notice. The
   renter or shared, with a line on what each does), supplier, method, note and one invoice per save (uploaded as an
   `expense_invoice` document). The expense page shows the renter's charge when there is one and the invoices, with
   archive, restore and delete; delete asks first and explains that a renter's paid charge blocks it.
+- Maintenance (`/maintenance`, needs `maintenance.view`) is in the staff sidebar and the renter's bottom bar. Staff
+  see open work first, filtered by status and unit; a renter sees only what they reported. `maintenance.create` adds
+  New request / Report a problem (`/maintenance/new`): unit (picked for a renter who rents one), what is wrong,
+  details and up to 5 photos taken or chosen on the phone. The request page shows its photos, history and a note
+  form with photos until it is closed or cancelled; with `maintenance.manage` it also offers the next step: assign,
+  start work, mark resolved (an optional cost, who pays, date and supplier, recorded as an expense), close or cancel
+  (with a reason).
 - Renters get a phone-first portal (360–430px) with a bottom bar: Home (what they owe, next payment, a banner for
   open reports, the latest receipt and the contract), Pay (`/pay`: charges checklist, method pills, proof by camera
   or file through `POST /documents/payment-proofs`), Payments (`/payments`: reports with their status, edit and
