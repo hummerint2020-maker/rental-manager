@@ -119,6 +119,9 @@ No Composer platform requirement is ignored or removed.
 3. Record the web-server software and WordPress informational rows, then confirm **Apache vs Nginx**,
    including any proxy, from the hosting configuration. Record private
    canary exposure or loopback failures and the required host action.
+4. Configure outgoing mail (an SMTP plugin or the host's mail service) so `wp_mail` delivers.
+   Payment report emails retry up to five times and then stop; check the outbox dead rows if
+   renters report missing emails.
 
 Record results here or on issue #1. These human checks are pending; no real-hosting compatibility,
 private-file security or production Arabic-rendering claim is made before them.

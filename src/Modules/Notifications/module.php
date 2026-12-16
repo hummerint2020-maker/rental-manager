@@ -12,11 +12,13 @@ use RentalManager\Kernel\Db\TablePrefix;
 use RentalManager\Kernel\Http\Route;
 use RentalManager\Kernel\Id\Ulid;
 use RentalManager\Kernel\Tenancy\AccountContext;
+use RentalManager\Modules\Notifications\Application\NotificationChannel;
 use RentalManager\Modules\Notifications\Application\NotificationListener;
 use RentalManager\Modules\Notifications\Application\Notifications;
 use RentalManager\Modules\Notifications\Application\NotificationStore;
 use RentalManager\Modules\Notifications\Domain\NotificationRules;
 use RentalManager\Modules\Notifications\Infrastructure\WpdbNotifications;
+use RentalManager\Modules\Notifications\Infrastructure\WpMailChannel;
 use RentalManager\Modules\Notifications\Presentation\NotificationsController;
 
 $view = 'notifications.view';
@@ -39,6 +41,7 @@ return new ModuleDefinition('Notifications', static function (Container $root): 
             $ids
         );
     }, Lifetime::Scoped);
+    $root->set(NotificationChannel::class, WpMailChannel::class);
     foreach ([NotificationListener::class, Notifications::class, NotificationsController::class] as $service) {
         $root->set($service, $service, Lifetime::Scoped);
     }

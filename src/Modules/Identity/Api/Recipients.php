@@ -15,4 +15,10 @@ interface Recipients
 
     /** @return list<int> WordPress user ids of the active portal logins of this renter (internal id) */
     public function renterUsers(int $renterId): array;
+
+    /**
+     * The email address of an active member of this account, or null when they have none (a login made with a
+     * mobile number only) or are not a member.
+     */
+    public function email(int $userId): ?string;
 }

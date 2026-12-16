@@ -7,8 +7,12 @@ namespace RentalManager\Modules\Notifications\Application;
 use DateTimeZone;
 use RentalManager\Kernel\Clock\Clock;
 use RentalManager\Kernel\Outbox\EventListener;
+use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Identity\Api\Recipients;
+use RentalManager\Modules\Notifications\Domain\EmailTemplates;
+use RentalManager\Modules\Notifications\Domain\NotificationRule;
 use RentalManager\Modules\Notifications\Domain\NotificationRules;
+use RentalManager\Modules\Settings\Api\AccountLocales;
 use RentalManager\Modules\Settings\Api\AccountRules;
 
 /**
@@ -16,6 +20,10 @@ use RentalManager\Modules\Settings\Api\AccountRules;
  * managers; the renter is the portal login of the renter the event names in `renter_ref`. Whoever caused the event
  * (`actor_user_id`) is left out. One row per user, type, entity and account-local day, so a retried event adds
  * nothing.
+ *
+ * Kinds that also go by email (PLAN T8.2) are sent here, inside the outbox job, to members who have an address and
+ * have not turned the kind off. A sent row is marked, so a retried event sends nothing twice; a failed send throws
+ * and the job retries.
  */
 final class NotificationListener implements EventListener
 {
@@ -23,7 +31,10 @@ final class NotificationListener implements EventListener
         private readonly NotificationStore $store,
         private readonly Recipients $recipients,
         private readonly AccountRules $rules,
-        private readonly Clock $clock
+        private readonly Clock $clock,
+        private readonly NotificationChannel $channel,
+        private readonly AccountLocales $locales,
+        private readonly AccountContext $context
     ) {
     }
 
@@ -56,6 +67,32 @@ final class NotificationListener implements EventListener
         $key = $rule->type . ':' . $entity . ':' . $day;
         foreach ($users as $user) {
             $this->store->add($user, $rule->type, $rule->entityType, $entity, $key, $data, $now);
+        }
+        if ($rule->emailKind !== null) {
+            $this->email($rule, $users, $key);
+        }
+    }
+
+    /** @param list<int> $users */
+    private function email(NotificationRule $rule, array $users, string $key): void
+    {
+        $locale = null;
+        foreach ($users as $user) {
+            if (($this->store->emailChoices($user)[(string) $rule->emailKind] ?? true) !== true) {
+                continue;
+            }
+            $notification = $this->store->unsent($user, $key);
+            $address = $notification === null ? null : $this->recipients->email($user);
+            if ($notification === null || $address === null) {
+                continue;
+            }
+            $locale ??= $this->locales->locale($this->context->accountId);
+            $message = EmailTemplates::render($notification, $address, $locale);
+            if ($message === null) {
+                continue;
+            }
+            $this->channel->send($message);
+            $this->store->markEmailed($notification->id, $this->clock->now());
         }
     }
 }

@@ -11,6 +11,9 @@ use RentalManager\Kernel\Http\Route;
 use RentalManager\Kernel\Jobs\JobRunner;
 use RentalManager\Kernel\Kernel;
 use RentalManager\Kernel\Outbox\DueEvents;
+use RentalManager\Kernel\Tenancy\AccountContext;
+use RentalManager\Modules\Notifications\Application\NotificationListener;
+use RuntimeException;
 use RentalManager\Tests\Support\DatabaseTestCase;
 use RentalManager\Tests\Support\World;
 use ReflectionProperty;
@@ -148,6 +151,74 @@ final class NotificationsTest extends DatabaseTestCase
         self::assertSame(['email' => ['overdue_digest' => true]], $body['data']);
         [$status, $body] = $this->call(null, 'GET', '/notifications/preferences');
         self::assertSame(401, $status, (string) wp_json_encode($body));
+    }
+
+    public function testPaymentReportResultsAreEmailedOnceThroughWpMailUnlessTheRenterTurnedThemOff(): void
+    {
+        $renter = $this->world->a->user('renter');
+        $renterRef = (int) $this->db->get_var($this->db->prepare(
+            'SELECT renter_id FROM %i WHERE id = %d',
+            $this->db->prefix . 'rm_memberships',
+            $this->world->a->memberships['renter']
+        ));
+        /** @var list<array<string, mixed>> $mails */
+        $mails = [];
+        $capture = static function (mixed $short, array $mail) use (&$mails): bool {
+            $mails[] = $mail;
+            return true;
+        };
+        add_filter('pre_wp_mail', $capture, 10, 2);
+        $scope = $this->root()->scope(new AccountContext($this->world->a->id, null, null, 'system', 'job'));
+        $listener = $scope->get(NotificationListener::class);
+        self::assertInstanceOf(NotificationListener::class, $listener);
+
+        $event = ['submission_id' => 'SUBMISSION0000000000000001', 'renter_ref' => $renterRef,
+            'reason_code' => 'duplicate', 'actor_user_id' => $this->world->a->user('manager')];
+        $listener->handle('E1', 'submission.rejected', $event);
+        $listener->handle('E1', 'submission.rejected', $event);
+        self::assertCount(1, $mails);
+        $user = get_userdata($renter);
+        self::assertNotFalse($user);
+        self::assertSame($user->user_email, $mails[0]['to']);
+        self::assertSame('تم رفض إبلاغ الدفع', $mails[0]['subject']);
+        self::assertIsString($mails[0]['message']);
+        self::assertStringContainsString('dir="rtl"', $mails[0]['message']);
+        self::assertStringContainsString('السبب: إبلاغ مكرر', $mails[0]['message']);
+        self::assertStringContainsString('/app/payments/SUBMISSION0000000000000001', $mails[0]['message']);
+        self::assertNotNull($this->db->get_var($this->db->prepare(
+            'SELECT emailed_at FROM %i WHERE user_id = %d AND type = %s',
+            $this->db->prefix . 'rm_notifications',
+            $renter,
+            'submission_rejected'
+        )));
+
+        remove_filter('pre_wp_mail', $capture);
+        $refuse = static fn (): bool => false;
+        add_filter('pre_wp_mail', $refuse);
+        try {
+            $listener->handle('E2', 'submission.approved', ['submission_id' => 'SUB2', 'renter_ref' => $renterRef]);
+            self::fail('A refused email makes the job retry.');
+        } catch (RuntimeException) {
+        }
+        remove_filter('pre_wp_mail', $refuse);
+        add_filter('pre_wp_mail', $capture, 10, 2);
+        $listener->handle('E2', 'submission.approved', ['submission_id' => 'SUB2', 'renter_ref' => $renterRef]);
+        self::assertCount(2, $mails, 'The retry sends the email that failed.');
+
+        [$status] = $this->call($renter, 'PUT', '/notifications/preferences', [
+            'email' => ['payment_updates' => false],
+        ]);
+        self::assertSame(200, $status);
+        $listener->handle('E3', 'submission.clarification_requested', [
+            'submission_id' => 'SUB3', 'renter_ref' => $renterRef,
+        ]);
+        self::assertCount(2, $mails);
+        [, $body] = $this->call($renter, 'GET', '/notifications');
+        self::assertSame(
+            ['submission_clarification_requested', 'submission_approved', 'submission_rejected'],
+            array_column($body['data'], 'type')
+        );
+        remove_filter('pre_wp_mail', $capture);
     }
 
     /** Runs every due outbox event the way the dispatcher does. */

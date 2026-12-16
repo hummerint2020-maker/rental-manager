@@ -13,18 +13,37 @@ final class NotificationRules
     /** @return array<string, NotificationRule> keyed by event name */
     public static function all(): array
     {
-        $submission = static fn (string $type, string $audience, array $data = []): NotificationRule
-            => new NotificationRule($type, 'payment_submission', 'submission_id', $audience, $data);
+        $submission = static fn (
+            string $type,
+            string $audience,
+            array $data = [],
+            ?string $email = null
+        ): NotificationRule => new NotificationRule(
+            $type,
+            'payment_submission',
+            'submission_id',
+            $audience,
+            $data,
+            $email
+        );
+        $updates = EmailKinds::PAYMENT_UPDATES;
         $maintenance = static fn (string $type, string $audience): NotificationRule
             => new NotificationRule($type, 'maintenance_request', 'request_id', $audience, ['title', 'status']);
         return [
             'submission.created' => $submission('submission_created', NotificationRule::STAFF, ['amount', 'currency']),
             'submission.resubmitted' => $submission('submission_resubmitted', NotificationRule::STAFF),
-            'submission.approved' => $submission('submission_approved', NotificationRule::RENTER),
-            'submission.rejected' => $submission('submission_rejected', NotificationRule::RENTER, ['reason_code']),
+            'submission.approved' => $submission('submission_approved', NotificationRule::RENTER, [], $updates),
+            'submission.rejected' => $submission(
+                'submission_rejected',
+                NotificationRule::RENTER,
+                ['reason_code'],
+                $updates
+            ),
             'submission.clarification_requested' => $submission(
                 'submission_clarification_requested',
-                NotificationRule::RENTER
+                NotificationRule::RENTER,
+                [],
+                $updates
             ),
             'maintenance.created' => $maintenance('maintenance_created', NotificationRule::BOTH),
             'maintenance.updated' => $maintenance('maintenance_updated', NotificationRule::BOTH),

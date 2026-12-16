@@ -45,6 +45,24 @@ final class WpdbRecipients implements Recipients
         ));
     }
 
+    public function email(int $userId): ?string
+    {
+        $member = $this->db->fetchRow(
+            'SELECT id FROM %i WHERE account_id = %d AND user_id = %d AND status = %s',
+            $this->memberships,
+            $this->context->accountId,
+            $userId,
+            'active'
+        );
+        $user = $member === null ? false : get_userdata($userId);
+        if ($user === false) {
+            return null;
+        }
+        $email = (string) $user->user_email;
+        // Logins made with a mobile number only get a placeholder address on the reserved .invalid domain.
+        return is_email($email) !== false && !str_ends_with(strtolower($email), '.invalid') ? $email : null;
+    }
+
     /**
      * @param list<array<string, mixed>> $rows
      * @return list<int>

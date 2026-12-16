@@ -36,6 +36,11 @@ interface NotificationStore
 
     public function find(int $userId, string $publicId): ?Notification;
 
+    /** The member's notification with this dedupe key while it has not been emailed yet. */
+    public function unsent(int $userId, string $dedupeKey): ?Notification;
+
+    public function markEmailed(int $id, DateTimeImmutable $now): void;
+
     public function markRead(int $userId, int $id, DateTimeImmutable $now): void;
 
     /** @return int how many were marked */

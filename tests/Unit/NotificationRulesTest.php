@@ -9,10 +9,14 @@ use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use RentalManager\Kernel\Clock\FrozenClock;
 use RentalManager\Kernel\Money\RoundingMode;
+use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Identity\Api\Recipients;
+use RentalManager\Modules\Notifications\Application\NotificationChannel;
 use RentalManager\Modules\Notifications\Application\NotificationListener;
 use RentalManager\Modules\Notifications\Application\NotificationStore;
+use RentalManager\Modules\Notifications\Domain\EmailMessage;
 use RentalManager\Modules\Notifications\Domain\Notification;
+use RentalManager\Modules\Settings\Api\AccountLocales;
 use RentalManager\Modules\Settings\Api\AccountRules;
 use RentalManager\Modules\Settings\Api\AccountRuleSet;
 
@@ -22,9 +26,41 @@ final class NotificationRulesTest extends TestCase
     /** @var ArrayObject<int, array{int, string, string, string, string, array<string, mixed>}> */
     private ArrayObject $added;
 
+    /** @var ArrayObject<int, EmailMessage> */
+    private ArrayObject $sent;
+
+    /** @var ArrayObject<int, int> notification ids marked as emailed */
+    private ArrayObject $emailed;
+
+    /** @var array<int, array<string, bool>> */
+    private array $choices = [];
+
     protected function setUp(): void
     {
         $this->added = new ArrayObject();
+        $this->sent = new ArrayObject();
+        $this->emailed = new ArrayObject();
+    }
+
+    public function testPaymentUpdatesAreEmailedOnceToRentersWhoKeepThemOnAndHaveAnAddress(): void
+    {
+        $this->choices = [71 => ['payment_updates' => false]];
+        $event = ['submission_id' => 'SUB3', 'renter_ref' => 7, 'reason_code' => 'not_received'];
+        $this->listener()->handle('E7', 'submission.rejected', $event);
+        self::assertCount(2, $this->added);
+        self::assertCount(1, $this->sent);
+        $mail = $this->sent[0];
+        self::assertSame(['renter70@example.test', 'ar', 'تم رفض إبلاغ الدفع', 'payments/SUB3'], [
+            $mail->to, $mail->locale, $mail->subject, $mail->appPath,
+        ]);
+        self::assertContains('السبب: لم يصل المبلغ', $mail->paragraphs);
+        self::assertSame([700], $this->emailed->getArrayCopy());
+
+        $this->listener()->handle('E7', 'submission.rejected', $event);
+        self::assertCount(1, $this->sent, 'A retried event sends nothing again.');
+
+        $this->listener()->handle('E8', 'maintenance.updated', ['request_id' => 'M1', 'renter_ref' => 7]);
+        self::assertCount(1, $this->sent, 'Maintenance updates stay in the app.');
     }
 
     public function testADecisionReachesTheRenterLoginsOnTheAccountLocalDay(): void
@@ -67,10 +103,43 @@ final class NotificationRulesTest extends TestCase
 
     private function listener(): NotificationListener
     {
-        $store = new class ($this->added) implements NotificationStore {
-            /** @param ArrayObject<int, array{int, string, string, string, string, array<string, mixed>}> $added */
-            public function __construct(private readonly ArrayObject $added)
+        $store = new class ($this->added, $this->emailed, $this->choices) implements NotificationStore {
+            /**
+             * @param ArrayObject<int, array{int, string, string, string, string, array<string, mixed>}> $added
+             * @param ArrayObject<int, int> $emailed
+             * @param array<int, array<string, bool>> $choices
+             */
+            public function __construct(
+                private readonly ArrayObject $added,
+                private readonly ArrayObject $emailed,
+                private readonly array $choices
+            ) {
+            }
+
+            public function unsent(int $userId, string $dedupeKey): ?Notification
             {
+                $id = $userId * 10;
+                foreach ($this->added as [$user, $type, $entityType, $entityId, $key, $data]) {
+                    if ($user === $userId && $key === $dedupeKey && !in_array($id, (array) $this->emailed, true)) {
+                        /** @var array<string, int|string|bool|null> $data */
+                        return new Notification(
+                            $id,
+                            'N' . $id,
+                            $type,
+                            $entityType,
+                            $entityId,
+                            $data,
+                            null,
+                            new DateTimeImmutable()
+                        );
+                    }
+                }
+                return null;
+            }
+
+            public function markEmailed(int $id, DateTimeImmutable $now): void
+            {
+                $this->emailed->append($id);
             }
 
             public function add(
@@ -112,7 +181,7 @@ final class NotificationRulesTest extends TestCase
 
             public function emailChoices(int $userId): array
             {
-                return [];
+                return $this->choices[$userId] ?? [];
             }
 
             public function saveEmailChoices(int $userId, array $choices, DateTimeImmutable $now): void
@@ -129,6 +198,33 @@ final class NotificationRulesTest extends TestCase
             {
                 return $renterId === 7 ? [70, 71] : [];
             }
+
+            public function email(int $userId): ?string
+            {
+                return 'renter' . $userId . '@example.test';
+            }
+        };
+        $channel = new class ($this->sent) implements NotificationChannel {
+            /** @param ArrayObject<int, EmailMessage> $sent */
+            public function __construct(private readonly ArrayObject $sent)
+            {
+            }
+
+            public function send(EmailMessage $message): void
+            {
+                $this->sent->append($message);
+            }
+        };
+        $locales = new class implements AccountLocales {
+            public function locale(int $accountId): string
+            {
+                return 'ar';
+            }
+
+            public function currency(int $accountId): string
+            {
+                return 'EGP';
+            }
         };
         $rules = new class implements AccountRules {
             public function current(): AccountRuleSet
@@ -138,6 +234,7 @@ final class NotificationRulesTest extends TestCase
         };
         // 23:30 UTC on the 16th is already the 17th in Cairo.
         $clock = new FrozenClock(new DateTimeImmutable('2026-12-16T23:30:00Z'));
-        return new NotificationListener($store, $recipients, $rules, $clock);
+        $context = new AccountContext(1, null, null, 'system', 'job');
+        return new NotificationListener($store, $recipients, $rules, $clock, $channel, $locales, $context);
     }
 }
