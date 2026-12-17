@@ -16,6 +16,7 @@ use RentalManager\Kernel\Migrations\SchemaGate;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Documents\Api\DocumentLinker;
 use RentalManager\Modules\Documents\Api\GeneratedDocuments;
+use RentalManager\Kernel\Entitlements\StorageMeter;
 use RentalManager\Modules\Documents\Api\StorageUsage;
 use RentalManager\Modules\Documents\Application\DocumentAccess;
 use RentalManager\Modules\Documents\Application\DocumentStore;
@@ -65,6 +66,7 @@ return new ModuleDefinition('Documents', static function (Container $root): void
     }
     $root->set(DocumentLinker::class, DocumentLinks::class, Lifetime::Scoped);
     $root->set(StorageUsage::class, DocumentLinks::class, Lifetime::Scoped);
+    $root->set(StorageMeter::class, DocumentLinks::class, Lifetime::Scoped);
     $root->set(GeneratedDocuments::class, GeneratedFiles::class, Lifetime::Scoped);
 }, routes: [
     new Route(

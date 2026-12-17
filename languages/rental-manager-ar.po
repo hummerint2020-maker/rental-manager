@@ -440,3 +440,219 @@ msgstr "هذا التأمين انتقل بالفعل إلى عقد آخر."
 
 msgid "The contract has no deposit charge to hold this amount."
 msgstr "العقد ليس عليه رسم تأمين يُحتسب منه هذا المبلغ."
+
+msgid "All accounts"
+msgstr "كل الحسابات"
+
+msgid "Name or account id"
+msgstr "الاسم أو رقم الحساب"
+
+msgid "Filter"
+msgstr "تصفية"
+
+msgid "Account"
+msgstr "الحساب"
+
+msgid "Account id"
+msgstr "رقم الحساب"
+
+msgid "Plan"
+msgstr "الخطة"
+
+msgid "Subscription"
+msgstr "الاشتراك"
+
+msgid "Ends"
+msgstr "ينتهي"
+
+msgid "Account status"
+msgstr "حالة الحساب"
+
+msgid "Access"
+msgstr "الوصول"
+
+msgid "No accounts match."
+msgstr "لا توجد حسابات مطابقة."
+
+msgid "Platform settings"
+msgstr "إعدادات المنصة"
+
+msgid "Grace days after a paid period ends"
+msgstr "أيام السماح بعد انتهاء الفترة المدفوعة"
+
+msgid "Message during a trial"
+msgstr "رسالة أثناء الفترة التجريبية"
+
+msgid "Message during the grace period"
+msgstr "رسالة أثناء فترة السماح"
+
+msgid "Message in read-only mode"
+msgstr "رسالة في وضع القراءة فقط"
+
+msgid "Message for a suspended account"
+msgstr "رسالة للحساب الموقوف"
+
+msgid "Save settings"
+msgstr "حفظ الإعدادات"
+
+msgid "No account with this id."
+msgstr "لا يوجد حساب بهذا الرقم."
+
+msgid "Usage and limits"
+msgstr "الاستخدام والحدود"
+
+msgid "Limit"
+msgstr "الحد"
+
+msgid "Value"
+msgstr "القيمة"
+
+msgid "Used"
+msgstr "المستخدم"
+
+msgid "On"
+msgstr "مفعّل"
+
+msgid "Off"
+msgstr "غير مفعّل"
+
+msgid "Actions"
+msgstr "الإجراءات"
+
+msgid "Every change needs a reason and is kept in the audit log."
+msgstr "كل تغيير يحتاج سببًا ويُحفظ في سجل التدقيق."
+
+msgid "Extend subscription"
+msgstr "تمديد الاشتراك"
+
+msgid "Active until (UTC date)"
+msgstr "نشط حتى (تاريخ UTC)"
+
+msgid "Change plan"
+msgstr "تغيير الخطة"
+
+msgid "Reactivate account"
+msgstr "إعادة تفعيل الحساب"
+
+msgid "Suspend account"
+msgstr "إيقاف الحساب"
+
+msgid "Grant override"
+msgstr "منح استثناء"
+
+msgid "Value (0 or 1 for a feature)"
+msgstr "القيمة (0 أو 1 للميزة)"
+
+msgid "Expires (optional)"
+msgstr "ينتهي (اختياري)"
+
+msgid "Overrides"
+msgstr "الاستثناءات"
+
+msgid "No overrides."
+msgstr "لا توجد استثناءات."
+
+msgid "Reason"
+msgstr "السبب"
+
+msgid "Granted"
+msgstr "تاريخ المنح"
+
+msgid "Expires"
+msgstr "ينتهي"
+
+msgid "State"
+msgstr "الحالة"
+
+msgid "Revoked"
+msgstr "ملغى"
+
+msgid "Live"
+msgstr "سارٍ"
+
+msgid "Expired"
+msgstr "منتهٍ"
+
+msgid "Revoke"
+msgstr "إلغاء"
+
+msgid "Recent audit log"
+msgstr "آخر سجل التدقيق"
+
+msgid "When (UTC)"
+msgstr "الوقت (UTC)"
+
+msgid "Action"
+msgstr "الإجراء"
+
+msgid "By"
+msgstr "بواسطة"
+
+msgid "Saved."
+msgstr "تم الحفظ."
+
+msgid "That override is no longer live."
+msgstr "هذا الاستثناء لم يعد ساريًا."
+
+msgid "The change could not be saved. Nothing was changed; please try again."
+msgstr "تعذر حفظ التغيير. لم يتغير شيء؛ حاول مرة أخرى."
+
+msgid "Enter a reason of up to 500 characters."
+msgstr "اكتب سببًا لا يزيد على 500 حرف."
+
+msgid "Pick today or a later date."
+msgstr "اختر تاريخ اليوم أو تاريخًا لاحقًا."
+
+msgid "Pick one of the plans."
+msgstr "اختر إحدى الخطط."
+
+msgid "Pick one of the limits."
+msgstr "اختر أحد الحدود."
+
+msgid "Enter a whole number; a feature takes 0 or 1."
+msgstr "اكتب رقمًا صحيحًا؛ الميزة تأخذ 0 أو 1."
+
+msgid "Any"
+msgstr "الكل"
+
+msgid "Active"
+msgstr "نشط"
+
+msgid "Suspended"
+msgstr "موقوف"
+
+msgid "Closed"
+msgstr "مغلق"
+
+msgid "Trial"
+msgstr "تجريبي"
+
+msgid "Past due"
+msgstr "متأخر السداد"
+
+msgid "Cancelled"
+msgstr "ملغى"
+
+msgid "Full"
+msgstr "كامل"
+
+msgid "Read-only"
+msgstr "قراءة فقط"
+
+msgid "Blocked"
+msgstr "محظور"
+
+msgid "Units"
+msgstr "الوحدات"
+
+msgid "Staff users"
+msgstr "مستخدمو الفريق"
+
+msgid "Storage (MB)"
+msgstr "التخزين (ميجابايت)"
+
+msgid "Advanced reports"
+msgstr "التقارير المتقدمة"
+
+msgid "QR code on receipts"
+msgstr "رمز QR على الإيصالات"

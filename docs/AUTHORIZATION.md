@@ -212,3 +212,16 @@ contracts only.
   `charges.view`, `payments.view` and `renters.view` (their own records only).
 - `GET /me` returns `current.access`: `mode` and `banner` (`kind` trial, past_due, read_only or blocked, `ends_at` in
   UTC, and the admin's `message`). Grace days and messages live in the `rm_platform_settings` option.
+
+## System Admin screens (T9.3)
+
+- WP-admin → Rental Manager → Accounts, for users with `manage_options` only; every form carries a nonce. The page
+  lists accounts (search by name or account id; filter by account status, plan and subscription status), creates an
+  account, and keeps the platform settings (grace days and banner messages).
+- One account (`?account=<public id>`) shows the plan, access mode, usage against each limit, overrides and the latest
+  50 audit rows. Its actions are extend (active until the end of a UTC day), change plan (latest version), suspend,
+  reactivate, grant an override (with an optional expiry) and revoke one.
+- Every action needs a reason (up to 500 characters). The admin acts in the account's scope as a `system_admin` actor,
+  and the audit row keeps the reason in `meta_json.reason`.
+- Two-factor sign-in for the admin is not enforced by the plugin. PLAN D4 has a vetted 2FA plugin on the admin
+  account, which Ahmed picks.

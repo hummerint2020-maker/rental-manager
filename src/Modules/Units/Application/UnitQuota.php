@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RentalManager\Modules\Units\Application;
 
 use RentalManager\Kernel\Entitlements\Entitlements;
+use RentalManager\Kernel\Entitlements\UnitsMeter;
 use RentalManager\Kernel\Errors\DomainRuleException;
 use RentalManager\Kernel\Sequences\Sequences;
 use RentalManager\Modules\Units\Domain\UnitLimit;
@@ -13,7 +14,7 @@ use RentalManager\Modules\Units\Domain\UnitLimit;
  * Checks `units.max` inside the caller's Unit of Work. The lock is the account's `units.quota` sequence row, so
  * two concurrent creates in one account run one after the other.
  */
-final class UnitQuota
+final class UnitQuota implements UnitsMeter
 {
     public function __construct(
         private readonly Sequences $locks,
@@ -32,6 +33,11 @@ final class UnitQuota
     public function lock(): void
     {
         $this->locks->next('units.quota', 'lock');
+    }
+
+    public function used(): int
+    {
+        return $this->units->countActive();
     }
 
     public function check(): void
