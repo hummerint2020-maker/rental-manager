@@ -160,10 +160,12 @@ jobs:
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: '24'
-      - run: composer install --no-interaction --prefer-dist
       - run: npm --prefix frontend ci
-      - name: Assemble the release
-        run: bash bin/package.sh "$RUNNER_TEMP/release"
+      - name: Build the release ZIP and unpack it, as a site owner would install it
+        run: |
+          bash bin/build-release.sh "$RUNNER_TEMP/dist"
+          (cd "$RUNNER_TEMP/dist" && sha256sum --check rental-manager-*.zip.sha256)
+          unzip -q "$RUNNER_TEMP"/dist/rental-manager-*.zip -d "$RUNNER_TEMP/release"
       - name: Prepare a WordPress site with the packaged plugin and one owner
         env:
           RM_TEST_DB_PASSWORD: test-password

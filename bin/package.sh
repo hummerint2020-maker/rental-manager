@@ -24,6 +24,6 @@ tar -cf - \
   vendor-prefixed | tar -xf - -C "$runtime"
 cp -R vendor/woocommerce/action-scheduler "$runtime/vendor/woocommerce/"
 find "$runtime" -name '.gitkeep' -delete
-printf 'Commit: %s\n' "$(git rev-parse HEAD)" > "$runtime/BUILD.txt"
+printf 'Commit: %s\n' "${RM_BUILD_COMMIT:-$(git rev-parse HEAD)}" > "$runtime/BUILD.txt"
 (cd "$out" && zip -q -r rental-manager.zip rental-manager)
 php "$root/bin/check-package.php" "$out"

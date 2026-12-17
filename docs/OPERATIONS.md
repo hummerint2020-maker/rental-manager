@@ -134,3 +134,20 @@ purge that stops halfway can be run again. The account's own audit log goes with
 Rows are removed from the live database only. Backups taken before the purge still hold the account until they age
 out under the retention in "Taking a backup". Whether financial records must be kept for a legal period before they
 can be erased is an open question in docs/QUESTIONS.md.
+
+## Building a release (T11.7)
+
+```
+bin/build-release.sh [output directory, default dist/release]
+```
+
+The script builds from the last commit, never from local changes, in a temporary copy. It runs `composer install`
+(Strauss prefixes the runtime libraries into `vendor-prefixed/`), then `composer install --no-dev`, rebuilds the
+frontend and stops if the committed `build/` differs from that build, and assembles the plugin with
+`bin/package.sh`, which copies only the runtime files and checks the size and fonts. It then refuses a ZIP that holds
+tests, frontend sources, tools or Composer files, and writes `rental-manager-<version>.zip` with a `.sha256` file
+next to it. It needs git, PHP with Composer, Node 24 with npm, zip and unzip.
+
+CI builds the release this way in the E2E job and runs the journeys against the unpacked ZIP. The "Package plugin"
+workflow (Actions → Package plugin → Run workflow) builds the same ZIP for download. Before uploading a new version
+to a site, take a backup as in "Taking a backup".

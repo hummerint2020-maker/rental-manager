@@ -105,8 +105,8 @@ manifest integrity and logical-direction utilities. The test command exits after
 
 ## E2E journeys in Arabic (T11.6)
 
-The `e2e` job runs the main journeys through the real app and API, with nothing mocked: it assembles the release,
-installs WordPress with it (`bin/e2e-wordpress.php`, which also creates one owner), serves the site with
+The `e2e` job runs the main journeys through the real app and API, with nothing mocked: it builds the release ZIP
+with `bin/build-release.sh` (T11.7) and unpacks it, installs WordPress with it (`bin/e2e-wordpress.php`, which also creates one owner), serves the site with
 `php -S` and `bin/e2e-router.php`, and runs `npm --prefix frontend run test:e2e` (the specs in `frontend/e2e/`).
 The journeys run in order on one account, in Arabic: the owner signs in; adds a unit, a renter and a contract and
 records a payment whose receipt PDF downloads; invites the renter, who joins and signs in with their mobile number,
