@@ -286,6 +286,48 @@ Query services in `Reporting` (no Domain repositories). WF: Reports.
 
 ---
 
+## Phase 12 — Receipt verification, QR, accountant role, sign-in codes (post-MVP)
+
+Design notes: DOMAIN §2 (roles), §4 (identity), §11 (receipts). Entitlement `receipts.qr` (Pro) already exists.
+
+**T12.1 Receipt verification tokens.** Every receipt gets a random verification token (≥128 bit, URL-safe).
+Stored twice: as a SHA-256 hash (UNIQUE, for lookup) and encrypted with `FieldCipher` (so a lost PDF can be made again
+with the same link). New receipts get it in `ReceiptIssuer`; older receipts get one the first time they are read.
+The receipt API returns `verify_url` only when the account has `receipts.qr`.
+AC: two receipts never share a token; the raw token is never logged, audited or exported; voiding keeps the token.
+Tests: issue, lazy backfill, entitlement on/off, export leaves the token out.
+
+**T12.2 Public verification page.** `GET /public/receipts/verify?token=…` without sign-in and SPA route `/verify/:token`
+(Arabic and English). Shows issuer name, receipt number, status (valid or voided, with the replacing number), issue and
+received dates, amount and a masked renter name (first name + first letter of the rest). Unknown, malformed and
+rate-limited tokens get the same generic answer. Headers: `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow`,
+`Referrer-Policy: no-referrer`; the page adds `<meta name="robots" content="noindex">`. Per-IP limit 30 lookups in
+10 minutes. Works whatever the account's access mode.
+AC: no other receipt data, no ids, no contract or unit details; timing does not reveal whether a token exists.
+Tests: valid, voided, replaced, unknown, malformed, limit, headers, browser test of the page.
+
+**T12.3 Accountant role.** Expose `accountant` (DOMAIN §1 reserved it). Read-only on money: units, renters (not
+sensitive fields), contracts, charges, payments, receipts, statements, deposits view, expenses and reports; no writes,
+no documents, no users, settings, export or support. Ranked between renter and manager, so owners and managers can
+invite one. Invite form, members list and navigation show it.
+AC: every write route answers 403 for an accountant; isolation matrix covers the role. Tests: permission-denied per
+module, invite and role change, `/me` permissions, browser test of the trimmed navigation.
+
+**T12.4 Sign-in with a one-time code.** "Send me a code" on the sign-in page for email or mobile. Six-digit code,
+stored hashed, valid 10 minutes, five tries, single use, a new code replaces the old one. Same answer whether or not
+the login exists. Sending goes through a channel port: email uses the existing mail sender; SMS uses an `SmsGateway`
+port with no provider until one is chosen `[AHMED: pick an SMS provider]`, so mobile-only logins cannot get a code yet.
+Uses the T11.1 throttle (per login and per IP).
+AC: a code works once, expires, and cannot be guessed within the limits; passwords keep working. Tests: send, verify,
+expiry, reuse, wrong code limit, unknown login, no SMS provider, browser test.
+
+**T12.5 QR code on receipts.** When the account has `receipts.qr`, the receipt PDF prints a QR code and the short link
+from T12.1; the receipt screen shows the link with a copy button. Needs the `mpdf/qrcode` package `[AHMED: approve
+the package]`.
+AC: the QR decodes to the verification link; receipts of accounts without `receipts.qr` are unchanged.
+
+---
+
 ## Release blockers (CI must fail on any)
 
 - Isolation matrix failure on any route; any route without permission declaration.
@@ -298,11 +340,11 @@ Query services in `Reporting` (no Domain repositories). WF: Reports.
 
 | # | Decision | Default in this plan |
 | --- | --- | --- |
-| D1 | Renter without email | Mobile-number login, owner shares invite link/code manually; OTP post-MVP |
+| D1 | Renter without email | Mobile-number login, owner shares invite link/code manually; sign-in codes in T12.4 (SMS needs a provider) |
 | D2 | Frontend stack | React + TS + Vite + Tailwind, assets committed |
 | D3 | PDF library | mPDF (confirm in T0.6 spike) |
 | D4 | 2FA for System Admin | Existing vetted plugin on the admin account `[AHMED to pick]` |
 | D5 | Rounding default | Nearest 1 EGP, half-up |
 | D6 | Late fee | One stage, fixed or percent, after grace days |
-| D7 | Receipt QR/public verification | Post-MVP (Phase 12) |
+| D7 | Receipt QR/public verification | Phase 12 (T12.1, T12.2, T12.5), Pro plan only |
 | D8 | Email delivery | SMTP via host or an SMTP plugin `[AHMED to configure]` |
