@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace RentalManager\Modules\Identity\Infrastructure;
 
+use RentalManager\Kernel\Errors\RateLimited;
 use RentalManager\Modules\Identity\Application\Authenticator;
+use WP_Error;
 use WP_User;
 
 final class WpAuthenticator implements Authenticator
@@ -24,6 +26,10 @@ final class WpAuthenticator implements Authenticator
             );
         } finally {
             remove_action('set_logged_in_cookie', $capture);
+        }
+        if ($user instanceof WP_Error && $user->get_error_code() === LoginThrottle::LOCKED) {
+            $data = $user->get_error_data();
+            throw new RateLimited(max(1, (int) (is_array($data) ? ($data['retry_after'] ?? 1) : 1)));
         }
         if (!$user instanceof WP_User) {
             return null;

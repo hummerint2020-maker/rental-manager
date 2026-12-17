@@ -53,6 +53,9 @@ msgstr ""
 msgid "Too many requests. Please wait and try again."
 msgstr ""
 
+msgid "Too many failed sign-in attempts. Please try again later."
+msgstr ""
+
 msgid "Something went wrong. Please try again, and share the request id with support if it continues."
 msgstr ""
 

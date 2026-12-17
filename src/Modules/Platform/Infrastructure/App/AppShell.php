@@ -17,6 +17,17 @@ final class AppShell
     public const REWRITE_OPTION = 'rm_app_rewrite';
     private const REWRITE_VERSION = '1';
     private const RULE = '^app(?:/.*)?$';
+    /**
+     * Security headers on every shell page (T11.1). The page may not be framed (clickjacking), the invitation
+     * token in /app/invite never leaves the site as a Referer, and no plugin or base tag can change where the app
+     * loads from. Scripts are not restricted here: the bundle URL comes from plugins_url(), which a CDN may change.
+     */
+    public const SECURITY_HEADERS = [
+        'X-Content-Type-Options' => 'nosniff',
+        'X-Frame-Options' => 'DENY',
+        'Content-Security-Policy' => "frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'",
+        'Referrer-Policy' => 'same-origin',
+    ];
 
     public function __construct(private readonly SchemaGate $schema, private readonly string $pluginFile)
     {
@@ -66,7 +77,7 @@ final class AppShell
     /** @return array{status: int, headers: array<string, string>, body: string} */
     public function page(): array
     {
-        $html = ['Content-Type' => 'text/html; charset=utf-8', 'X-Content-Type-Options' => 'nosniff'];
+        $html = ['Content-Type' => 'text/html; charset=utf-8'] + self::SECURITY_HEADERS;
         if (!$this->schema->isReady()) {
             return [
                 'status' => 503,

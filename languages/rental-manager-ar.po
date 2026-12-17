@@ -195,6 +195,9 @@ msgstr "قواعد الحساب لا تسمح بهذا الإجراء."
 msgid "Too many requests. Please wait and try again."
 msgstr "طلبات كثيرة جدًا. يُرجى الانتظار ثم المحاولة مرة أخرى."
 
+msgid "Too many failed sign-in attempts. Please try again later."
+msgstr "محاولات دخول فاشلة كثيرة. يُرجى المحاولة لاحقًا."
+
 msgid "Something went wrong. Please try again, and share the request id with support if it continues."
 msgstr "حدث خطأ ما. يُرجى المحاولة مرة أخرى، وإذا تكرر الخطأ فشارك رقم الطلب مع الدعم."
 

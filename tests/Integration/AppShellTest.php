@@ -33,6 +33,10 @@ final class AppShellTest extends DatabaseTestCase
         self::assertSame(200, $page['status']);
         self::assertSame('text/html; charset=utf-8', $page['headers']['Content-Type']);
         self::assertArrayNotHasKey('Retry-After', $page['headers']);
+        self::assertSame('DENY', $page['headers']['X-Frame-Options']);
+        self::assertSame('nosniff', $page['headers']['X-Content-Type-Options']);
+        self::assertSame('same-origin', $page['headers']['Referrer-Policy']);
+        self::assertStringContainsString("frame-ancestors 'none'", $page['headers']['Content-Security-Policy']);
 
         $manifest = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/build/manifest.json'), true);
         self::assertIsArray($manifest);
@@ -69,6 +73,7 @@ final class AppShellTest extends DatabaseTestCase
         $page = $this->shell->page();
         self::assertSame(503, $page['status']);
         self::assertSame('60', $page['headers']['Retry-After']);
+        self::assertSame('DENY', $page['headers']['X-Frame-Options']);
         self::assertStringNotContainsString('window.RentalManager', $page['body']);
     }
 
