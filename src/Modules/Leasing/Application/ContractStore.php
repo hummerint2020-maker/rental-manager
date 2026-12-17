@@ -23,6 +23,14 @@ interface ContractStore
 
     public function findById(int $id): ?Contract;
 
+    /**
+     * Several contracts of the account in one read; unknown ids are left out.
+     *
+     * @param list<int> $ids
+     * @return array<int, Contract> by id
+     */
+    public function findByIds(array $ids): array;
+
     public function save(Contract $contract, DateTimeImmutable $now): void;
 
     /**

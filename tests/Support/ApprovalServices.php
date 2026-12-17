@@ -102,6 +102,13 @@ final class ApprovalServices
                 return $renterId === $this->renterId ? new Party($renterId, 'RENTER' . $renterId, 'Mona') : null;
             }
 
+            public function byIds(array $renterIds): array
+            {
+                $party = $this->byId($this->renterId);
+                $wanted = in_array($this->renterId, $renterIds, true);
+                return $party !== null && $wanted ? [$this->renterId => $party] : [];
+            }
+
             public function tenancies(array $contractIds): array
             {
                 return [];

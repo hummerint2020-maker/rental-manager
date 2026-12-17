@@ -36,15 +36,21 @@ final class BillingPayers implements PayerDirectory
         return self::payer($this->renters->byId($renterId));
     }
 
-    public function leases(array $contractIds): array
+    public function byIds(array $renterIds): array
     {
-        $contracts = [];
-        foreach (array_values(array_unique($contractIds)) as $id) {
-            $contract = $this->contracts->findById($id);
-            if ($contract !== null) {
-                $contracts[$id] = $contract;
+        $payers = [];
+        foreach ($this->renters->byIds(array_values(array_unique($renterIds))) as $id => $renter) {
+            $payer = self::payer($renter);
+            if ($payer !== null) {
+                $payers[$id] = $payer;
             }
         }
+        return $payers;
+    }
+
+    public function leases(array $contractIds): array
+    {
+        $contracts = $this->contracts->findByIds($contractIds);
         $units = $this->units->byIds(array_values(array_unique(array_map(
             static fn (Contract $contract): int => $contract->terms()->unitId,
             array_values($contracts)

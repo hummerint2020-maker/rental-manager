@@ -17,6 +17,14 @@ interface PayerDirectory
     public function byId(int $renterId): ?Payer;
 
     /**
+     * Several renters of the current account in one read; unknown ids are left out.
+     *
+     * @param list<int> $renterIds
+     * @return array<int, Payer> by id
+     */
+    public function byIds(array $renterIds): array;
+
+    /**
      * Contracts of the current account with their unit names, renters and statuses; an unknown id is left out.
      *
      * @param list<int> $contractIds

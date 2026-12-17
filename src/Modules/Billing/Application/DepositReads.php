@@ -16,6 +16,7 @@ use RentalManager\Modules\Billing\Domain\Deposit\DepositSettlement;
 use RentalManager\Modules\Billing\Domain\Deposit\SettlementLineType;
 use RentalManager\Modules\Billing\Domain\Deposit\SettlementPlan;
 use RentalManager\Modules\Billing\Domain\Deposit\SettlementStatus;
+use RentalManager\Modules\Billing\Domain\Party;
 use RentalManager\Modules\Billing\Domain\Tenancy;
 use RentalManager\Modules\Settings\Api\AccountRules;
 
@@ -62,6 +63,8 @@ final class DepositReads
         $total = count($rows);
         $page = array_slice($rows, $offset, $limit, true);
         $tenancies = $this->parties->tenancies(array_keys($page));
+        $renterIds = array_map(static fn (array $row): int => $row['renter_id'], $page);
+        $renters = $this->parties->byIds(array_values($renterIds));
         $currency = $this->rules->current()->currency;
         $items = [];
         foreach ($page as $contractId => $row) {
@@ -69,7 +72,7 @@ final class DepositReads
             $settlement = $current[$contractId] ?? null;
             $items[] = [
                 'contract' => $this->contractView($tenancy),
-                'renter' => $this->renter($row['renter_id']),
+                'renter' => self::party($renters[$row['renter_id']] ?? null),
                 'held' => self::money(new Money($row['amount'], $currency)),
                 'settlement' => $settlement === null ? null : [
                     'id' => $settlement->publicId,
@@ -224,7 +227,12 @@ final class DepositReads
     /** @return array{id: string, name: string}|null */
     private function renter(int $renterId): ?array
     {
-        $party = $this->parties->byId($renterId);
+        return self::party($this->parties->byId($renterId));
+    }
+
+    /** @return array{id: string, name: string}|null */
+    private static function party(?Party $party): ?array
+    {
         return $party === null ? null : ['id' => $party->publicId, 'name' => $party->name];
     }
 
