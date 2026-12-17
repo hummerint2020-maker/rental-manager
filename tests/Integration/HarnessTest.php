@@ -105,6 +105,7 @@ final class HarnessTest extends DatabaseTestCase
                         'POST /notifications/(?P<id>[^/]+)/read', 'GET /notifications/preferences',
                         'PUT /notifications/preferences',
                     ],
+                    'Reporting' => ['GET /dashboard'],
                     default => [],
                 },
                 array_map(

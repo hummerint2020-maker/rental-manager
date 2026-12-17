@@ -3,18 +3,6 @@ import { Card } from '../components/ui/card';
 import { useI18n } from '../i18n';
 import { ApiError } from '../api';
 
-export function Dashboard() {
-  const { t } = useI18n();
-  return (
-    <section>
-      <h1 className="mb-4 text-2xl font-bold">{t('dashboard')}</h1>
-      <Card>
-        <p className="leading-8 text-slate-600">{t('dashboardEmpty')}</p>
-      </Card>
-    </section>
-  );
-}
-
 /** Owners and managers of a suspended or closed account (DOMAIN §3); the platform admin's message when set. */
 export function AccountBlocked({ message }: { message: string }) {
   const { t } = useI18n();

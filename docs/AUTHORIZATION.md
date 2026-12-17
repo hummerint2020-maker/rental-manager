@@ -253,3 +253,16 @@ contracts only.
   link works for 24 hours; another account's export answers 404, as does an expired one. A daily job deletes the file.
 - Requests and downloads are audited (`export.requested`, `export.downloaded`). One export builds at a time (409
   `export_in_progress`); `POST /exports` allows five requests an hour.
+
+## Dashboard (T10.1)
+
+- `GET /dashboard` needs `reports.view` (owners and managers; renters and support without it get 403). It is read
+  by Reporting only, every statement bound to the context's account, and runs in at most ten queries whatever the
+  account's size (a test reads MySQL's own statement counter).
+- It returns key figures (units rented of total, collected and expected this month, overdue total, deposits held,
+  payments waiting for review), the attention list (pending payments, overdue charges, contracts that ended but were
+  not closed, contracts ending within 60 days and not renewed, open maintenance), the five largest overdue charges,
+  the five contracts ending soonest, the five oldest open maintenance requests and six months of collected against
+  expected. Collected is money applied to non-deposit charges, dated by the payment's received date; reversed
+  allocations no longer count. Expected is what fell due in the month less waived amounts, without cancelled
+  charges or deposits. Amounts are in the account currency.
