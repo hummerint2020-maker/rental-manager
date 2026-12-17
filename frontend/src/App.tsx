@@ -34,6 +34,7 @@ import { NotificationsPage } from './pages/NotificationsPage';
 import { NewUnitPage, UnitsPage } from './pages/UnitsPage';
 import { AccountBlocked, Failed, Loading, NotFound } from './pages/Screens';
 import { DashboardPage } from './pages/DashboardPage';
+import { ReportsPage } from './pages/ReportsPage';
 import { RenterDocumentsPage } from './pages/renter/RenterDocumentsPage';
 import { RenterHomePage } from './pages/renter/RenterHomePage';
 import { RenterPaymentsPage } from './pages/renter/RenterPaymentsPage';
@@ -217,6 +218,12 @@ function Guarded() {
             ) : null}
             <Route path="/contracts/:id" element={<ContractDetailPage />} />
           </>
+        ) : null}
+        {data.current.permissions.includes('reports.view') ? (
+          <Route
+            path="/reports"
+            element={<ReportsPage canSeeStatements={data.current.permissions.includes('payments.view')} />}
+          />
         ) : null}
         {canOpenSettings(data.current.permissions) ? (
           <Route path="/settings" element={<SettingsPage />} />

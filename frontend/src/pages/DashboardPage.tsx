@@ -13,7 +13,7 @@ const attentionItems: Record<
   { label: MessageKey; to: string | null; icon: typeof AlertTriangle }
 > = {
   approvals: { label: 'attentionApprovals', to: '/approvals', icon: BadgeCheck },
-  overdue: { label: 'attentionOverdue', to: null, icon: AlertTriangle },
+  overdue: { label: 'attentionOverdue', to: '/reports?report=overdue', icon: AlertTriangle },
   expired: { label: 'attentionExpired', to: '/contracts', icon: FileWarning },
   expiring: { label: 'attentionExpiring', to: '/contracts', icon: CalendarClock },
   maintenance: { label: 'attentionMaintenance', to: '/maintenance', icon: Wrench },

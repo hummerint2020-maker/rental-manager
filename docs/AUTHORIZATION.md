@@ -266,3 +266,19 @@ contracts only.
   expected. Collected is money applied to non-deposit charges, dated by the payment's received date; reversed
   allocations no longer count. Expected is what fell due in the month less waived amounts, without cancelled
   charges or deposits. Amounts are in the account currency.
+
+## Reports (T10.2)
+
+- `GET /reports/overdue`, `/reports/income`, `/reports/receipts` and `/reports/deposits`, each with `/csv` and `/pdf`
+  copies of the same view, need `reports.view` (owners and managers; renters get 403). They are read by Reporting
+  only, every statement bound to the context's account. A `renter_id` or `unit_id` filter from another account, or
+  one that cannot be an id, answers 404 as the record itself would; an unknown query field answers 400.
+- Overdue lists open charges past their due date and grace days, grouped by age (1–30, 31–60, 61–90 and over 90
+  days) with a total per group. Income compares collected with expected by month (same definitions as the
+  dashboard), the current year by default and at most 24 months at a time. The receipt register covers this month by
+  default and at most 366 days, with issued and voided totals apart. Deposits lists what each contract holds now,
+  following deposits moved to a renewal, largest first.
+- The renter statement is the T5.8 statement (`GET /renters/{id}/statement`, `payments.view`), opened from the
+  reports page.
+- CSV files start with a UTF-8 BOM and neutralise cells that a spreadsheet would read as formulas; PDFs are
+  right-to-left in Arabic and written in the account's document language.
