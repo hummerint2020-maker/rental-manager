@@ -743,5 +743,13 @@
   "privacyRightsBody": "An owner can export all of the account's data at any time from Settings. A renter can ask the owner to see, correct or delete their details. Id images are kept only after the uploader confirms the renter agreed.",
   "privacyContactTitle": "Contact",
   "privacyContactBody": "Questions about your data go to the account owner first, and then to the platform operator.",
-  "backToSignIn": "Back to sign in"
+  "backToSignIn": "Back to sign in",
+  "verifyTitle": "Receipt check",
+  "verifyValid": "This receipt is genuine and was issued by the system.",
+  "verifyVoided": "This receipt has been voided.",
+  "verifyReplacedBy": "It was replaced by receipt",
+  "verifyNotFound": "No receipt matches this link. Check that the whole link was copied.",
+  "verifyLimited": "Too many checks. Please try again in a few minutes.",
+  "verifyIssuer": "Issued by",
+  "verifyNote": "This check shows only the receipt’s main details, with the renter’s name shortened."
 }

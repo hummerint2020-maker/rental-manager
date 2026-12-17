@@ -41,6 +41,8 @@ use RentalManager\Modules\Billing\Application\ReceiptStore;
 use RentalManager\Modules\Billing\Application\ReceiptLinks;
 use RentalManager\Modules\Billing\Application\ReceiptVerifications;
 use RentalManager\Modules\Billing\Application\ReceiptVerificationStore;
+use RentalManager\Modules\Billing\Application\ReceiptVerificationLookup;
+use RentalManager\Modules\Billing\Application\VerifyReceipt;
 use RentalManager\Modules\Billing\Application\PasswordCheck;
 use RentalManager\Modules\Billing\Application\PaymentSubmissions;
 use RentalManager\Modules\Billing\Application\RecordPayment;
@@ -66,6 +68,7 @@ use RentalManager\Modules\Billing\Infrastructure\MpdfReceipts;
 use RentalManager\Modules\Billing\Infrastructure\WpdbReceipts;
 use RentalManager\Modules\Billing\Infrastructure\WpdbReceiptVerifications;
 use RentalManager\Modules\Billing\Infrastructure\WpReceiptLinks;
+use RentalManager\Modules\Billing\Infrastructure\CrossAccount\WpdbReceiptVerificationLookup;
 use RentalManager\Modules\Billing\Infrastructure\WpdbStatements;
 use RentalManager\Modules\Billing\Infrastructure\WpdbSubmissions;
 use RentalManager\Modules\Billing\Infrastructure\WpPasswordCheck;
@@ -75,6 +78,7 @@ use RentalManager\Modules\Billing\Presentation\ChargesController;
 use RentalManager\Modules\Billing\Presentation\DepositsController;
 use RentalManager\Modules\Billing\Presentation\PaymentsController;
 use RentalManager\Modules\Billing\Presentation\ReceiptsController;
+use RentalManager\Modules\Billing\Presentation\PublicReceiptsController;
 use RentalManager\Modules\Billing\Presentation\StatementsController;
 use RentalManager\Modules\Billing\Presentation\SubmissionsController;
 
@@ -140,6 +144,19 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
     }, Lifetime::Scoped);
     $root->set(ReceiptLinks::class, WpReceiptLinks::class, Lifetime::Scoped);
     $root->set(ReceiptVerifications::class, ReceiptVerifications::class, Lifetime::Scoped);
+    $root->factory(ReceiptVerificationLookup::class, static function (Container $scope): ReceiptVerificationLookup {
+        /** @var Connection $connection */
+        $connection = $scope->get(Connection::class);
+        /** @var TablePrefix $prefix */
+        $prefix = $scope->get(TablePrefix::class);
+        return new WpdbReceiptVerificationLookup(
+            $connection,
+            $prefix->table('receipt_verifications'),
+            $prefix->table('receipts')
+        );
+    });
+    $root->set(VerifyReceipt::class, VerifyReceipt::class);
+    $root->set(PublicReceiptsController::class, PublicReceiptsController::class);
     $root->set(ChargeLedger::class, ChargeLedger::class, Lifetime::Scoped);
     $root->set(LateFeeTerms::class, LeaseLateFeeTerms::class, Lifetime::Scoped);
     $root->set(LateFees::class, LateFees::class, Lifetime::Scoped);
@@ -370,6 +387,14 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
     new Route('GET', '/receipts', ReceiptsController::class, 'index', 'receipts.view'),
     new Route('GET', '/receipts/' . $id, ReceiptsController::class, 'show', 'receipts.view'),
     new Route('GET', '/receipts/' . $id . '/pdf', ReceiptsController::class, 'pdf', 'receipts.view'),
+    new Route(
+        'GET',
+        '/public/receipts/verify',
+        PublicReceiptsController::class,
+        'verify',
+        public: true,
+        rateLimit: new RateLimit(30, 600)
+    ),
 ], jobs: [
     ['key' => 'billing.late_fees', 'service' => LateFees::class],
     ['key' => 'billing.charge_reminders', 'service' => ChargeReminders::class],

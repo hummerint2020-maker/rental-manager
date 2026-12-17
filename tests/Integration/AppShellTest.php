@@ -36,6 +36,7 @@ final class AppShellTest extends DatabaseTestCase
         self::assertSame('DENY', $page['headers']['X-Frame-Options']);
         self::assertSame('nosniff', $page['headers']['X-Content-Type-Options']);
         self::assertSame('same-origin', $page['headers']['Referrer-Policy']);
+        self::assertSame('noindex, nofollow', $page['headers']['X-Robots-Tag']);
         self::assertStringContainsString("frame-ancestors 'none'", $page['headers']['Content-Security-Policy']);
 
         $manifest = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/build/manifest.json'), true);

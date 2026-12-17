@@ -86,7 +86,7 @@ final class HarnessTest extends DatabaseTestCase
                         'PUT /deposit-settlements/(?P<id>[^/]+)', 'POST /deposit-settlements/(?P<id>[^/]+)/finalize',
                         'POST /deposit-settlements/(?P<id>[^/]+)/reverse',
                         'GET /receipts', 'GET /receipts/(?P<id>[^/]+)',
-                        'GET /receipts/(?P<id>[^/]+)/pdf',
+                        'GET /receipts/(?P<id>[^/]+)/pdf', 'GET /public/receipts/verify',
                     ],
                     'Expenses' => [
                         'GET /expenses', 'POST /expenses', 'GET /expenses/(?P<id>[^/]+)', 'PUT /expenses/(?P<id>[^/]+)',
