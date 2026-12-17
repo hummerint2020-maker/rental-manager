@@ -1,0 +1,94 @@
+# Operations: backup and restore
+
+PLAN T11.3. This runbook is for whoever runs the production server. Steps marked **[AHMED]** are done on the
+server by a person; the plugin never runs them itself.
+
+## What a backup must hold
+
+A restore works only when these four come back together, from the same moment:
+
+| Part | Where it lives | Why it matters |
+| --- | --- | --- |
+| The WordPress database | every table with the site's prefix, not only `wp_rm_*` | Users and their passwords live in `wp_users`/`wp_usermeta`; the stored key, storage folder name and schema version live in `wp_options` |
+| The private storage folder | `RM_STORAGE_PATH`, or `wp-content/uploads/rm-private-<random>/` when that constant is not set | Every uploaded document, ID image and receipt PDF. The database only keeps each file's key, size and checksum |
+| `wp-config.php` constants | `RM_ENCRYPTION_KEY`, `RM_STORAGE_PATH`, `DISABLE_WP_CRON` | Without the key that sealed a renter's national id, that id cannot be read again |
+| The plugin version | `rental-manager.php` header | Restore onto the same version, then upgrade; the migrations only run forward |
+
+The database and the storage folder must be copied in the same window. A document uploaded between the two copies
+has a row without a file (or a file without a row), and `wp rm restore:verify` will name it.
+
+## Encryption key handling
+
+- Generate the key once: `php -r "echo base64_encode(random_bytes(32)), PHP_EOL;"` and set
+  `define('RM_ENCRYPTION_KEY', 'base64:…');` in `wp-config.php` **[AHMED]**.
+- Keep a copy of the key **outside** the backups, in a password manager or an offline note that at least two
+  people can reach. A backup that holds both the data and its key protects nothing if the backup leaks.
+- Never put the key in the database, a ticket, an email or a chat. The plugin never shows it or logs it.
+- Without the constant the plugin keeps a random key in the option `rm_field_key`. Then a database backup carries
+  its own key. That works, but it is weaker; System Health and `restore:verify` say so.
+- Adding the constant later is safe: new values are sealed with it and the stored key still opens older ones.
+  Keep `rm_field_key` in the database until every older value has been re-saved; removing it makes those ids
+  unreadable.
+- Losing the key cannot be undone. The last four digits of each id stay readable; the full number has to be
+  collected again from the renter.
+
+## Taking a backup [AHMED]
+
+Daily, plus before every plugin upgrade. Keep 7 daily, 4 weekly and 3 monthly copies, at least one off the server.
+
+```bash
+# 1. Database: a consistent snapshot without locking the site.
+mysqldump --single-transaction --quick --routines --triggers --default-character-set=utf8mb4 \
+  -u <user> -p <database> | gzip > rm-db-$(date -u +%Y%m%dT%H%MZ).sql.gz
+
+# 2. Private storage, right after the dump.
+tar -czf rm-files-$(date -u +%Y%m%dT%H%MZ).tar.gz -C "$(dirname <storage root>)" "$(basename <storage root>)"
+
+# 3. Encrypt both before they leave the server, with a passphrase kept apart from RM_ENCRYPTION_KEY.
+gpg --symmetric --cipher-algo AES256 rm-db-*.sql.gz rm-files-*.tar.gz
+```
+
+Shared hosts often offer this as a control-panel backup; that is fine as long as it includes the whole database
+and the storage folder, which may sit outside the web root and outside the panel's default selection.
+
+## Restoring [AHMED]
+
+1. Put the site in maintenance mode (or stop the web server) so nobody writes while restoring.
+2. Install the same plugin version the backup was taken with.
+3. Make sure `wp-config.php` has the same `RM_ENCRYPTION_KEY` and `RM_STORAGE_PATH` as before.
+4. Restore the database: `gunzip < rm-db-….sql.gz | mysql -u <user> -p <database>`.
+5. Restore the storage folder to the same path, owned by the web server user, not readable by others
+   (`chmod -R u=rwX,go= <storage root>`).
+6. Run the check:
+
+   ```bash
+   wp rm restore:verify
+   ```
+
+   It reads only. It checks that the schema matches the plugin, that a key is configured, that the storage root
+   exists, and then for every account that each document's file is there with the recorded size and SHA-256
+   checksum, and that each sealed renter id still opens. It exits with an error and names each failing record
+   (by public id, never by secret or path) when anything is off. `--account=<id>` checks one account.
+7. Open **Rental Manager → System Health** and run the checks; every line should pass.
+8. Leave maintenance mode. Then upgrade the plugin if needed; migrations run on the next admin page load.
+
+### When the check fails
+
+| Finding | Usual cause | What to do |
+| --- | --- | --- |
+| Database schema differs from the plugin | Plugin version and backup do not match | Install the backup's version, re-check, then upgrade |
+| No field encryption key | `RM_ENCRYPTION_KEY` missing and `wp_options` not restored | Put the saved key back in `wp-config.php` |
+| A renter id number cannot be opened | The restored data was sealed with a key this site does not have | Find the right key; if it is lost, re-collect those ids |
+| A document file is missing or differs | Storage folder older or newer than the database dump | Restore the storage copy from the same time; otherwise re-upload the named documents |
+
+## Restore drill [AHMED]
+
+Once before the beta and then every quarter: restore the newest backup onto a separate staging site, run
+`wp rm restore:verify` and System Health, sign in as an owner and open one receipt PDF and one uploaded document.
+Write down the date and how long the restore took.
+
+## Automated test
+
+`tests/Api/RestoreVerifyTest.php` seeds an account with a sealed id number and two stored documents, and asserts
+that the check passes on a whole site, names a missing file and a file whose checksum differs, names a value sealed
+with a key the site no longer has without printing any part of the id, and reads only the account it is given.

@@ -13,6 +13,7 @@ use RentalManager\Kernel\Http\RateLimit;
 use RentalManager\Kernel\Http\Route;
 use RentalManager\Kernel\Id\Ulid;
 use RentalManager\Kernel\Migrations\SchemaGate;
+use RentalManager\Kernel\Storage\StorageInterface;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Documents\Api\DocumentLinker;
 use RentalManager\Modules\Documents\Api\GeneratedDocuments;
@@ -32,6 +33,7 @@ use RentalManager\Modules\Documents\Infrastructure\DocumentLinks;
 use RentalManager\Modules\Documents\Infrastructure\DocumentSweep;
 use RentalManager\Modules\Documents\Infrastructure\GeneratedFiles;
 use RentalManager\Modules\Documents\Infrastructure\ImageSanitizer;
+use RentalManager\Modules\Documents\Infrastructure\StoredFilesProbe;
 use RentalManager\Modules\Documents\Infrastructure\WpdbDocuments;
 use RentalManager\Modules\Documents\Presentation\DocumentsController;
 
@@ -48,6 +50,17 @@ return new ModuleDefinition('Documents', static function (Container $root): void
         /** @var Ulid $ids */
         $ids = $scope->get(Ulid::class);
         return new WpdbDocuments($connection, $context, $prefix->table('documents'), $ids);
+    }, Lifetime::Scoped);
+    $root->factory(StoredFilesProbe::class, static function (Container $scope): StoredFilesProbe {
+        /** @var Connection $connection */
+        $connection = $scope->get(Connection::class);
+        /** @var AccountContext $context */
+        $context = $scope->get(AccountContext::class);
+        /** @var StorageInterface $storage */
+        $storage = $scope->get(StorageInterface::class);
+        /** @var TablePrefix $prefix */
+        $prefix = $scope->get(TablePrefix::class);
+        return new StoredFilesProbe($connection, $context, $storage, $prefix->table('documents'));
     }, Lifetime::Scoped);
     $root->factory(FileSanitizer::class, static fn (): FileSanitizer => ImageSanitizer::inTemporaryFolder());
     $root->factory(WpdbStaleDocumentAccounts::class, static function (Container $c): WpdbStaleDocumentAccounts {
@@ -98,4 +111,4 @@ return new ModuleDefinition('Documents', static function (Container $root): void
     new Route('GET', '/documents/' . $id . '/download', DocumentsController::class, 'download', 'documents.view'),
 ], hooks: static function (Container $root): void {
     (new DocumentSweep($root, new SchemaGate(dirname(__DIR__, 3) . '/rental-manager.php')))->register();
-});
+}, restoreProbes: [['key' => 'documents.files', 'service' => StoredFilesProbe::class]]);

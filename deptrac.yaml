@@ -42,12 +42,14 @@ deptrac:
       collectors:
         - type: classLike
           value: '^RentalManager\\Kernel\\(Money|Time|Id|Tenancy|Errors)\\'
+        - type: classLike
+          value: '^RentalManager\\Kernel\\Backup\\RestoreFinding$'
     - name: KernelInfrastructure
       collectors:
         - type: bool
           must:
             - type: classLike
-              value: '^RentalManager\\Kernel\\(Container|Db|Migrations|Outbox|Jobs|Sequences|Storage|Audit|Health|Http|Security|I18n)\\'
+              value: '^RentalManager\\Kernel\\(Container|Db|Migrations|Outbox|Jobs|Sequences|Storage|Audit|Health|Http|Security|I18n|Backup)\\'
           must_not:
             - type: layer
               value: 'KernelContracts'

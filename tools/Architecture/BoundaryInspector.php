@@ -97,7 +97,7 @@ final class BoundaryInspector
         $infrastructure = $layer === 'Infrastructure'
             || (bool) preg_match(
                 '#^src/Kernel/(Container|Db|Migrations|Outbox|Jobs|Sequences|Storage|Audit|Health|Http|Security|'
-                    . 'I18n)/#',
+                    . 'I18n|Backup)/#',
                 $path
             );
         $pure = in_array($layer, ['Domain', 'Application', 'Api'], true)

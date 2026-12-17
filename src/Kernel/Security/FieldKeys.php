@@ -37,6 +37,20 @@ final class FieldKeys
         return new SodiumFieldCipher($keys);
     }
 
+    /**
+     * Where keys are configured, without creating one: 'constant' for RM_ENCRYPTION_KEY, 'option' for the stored key.
+     *
+     * @return list<string>
+     */
+    public static function sources(): array
+    {
+        $sources = defined(self::CONSTANT) ? ['constant'] : [];
+        if (get_option(self::OPTION, null) !== null) {
+            $sources[] = 'option';
+        }
+        return $sources;
+    }
+
     public static function decode(string $value): ?string
     {
         $value = trim($value);

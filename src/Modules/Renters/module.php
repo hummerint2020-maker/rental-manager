@@ -27,6 +27,7 @@ use RentalManager\Modules\Renters\Application\RevealRenterId;
 use RentalManager\Modules\Renters\Application\UpdateRenter;
 use RentalManager\Modules\Renters\Api\RenterRegistry;
 use RentalManager\Modules\Renters\Infrastructure\RenterLookup;
+use RentalManager\Modules\Renters\Infrastructure\SealedIdProbe;
 use RentalManager\Modules\Renters\Infrastructure\WpdbRenters;
 use RentalManager\Modules\Renters\Presentation\RentersController;
 
@@ -55,6 +56,15 @@ return new ModuleDefinition('Renters', static function (Container $root): void {
         $prefix = $scope->get(TablePrefix::class);
         return new RenterLookup($connection, $context, $prefix->table('renters'));
     }, Lifetime::Scoped);
+    $root->factory(SealedIdProbe::class, static function (Container $scope): SealedIdProbe {
+        /** @var Connection $connection */
+        $connection = $scope->get(Connection::class);
+        /** @var AccountContext $context */
+        $context = $scope->get(AccountContext::class);
+        /** @var TablePrefix $prefix */
+        $prefix = $scope->get(TablePrefix::class);
+        return new SealedIdProbe($connection, $context, $prefix->table('renters'));
+    }, Lifetime::Scoped);
     foreach (
         [RenterSecrets::class, RenterAccess::class, ListRenters::class, GetRenter::class, CreateRenter::class,
         UpdateRenter::class, ArchiveRenter::class, RevealRenterId::class, InviteRenter::class,
@@ -78,4 +88,4 @@ return new ModuleDefinition('Renters', static function (Container $root): void {
         rateLimit: new RateLimit(20, 60)
     ),
     new Route('POST', '/renters/' . $id . '/invite', RentersController::class, 'invite', 'renters.manage'),
-]);
+], restoreProbes: [['key' => 'renters.sealed_ids', 'service' => SealedIdProbe::class]]);

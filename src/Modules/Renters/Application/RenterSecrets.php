@@ -28,8 +28,14 @@ final class RenterSecrets
         return $sealed === null ? null : $this->cipher->decrypt($sealed, $this->scope());
     }
 
+    /** The context a sealed id number of this account is bound to; the restore check opens values with it too. */
+    public static function scopeFor(int $accountId): string
+    {
+        return 'renters.id_number|account:' . $accountId;
+    }
+
     private function scope(): string
     {
-        return 'renters.id_number|account:' . $this->context->accountId;
+        return self::scopeFor($this->context->accountId);
     }
 }
