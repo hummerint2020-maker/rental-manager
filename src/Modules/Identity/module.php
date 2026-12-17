@@ -67,6 +67,16 @@ use RentalManager\Modules\Identity\Infrastructure\WpdbRenterPortal;
 use RentalManager\Modules\Identity\Infrastructure\WpMemberProfiles;
 use RentalManager\Modules\Identity\Infrastructure\WpSessions;
 use RentalManager\Modules\Identity\Infrastructure\WpUserAccounts;
+use RentalManager\Modules\Identity\Application\CodeLogins;
+use RentalManager\Modules\Identity\Application\SignInCodes;
+use RentalManager\Modules\Identity\Application\SignInCodeSender;
+use RentalManager\Modules\Identity\Application\SignInCodeStore;
+use RentalManager\Modules\Identity\Application\SignInThrottle;
+use RentalManager\Modules\Identity\Application\SmsGateway;
+use RentalManager\Modules\Identity\Infrastructure\NoSmsGateway;
+use RentalManager\Modules\Identity\Infrastructure\WpCodeLogins;
+use RentalManager\Modules\Identity\Infrastructure\WpdbSignInCodes;
+use RentalManager\Modules\Identity\Infrastructure\WpMailSignInCodes;
 use RentalManager\Modules\Identity\Presentation\AuthController;
 use RentalManager\Modules\Identity\Presentation\InvitationsController;
 use RentalManager\Modules\Identity\Presentation\MembersController;
@@ -150,6 +160,18 @@ return new ModuleDefinition(
         $root->set(Authenticator::class, new WpAuthenticator());
         $root->set(MobileLoginFilter::class, MobileLoginFilter::class);
         $root->set(LoginThrottle::class, LoginThrottle::class);
+        $root->set(SignInThrottle::class, LoginThrottle::class);
+        $root->factory(
+            SignInCodeStore::class,
+            static fn (Container $c): SignInCodeStore => new WpdbSignInCodes(
+                $connection($c),
+                $table($c, 'sign_in_codes')
+            )
+        );
+        $root->set(SignInCodeSender::class, new WpMailSignInCodes());
+        $root->set(SmsGateway::class, new NoSmsGateway());
+        $root->set(CodeLogins::class, WpCodeLogins::class);
+        $root->set(SignInCodes::class, SignInCodes::class);
         $root->set(Hardening::class, new Hardening());
         $root->set(Sessions::class, WpSessions::class);
 
@@ -253,6 +275,22 @@ return new ModuleDefinition(
             '/auth/login',
             AuthController::class,
             'login',
+            public: true,
+            rateLimit: new RateLimit(10, 60)
+        ),
+        new Route(
+            'POST',
+            '/auth/code',
+            AuthController::class,
+            'sendCode',
+            public: true,
+            rateLimit: new RateLimit(5, 600)
+        ),
+        new Route(
+            'POST',
+            '/auth/code/verify',
+            AuthController::class,
+            'verifyCode',
             public: true,
             rateLimit: new RateLimit(10, 60)
         ),

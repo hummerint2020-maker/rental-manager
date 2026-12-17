@@ -69,6 +69,11 @@ final class ErrorMapper
             ),
             'already_member' => __('You are already a member of this account.', 'rental-manager'),
             'invalid_credentials' => __('The mobile number, email or password is incorrect.', 'rental-manager'),
+            'invalid_code' => __('The code is wrong or has expired. Ask for a new one.', 'rental-manager'),
+            'sms_unavailable' => __(
+                'Codes by text message are not available yet. Use your email or your password.',
+                'rental-manager'
+            ),
             'last_owner' => __('An account needs at least one owner.', 'rental-manager'),
             'own_role' => __('You cannot change your own role.', 'rental-manager'),
             'own_membership' => __('You cannot remove yourself from the account.', 'rental-manager'),

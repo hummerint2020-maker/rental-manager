@@ -35,7 +35,7 @@ async function signIn(page: Page, identifier: string, password: string) {
   await expect(page).toHaveURL(/\/app\/login$/);
   await page.getByLabel(ar.identifier).fill(identifier);
   await page.getByLabel(ar.password).fill(password);
-  await page.getByRole('button', { name: ar.signIn }).click();
+  await page.getByRole('button', { name: ar.signIn, exact: true }).click();
   await expect(page).toHaveURL(/\/app\/$/);
 }
 
