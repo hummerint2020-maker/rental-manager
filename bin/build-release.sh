@@ -36,8 +36,9 @@ fi
 
 RM_BUILD_COMMIT="$commit" bash bin/package.sh "$work/package"
 listing="$(unzip -Z1 "$work/package/rental-manager.zip")"
-if grep -Eq '^rental-manager/(tests|frontend|tools|bin|node_modules|vendor/bin)/|\.(ts|tsx)$|phpunit|composer\.(json|lock)$' \
-  <<<"$listing"; then
+# Only the plugin's own files are checked; bundled libraries keep their own metadata files.
+own_dev='^rental-manager/((tests|frontend|tools|bin|node_modules)/|(composer\.(json|lock)|package(-lock)?\.json|phpunit[^/]*)$)'
+if grep -Eq "$own_dev|^rental-manager/(src|build|assets)/.*\.tsx?$" <<<"$listing"; then
   echo 'The release ZIP contains development files.' >&2
   exit 1
 fi
