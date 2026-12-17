@@ -65,9 +65,10 @@ final class IsolationMatrix
 
     /**
      * @param array<string, Route> $routes
+     * @param int|null $asUser a member of account A to call every route as, in place of the fixture's role
      * @return list<string> violations
      */
-    public function run(array $routes, World $world): array
+    public function run(array $routes, World $world, ?int $asUser = null): array
     {
         $violations = [];
         $this->executed = 0;
@@ -79,7 +80,7 @@ final class IsolationMatrix
             }
             $attempt = $fixture->attempt($route, $world);
             $before = $this->snapshot();
-            $response = $this->call($route, $attempt, $world);
+            $response = $this->call($route, $attempt, $world, $asUser);
             ++$this->executed;
             if ($response->get_status() !== 404) {
                 $violations[] = sprintf('%s answered %d instead of 404.', $id, $response->get_status());
@@ -96,14 +97,14 @@ final class IsolationMatrix
         return $this->executed;
     }
 
-    private function call(Route $route, IsolationAttempt $attempt, World $world): \WP_REST_Response
+    private function call(Route $route, IsolationAttempt $attempt, World $world, ?int $asUser): \WP_REST_Response
     {
         $path = preg_replace_callback(self::PARAMETER, static function (array $match) use ($attempt): string {
             return rawurlencode($attempt->params[$match[1]] ?? throw new RuntimeException(
                 'Isolation attempt is missing path parameter ' . $match[1]
             ));
         }, $route->path);
-        wp_set_current_user($world->a->user($attempt->role));
+        wp_set_current_user($asUser ?? $world->a->user($attempt->role));
         $request = new WP_REST_Request($route->method, '/' . Route::NAMESPACE . $path);
         $request->set_header('X-RM-Account', $world->a->publicId);
         if ($route->idempotent) {

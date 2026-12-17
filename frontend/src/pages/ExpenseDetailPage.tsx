@@ -27,7 +27,9 @@ export function ExpenseDetailPage() {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
   const client = useQueryClient();
-  const canManage = (useMe().data?.current?.permissions ?? []).includes('expenses.manage');
+  const permissions = useMe().data?.current?.permissions ?? [];
+  const canManage = permissions.includes('expenses.manage');
+  const canSeeFiles = permissions.includes('documents.view');
   const [problem, setProblem] = useState<string | null>(null);
   const expense = useQuery({ queryKey: ['expense', id], queryFn: () => api<ExpenseDetail>('GET', `expenses/${id}`) });
   const refresh = () => {
@@ -153,9 +155,13 @@ export function ExpenseDetailPage() {
       {item.documents.length > 0 ? (
         <Card className="flex flex-col gap-3 p-4">
           <h2 className="font-semibold">{t('invoice')}</h2>
-          {item.documents.map((document, index) => (
-            <ProofViewer key={document.id} documentId={document.id} index={index} name={t('invoice')} />
-          ))}
+          {canSeeFiles ? (
+            item.documents.map((document, index) => (
+              <ProofViewer key={document.id} documentId={document.id} index={index} name={t('invoice')} />
+            ))
+          ) : (
+            <p className="text-sm text-slate-600">{t('filesNotForRole')}</p>
+          )}
         </Card>
       ) : null}
     </section>

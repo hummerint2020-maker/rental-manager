@@ -15,8 +15,9 @@ use RentalManager\Modules\Identity\Domain\LoginIdentifier;
 use RentalManager\Modules\Identity\Domain\Role;
 
 /**
- * Owners invite managers by email and/or mobile. Renter invitations need a renter record and arrive with the
- * Renters module (Phase 3). The token is shown once; the owner shares the link themselves (DOMAIN §4, D1).
+ * Whoever manages users invites managers or accountants (T12.3) by email and/or mobile, never above their own role.
+ * Renter invitations need a renter record and arrive with the Renters module (Phase 3). The token is shown once;
+ * the owner shares the link themselves (DOMAIN §4, D1).
  */
 final class CreateInvitation
 {
@@ -33,7 +34,8 @@ final class CreateInvitation
     public function __invoke(string $role, string $email, string $mobile): IssuedInvitation
     {
         $errors = [];
-        if ($role !== Role::Manager->value) {
+        $wanted = Role::tryFrom($role);
+        if ($wanted !== Role::Manager && $wanted !== Role::Accountant) {
             $errors['role'] = 'unsupported';
         }
         $normalizedEmail = $email === '' ? null : LoginIdentifier::email($email);
@@ -51,7 +53,7 @@ final class CreateInvitation
             throw ValidationFailed::fields($errors);
         }
         $own = Role::tryFrom($this->context->role);
-        if ($own === null || !$own->canGrant(Role::Manager)) {
+        if ($own === null || $wanted === null || !$own->canGrant($wanted)) {
             throw new PermissionDenied('permission_denied', 'Cannot invite a role above your own.');
         }
         $token = InvitationToken::generate();

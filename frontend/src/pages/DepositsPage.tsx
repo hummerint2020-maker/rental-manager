@@ -14,6 +14,7 @@ import {
   type SettlementStatus,
 } from '../deposits';
 import { useI18n } from '../i18n';
+import { useMe } from '../me';
 import { messageOf } from '../lib/errors';
 
 const PER_PAGE = 25;
@@ -94,10 +95,11 @@ export function DepositsPage() {
   );
 }
 
-/** On a contract page: what is held for it and the way into its settlement. Staff with deposits.manage only. */
+/** On a contract page: what is held for it and the way into its settlement. Only deposits.manage can start one. */
 export function DepositCard({ contractId }: { contractId: string }) {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
+  const canStart = useMe().data?.current?.permissions.includes('deposits.manage') ?? false;
   const [problem, setProblem] = useState<string | null>(null);
   const deposit = useQuery({
     queryKey: ['deposit', contractId],
@@ -130,7 +132,7 @@ export function DepositCard({ contractId }: { contractId: string }) {
             <Button variant="outline" asChild>
               <Link to={`/deposit-settlements/${data.settlement.id}`}>{t(settled ? 'viewSettlement' : 'continueSettlement')}</Link>
             </Button>
-          ) : data.moved_to === null ? (
+          ) : data.moved_to === null && canStart ? (
             <Button variant="outline" disabled={start.isPending} onClick={() => start.mutate()}>
               <PiggyBank className="size-4" aria-hidden />
               {t('startSettlement')}

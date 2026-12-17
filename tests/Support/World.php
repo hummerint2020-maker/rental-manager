@@ -13,10 +13,12 @@ final class World
     private static int $sequence = 0;
     public readonly TestAccount $a;
     public readonly TestAccount $b;
+    private WP_UnitTest_Factory $factory;
 
     public function __construct(private wpdb $db, ?WP_UnitTest_Factory $factory = null)
     {
         $factory ??= new WP_UnitTest_Factory();
+        $this->factory = $factory;
         $this->a = $this->account('A', $factory);
         $this->b = $this->account('B', $factory);
     }
@@ -66,6 +68,29 @@ final class World
             throw new RuntimeException($this->db->last_error);
         }
         return new TestAccount($account, $publicId, $renter, $users, $memberships);
+    }
+
+    /**
+     * One more active staff member in an account, for roles the default world leaves out (an accountant, T12.3).
+     *
+     * @return array{user: int, membership: int}
+     */
+    public function member(TestAccount $account, string $role): array
+    {
+        $key = strtolower(self::publicId());
+        $user = $this->factory->user->create([
+            'user_login' => $role . '_' . $key, 'user_email' => $role . '_' . $key . '@example.test',
+            'role' => 'rm_client',
+        ]);
+        if (is_wp_error($user) || !is_int($user) || $user < 1) {
+            throw new RuntimeException('Cannot create WordPress fixture user.');
+        }
+        $now = gmdate('Y-m-d H:i:s');
+        $membership = $this->insert('memberships', [
+            'account_id' => $account->id, 'public_id' => self::publicId(), 'user_id' => $user,
+            'role' => $role, 'status' => 'active', 'renter_id' => null, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        return ['user' => $user, 'membership' => $membership];
     }
 
     /** A platform admin's override for an account (DOMAIN §16); it replaces the plan value. */

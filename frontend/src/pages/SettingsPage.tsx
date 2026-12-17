@@ -92,6 +92,7 @@ function UsersCard() {
                     >
                       <option value="owner">{t('roleOwner')}</option>
                       <option value="manager">{t('roleManager')}</option>
+                      <option value="accountant">{t('roleAccountant')}</option>
                     </select>
                   )}
                 </td>
@@ -145,11 +146,12 @@ function InviteForm() {
   const client = useQueryClient();
   const [email, setEmail] = useState('');
   const [mobile, setMobile] = useState('');
+  const [role, setRole] = useState<Role>('manager');
   const [link, setLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const invite = useMutation({
-    mutationFn: () => api<{ token: string }>('POST', 'invitations', { role: 'manager', email, mobile }),
+    mutationFn: () => api<{ token: string }>('POST', 'invitations', { role, email, mobile }),
     onSuccess: ({ token }) => {
       // The token rides in the fragment, so it never reaches server logs or Referer headers.
       setLink(`${window.location.origin}${boot.basePath}invite#${token}`);
@@ -182,6 +184,22 @@ function InviteForm() {
       <div>
         <h3 className="font-bold">{t('inviteTitle')}</h3>
         <p className="text-sm text-slate-600">{t('inviteHint')}</p>
+      </div>
+      <div>
+        <Label htmlFor="invite-role">{t('role')}</Label>
+        <select
+          id="invite-role"
+          value={role}
+          onChange={(event) => setRole(event.target.value as Role)}
+          aria-describedby="invite-role-hint"
+          className="mt-1 min-h-10 w-full rounded-md border border-slate-300 bg-white ps-2 pe-7 sm:w-64"
+        >
+          <option value="manager">{t('roleManager')}</option>
+          <option value="accountant">{t('roleAccountant')}</option>
+        </select>
+        <p id="invite-role-hint" className="mt-1 text-xs text-slate-500">
+          {t(role === 'accountant' ? 'roleAccountantHint' : 'roleManagerHint')}
+        </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>

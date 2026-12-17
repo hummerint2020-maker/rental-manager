@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api';
 
-export type Role = 'owner' | 'manager' | 'renter';
+export type Role = 'owner' | 'manager' | 'accountant' | 'renter';
 /** A System Admin's live support grant shows as a `support` entry (DOMAIN §17). */
 export type MembershipRole = Role | 'support';
 export type Membership = { id: string; role: MembershipRole; account: { id: string; name: string } };

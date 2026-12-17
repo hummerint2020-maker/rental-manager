@@ -14,6 +14,8 @@ use RentalManager\Kernel\Http\Router;
 use RentalManager\Kernel\Kernel;
 use RentalManager\Kernel\Migrations\FailureState;
 use RentalManager\Kernel\Migrations\SchemaGate;
+use RentalManager\Modules\Identity\Domain\RolePermissions;
+use RentalManager\Modules\Identity\Domain\Scope;
 use RentalManager\Tests\Support\DatabaseTestCase;
 use RentalManager\Tests\Support\FixtureSchema;
 use RentalManager\Tests\Support\Isolation\IsolationAttempt;
@@ -39,6 +41,24 @@ final class IsolationMatrixTest extends DatabaseTestCase
         $matrix = new IsolationMatrix($this->db, $fixtures);
         self::assertSame([], $matrix->run($routes, new World($this->db)));
         self::assertSame(count(IsolationMatrix::targets($routes)), $matrix->executed());
+    }
+
+    public function testAnAccountantReadsNothingOfAnotherAccount(): void
+    {
+        $routes = Kernel::boot()->routes();
+        $GLOBALS['wp_rest_server'] = null;
+        $world = new World($this->db);
+        $accountant = $world->member($world->a, 'accountant')['user'];
+        $reads = array_filter(
+            $routes,
+            static fn (Route $route): bool => $route->method === 'GET' && $route->permission !== null
+                && in_array($route->permission, RolePermissions::permissions(), true)
+                && RolePermissions::scope('accountant', $route->permission) !== Scope::None
+        );
+        $fixtures = IsolationMatrix::discover(dirname(__DIR__) . '/Support/Isolation/Fixtures');
+        $matrix = new IsolationMatrix($this->db, $fixtures);
+        self::assertSame([], $matrix->run($reads, $world, $accountant));
+        self::assertGreaterThan(10, $matrix->executed());
     }
 
     public function testMatrixReportsLeakingReadsWritesAndMissingFixtures(): void
