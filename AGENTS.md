@@ -32,7 +32,7 @@ Target hosting: shared hosting first, VPS later.
 - Composer. Bundled vendor libraries are namespace-prefixed with **Strauss** into `RentalManager\Vendor\`,
   except **Action Scheduler**: ship it unchanged in `vendor/woocommerce/action-scheduler/` and load its
   `action-scheduler.php` before `plugins_loaded` completes so its shared version registry remains intact.
-- Libraries: `woocommerce/action-scheduler` (background jobs), `mpdf/mpdf` (PDF, Arabic/RTL).
+- Libraries: `woocommerce/action-scheduler` (background jobs), `mpdf/mpdf` (PDF, Arabic/RTL), `mpdf/qrcode` (receipt QR codes).
   Everything else (DI container, ULID, Money, Clock) is small in-house code in `src/Kernel`.
 - Tests: PHPUnit 10, `deptrac` (architecture rules), PHPStan level 6 with `szepeviktor/phpstan-wordpress`,
   PHP_CodeSniffer PSR-12.

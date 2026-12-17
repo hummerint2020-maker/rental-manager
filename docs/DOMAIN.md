@@ -192,7 +192,9 @@ States: `pending → approved | rejected | clarification_requested`; `clarificat
 - Verification token (Phase 12): each receipt has one random token (128 bit, URL-safe), made the first time the receipt is read
   or printed. Stored as a SHA-256 hash (public lookup) and sealed with the field key (to print the same link again); never in
   the clear, the audit log or the data export. Voiding keeps the token. The link `/app/verify/{token}` is shown only when the
-  account has the `receipts.qr` entitlement.
+  account has the `receipts.qr` entitlement; then the receipt PDF also prints it with its QR code (level M). Making a token
+  drops any receipt PDF kept from before, so the next download carries the QR code; PDFs made without the entitlement keep
+  none. The receipt screen shows the link with a copy button.
 - Public check (Phase 12): `GET /public/receipts/verify?token=` needs no sign-in and shows only the issuer name, number,
   status (with the replacing number when voided), issue and received dates, amount and the renter's name masked (first word,
   then initials). No ids, contract or unit. It works in every access mode; a purged account's receipts are gone.

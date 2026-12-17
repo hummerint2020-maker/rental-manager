@@ -12,6 +12,7 @@ use RentalManager\Kernel\Http\StreamedRestResponse;
 use RentalManager\Kernel\Kernel;
 use RentalManager\Kernel\Storage\StorageInterface;
 use RentalManager\Tests\Support\DatabaseTestCase;
+use RentalManager\Tests\Support\FixtureSchema;
 use RentalManager\Tests\Support\World;
 use ReflectionProperty;
 use WP_REST_Request;
@@ -256,6 +257,31 @@ final class ReceiptsTest extends DatabaseTestCase
         [$status] = $this->call(null, 'GET', '/receipts/' . $receipt['id'] . '/pdf');
         self::assertSame(401, $status);
         self::assertSame(1, $this->rows('documents'), 'A refused request makes no PDF.');
+    }
+
+    public function testWithReceiptsQrThePdfPrintsTheLinkAndAPdfKeptFromBeforeIsMadeAgain(): void
+    {
+        $owner = $this->world->a->user('owner');
+        $this->contract($this->renter, 'شقة 4');
+        [, $made] = $this->call($owner, 'POST', '/payments', $this->payment($this->renter, 1200000), [], 'qr-pdf-1');
+        $receipt = $made['data']['receipt']['id'];
+
+        $this->world->override($this->world->a, 'receipts.qr', 0);
+        [, $plain] = $this->pdf($owner, $receipt);
+        self::assertSame(0, $this->rows('receipt_verifications'), 'Without receipts.qr no token is made.');
+        self::assertSame(1, $this->generated());
+
+        $this->db->delete(FixtureSchema::table($this->db, 'account_overrides'), ['account_id' => $this->world->a->id]);
+        [, $body] = $this->call($owner, 'GET', '/receipts/' . $receipt);
+        self::assertNotNull($body['data']['verify_url']);
+        self::assertSame(0, $this->rows('documents'), 'The PDF kept without a QR code is dropped with the new token.');
+
+        [, $checked] = $this->pdf($owner, $receipt);
+        self::assertStringStartsWith('%PDF-', $checked);
+        self::assertSame(2, $this->generated());
+        self::assertGreaterThan(strlen($plain) + 2000, strlen($checked), 'The QR code and the link add to the page.');
+        [, $again] = $this->pdf($owner, $receipt);
+        self::assertSame($checked, $again, 'The PDF with the QR code is kept and served again.');
     }
 
     /** @return array{0: \RentalManager\Kernel\Http\FileResponse, 1: string} */

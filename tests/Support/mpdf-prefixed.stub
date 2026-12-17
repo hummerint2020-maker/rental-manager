@@ -58,3 +58,17 @@ class SimpleContainer implements ContainerInterface
 }
 
 }
+
+namespace RentalManager\Vendor\Mpdf\QrCode {
+
+/** The Strauss-prefixed `mpdf/qrcode` encoder used for the receipt QR code (PLAN T12.5). */
+class QrCode
+{
+    /** @param string $value */
+    public function __construct($value, string $level = 'L') {}
+    public function getQrSize(): int {}
+    /** @return array<int, int|bool> module values, read as `$final[$x + $y * $size + 1]` */
+    public function getFinal(): array {}
+}
+
+}

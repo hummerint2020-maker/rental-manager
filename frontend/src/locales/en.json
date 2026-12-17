@@ -756,6 +756,8 @@
   "privacyContactBody": "Questions about your data go to the account owner first, and then to the platform operator.",
   "backToSignIn": "Back to sign in",
   "verifyTitle": "Receipt check",
+  "verifyLink": "Check link",
+  "verifyLinkHint": "Anyone with this link can check that the receipt is real. The PDF prints it as a QR code.",
   "verifyValid": "This receipt is genuine and was issued by the system.",
   "verifyVoided": "This receipt has been voided.",
   "verifyReplacedBy": "It was replaced by receipt",

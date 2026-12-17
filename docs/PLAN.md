@@ -322,8 +322,8 @@ AC: a code works once, expires, and cannot be guessed within the limits; passwor
 expiry, reuse, wrong code limit, unknown login, no SMS provider, browser test.
 
 **T12.5 QR code on receipts.** When the account has `receipts.qr`, the receipt PDF prints a QR code and the short link
-from T12.1; the receipt screen shows the link with a copy button. Needs the `mpdf/qrcode` package `[AHMED: approve
-the package]`.
+from T12.1; the receipt screen shows the link with a copy button. Uses the `mpdf/qrcode` package (LGPL-2.1-or-later),
+approved by Ahmed on 2026-12-17.
 AC: the QR decodes to the verification link; receipts of accounts without `receipts.qr` are unchanged.
 
 ---

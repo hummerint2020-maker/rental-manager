@@ -7,6 +7,7 @@ namespace RentalManager\Tests\Unit;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use RentalManager\Kernel\Clock\FrozenClock;
+use RentalManager\Kernel\Db\UnitOfWork;
 use RentalManager\Kernel\Entitlements\Entitlements;
 use RentalManager\Kernel\Money\Money;
 use RentalManager\Kernel\Security\FieldCipher;
@@ -17,11 +18,21 @@ use RentalManager\Modules\Billing\Application\ReceiptVerifications;
 use RentalManager\Modules\Billing\Application\VerifyReceipt;
 use RentalManager\Modules\Billing\Domain\Receipt;
 use RentalManager\Modules\Billing\Domain\ReceiptStatus;
+use RentalManager\Modules\Documents\Api\DocumentFile;
+use RentalManager\Modules\Documents\Api\GeneratedDocuments;
 use RentalManager\Tests\Support\MemoryVerificationStore;
 
 /** Verification tokens (PLAN T12.1): shape, sealing, and the race between two first reads. */
 final class ReceiptVerificationsTest extends TestCase
 {
+    /** @var \ArrayObject<int, string> */
+    private \ArrayObject $discarded;
+
+    protected function setUp(): void
+    {
+        $this->discarded = new \ArrayObject();
+    }
+
     public function testATokenIs128RandomBitsAndIsStoredOnlyHashedAndSealed(): void
     {
         $store = new MemoryVerificationStore();
@@ -35,6 +46,21 @@ final class ReceiptVerificationsTest extends TestCase
         self::assertSame('sealed[receipts.verify_token|account:3]:' . strrev($token), $store->rows[7]['sealed']);
         self::assertSame($token, $verifications->token($this->receipt(7)), 'A second read returns the same token.');
         self::assertNotSame($token, $verifications->token($this->receipt(8)));
+    }
+
+    public function testTheFirstTokenDropsAPdfKeptWithoutAQrCode(): void
+    {
+        $store = new MemoryVerificationStore();
+        $verifications = $this->verifications($store);
+        $verifications->token($this->receipt(7));
+        $verifications->token($this->receipt(7));
+        self::assertSame(['receipt_pdf/receipt/7'], $this->discarded->getArrayCopy(), 'Only the first token drops it.');
+
+        $this->discarded->exchangeArray([]);
+        $store = new MemoryVerificationStore();
+        $store->racer = 'sealed[receipts.verify_token|account:3]:' . strrev('AAAAAAAAAAAAAAAAAAAAAA');
+        $this->verifications($store)->token($this->receipt(9));
+        self::assertSame([], $this->discarded->getArrayCopy(), 'The losing request leaves it to the winner.');
     }
 
     public function testWhenAnotherRequestStoresATokenFirstItsTokenIsUsed(): void
@@ -108,13 +134,55 @@ final class ReceiptVerificationsTest extends TestCase
                 return $key === Entitlements::RECEIPTS_QR && $this->qr;
             }
         };
+        $documents = new class ($this->discarded) implements GeneratedDocuments {
+            /** @param \ArrayObject<int, string> $discarded */
+            public function __construct(private readonly \ArrayObject $discarded)
+            {
+            }
+
+            public function find(string $type, string $ownerType, int $ownerId): ?DocumentFile
+            {
+                return null;
+            }
+
+            public function store(
+                string $type,
+                string $contents,
+                string $name,
+                string $ownerType,
+                int $ownerId,
+                ?int $renterId
+            ): DocumentFile {
+                throw new \LogicException('Not used.');
+            }
+
+            public function discard(string $type, string $ownerType, int $ownerId): void
+            {
+                $this->discarded->append($type . '/' . $ownerType . '/' . $ownerId);
+            }
+        };
         return new ReceiptVerifications(
             $store,
             $cipher,
             $links,
             $entitlements,
             new AccountContext(3, 1, 1, 'owner', 'user'),
-            new FrozenClock(new DateTimeImmutable('2026-12-17T10:00:00Z'))
+            new FrozenClock(new DateTimeImmutable('2026-12-17T10:00:00Z')),
+            $documents,
+            new class implements UnitOfWork {
+                public function run(callable $work): mixed
+                {
+                    return $work();
+                }
+
+                public function recordEvent(object $event): void
+                {
+                }
+
+                public function recordAudit(array $entry): void
+                {
+                }
+            }
         );
     }
 
