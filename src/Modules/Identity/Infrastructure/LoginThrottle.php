@@ -6,6 +6,7 @@ namespace RentalManager\Modules\Identity\Infrastructure;
 
 use RentalManager\Kernel\Http\RateLimit;
 use RentalManager\Kernel\Http\RateLimiter;
+use RentalManager\Modules\Identity\Application\SignInThrottle;
 use RentalManager\Modules\Identity\Domain\LoginIdentifier;
 use WP_Error;
 use WP_User;
@@ -14,15 +15,18 @@ use WP_User;
  * Failed sign-in throttle on WordPress's `authenticate` filter (T11.1), so it covers the app's /auth/login and
  * wp-login.php alike. Failures are counted per login (email, mobile or user name, normalized) and per IP. Once
  * either is full the attempt is refused until the window ends, even with the right password, so a lockout says
- * nothing about the password. A success clears the login's count.
+ * nothing about the password. A success clears the login's count. Sign-in codes (T12.4) count against the same
+ * buckets, and a login gets at most three codes in 15 minutes.
  */
-final class LoginThrottle
+final class LoginThrottle implements SignInThrottle
 {
     public const LOCKED = 'rm_login_locked';
     /** Five wrong passwords for one login in 15 minutes. */
     public const PER_LOGIN = [5, 900];
     /** Twenty wrong passwords from one address in 15 minutes, against any logins. */
     public const PER_IP = [20, 900];
+    /** Three codes sent to one login in 15 minutes. */
+    public const CODES_PER_LOGIN = [3, 900];
 
     public function __construct(private readonly RateLimiter $limiter)
     {
@@ -60,10 +64,42 @@ final class LoginThrottle
         return $user;
     }
 
-    /** @return non-empty-list<array{0: string, 1: RateLimit}> the login's bucket first */
-    private function buckets(string $login): array
+    public function blocked(string $login): ?int
     {
-        $buckets = [['login-fail:' . self::normalize($login), new RateLimit(...self::PER_LOGIN)]];
+        foreach ($this->buckets($login, false) as [$bucket, $limit]) {
+            $retry = $this->limiter->blocked($bucket, $limit);
+            if ($retry !== null) {
+                return $retry;
+            }
+        }
+        return null;
+    }
+
+    public function failed(string $login): void
+    {
+        foreach ($this->buckets($login, false) as [$bucket, $limit]) {
+            $this->limiter->record($bucket, $limit);
+        }
+    }
+
+    public function succeeded(string $login): void
+    {
+        $this->limiter->clear($this->buckets($login, false)[0][0]);
+    }
+
+    public function codeSent(string $login): void
+    {
+        $this->limiter->hit('login-code:' . $login, new RateLimit(...self::CODES_PER_LOGIN));
+    }
+
+    /**
+     * @param string $login as typed, or already normalized (`email:…`, `mobile:…`) when $raw is false
+     * @return non-empty-list<array{0: string, 1: RateLimit}> the login's bucket first
+     */
+    private function buckets(string $login, bool $raw = true): array
+    {
+        $key = $raw ? self::normalize($login) : $login;
+        $buckets = [['login-fail:' . $key, new RateLimit(...self::PER_LOGIN)]];
         $peer = $_SERVER['REMOTE_ADDR'] ?? null;
         if (is_string($peer) && filter_var($peer, FILTER_VALIDATE_IP)) {
             $buckets[] = ['login-fail-ip:' . $peer, new RateLimit(...self::PER_IP)];

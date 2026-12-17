@@ -11,14 +11,16 @@ use RentalManager\Kernel\Http\Response;
 use RentalManager\Modules\Identity\Application\AcceptInvitation;
 use RentalManager\Modules\Identity\Application\LogIn;
 use RentalManager\Modules\Identity\Application\LogOut;
+use RentalManager\Modules\Identity\Application\SignInCodes;
 
-/** Public sign-in, sign-out and invitation acceptance. Sign-in and acceptance are rate limited per IP. */
+/** Public sign-in (password or one-time code), sign-out and invitation acceptance, rate limited per IP. */
 final class AuthController extends BaseController
 {
     public function __construct(
         private readonly AcceptInvitation $accept,
         private readonly LogIn $login,
-        private readonly LogOut $logout
+        private readonly LogOut $logout,
+        private readonly SignInCodes $codes
     ) {
     }
 
@@ -40,6 +42,28 @@ final class AuthController extends BaseController
         $remember = $input->bool('remember', false);
         $input->validate();
         $result = ($this->login)((string) $identifier, self::password($request, true), $remember ?? false);
+        return $this->ok(['nonce' => $result['nonce']]);
+    }
+
+    /** Answers 202 whether or not the login exists (PLAN T12.4). */
+    public function sendCode(Request $request): Response
+    {
+        $input = $this->input($request->body())->only('identifier', 'locale');
+        $identifier = $input->string('identifier', true, 190);
+        $locale = $input->string('locale', false, 5);
+        $input->validate();
+        $this->codes->send((string) $identifier, (string) $locale);
+        return new Response(202, ['sent' => true]);
+    }
+
+    public function verifyCode(Request $request): Response
+    {
+        $input = $this->input($request->body())->only('identifier', 'code', 'remember');
+        $identifier = $input->string('identifier', true, 190);
+        $code = $input->string('code', true, 12);
+        $remember = $input->bool('remember', false);
+        $input->validate();
+        $result = $this->codes->verify((string) $identifier, (string) $code, $remember ?? false);
         return $this->ok(['nonce' => $result['nonce']]);
     }
 

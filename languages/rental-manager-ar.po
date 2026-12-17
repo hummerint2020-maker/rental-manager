@@ -258,6 +258,12 @@ msgstr "أنت عضو في هذا الحساب بالفعل."
 msgid "The mobile number, email or password is incorrect."
 msgstr "رقم الموبايل أو البريد الإلكتروني أو كلمة المرور غير صحيحة."
 
+msgid "The code is wrong or has expired. Ask for a new one."
+msgstr "الرمز غير صحيح أو انتهت صلاحيته. اطلب رمزًا جديدًا."
+
+msgid "Codes by text message are not available yet. Use your email or your password."
+msgstr "إرسال الرموز برسالة نصية غير متاح بعد. استخدم بريدك الإلكتروني أو كلمة المرور."
+
 msgid "An account needs at least one owner."
 msgstr "يجب أن يكون للحساب مالك واحد على الأقل."
 
