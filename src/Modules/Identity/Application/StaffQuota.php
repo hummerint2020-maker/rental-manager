@@ -13,9 +13,9 @@ use RentalManager\Kernel\Sequences\Sequences;
 use RentalManager\Modules\Identity\Domain\Role;
 
 /**
- * `users.max` (DOMAIN §16) counts owners and managers. A staff invitation that is still usable holds a seat, so an
- * owner cannot send more invitations than the plan allows. Checked inside the caller's unit of work, under the
- * account's `users.quota` sequence row, so two invitations at once run one after the other.
+ * `users.max` (DOMAIN §16) counts owners, managers and accountants. A staff invitation that is still usable holds a
+ * seat, so an owner cannot send more invitations than the plan allows. Checked inside the caller's unit of work,
+ * under the account's `users.quota` sequence row, so two invitations at once run one after the other.
  */
 final class StaffQuota implements StaffMeter
 {
@@ -49,7 +49,7 @@ final class StaffQuota implements StaffMeter
 
     private function seats(DateTimeImmutable $now): int
     {
-        $staff = [Role::Owner->value, Role::Manager->value];
+        $staff = [Role::Owner->value, Role::Manager->value, Role::Accountant->value];
         $used = 0;
         foreach ($this->memberships->active() as $membership) {
             $used += in_array($membership->role, $staff, true) ? 1 : 0;

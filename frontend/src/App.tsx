@@ -184,7 +184,7 @@ function Guarded() {
             <Route path="/receipts/:id" element={<ReceiptDetailPage />} />
           </>
         ) : null}
-        {data.current.permissions.includes('deposits.manage') ? (
+        {data.current.permissions.includes('deposits.view') ? (
           <>
             <Route path="/deposits" element={<DepositsPage />} />
             <Route path="/deposit-settlements/:id" element={<DepositSettlementPage />} />

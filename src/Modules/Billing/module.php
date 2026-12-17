@@ -348,8 +348,8 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
         'payments.approve',
         idempotent: true
     ),
-    new Route('GET', '/deposits', DepositsController::class, 'index', 'deposits.manage'),
-    new Route('GET', '/contracts/' . $id . '/deposit', DepositsController::class, 'contract', 'deposits.manage'),
+    new Route('GET', '/deposits', DepositsController::class, 'index', 'deposits.view'),
+    new Route('GET', '/contracts/' . $id . '/deposit', DepositsController::class, 'contract', 'deposits.view'),
     new Route(
         'POST',
         '/contracts/' . $id . '/deposit-settlement',
@@ -358,7 +358,7 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
         'deposits.manage',
         idempotent: true
     ),
-    new Route('GET', '/deposit-settlements/' . $id, DepositsController::class, 'show', 'deposits.manage'),
+    new Route('GET', '/deposit-settlements/' . $id, DepositsController::class, 'show', 'deposits.view'),
     new Route(
         'PUT',
         '/deposit-settlements/' . $id,

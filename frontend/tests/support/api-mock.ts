@@ -1,6 +1,6 @@
 import type { Page, Request } from '@playwright/test';
 
-export type Role = 'owner' | 'manager' | 'renter';
+export type Role = 'owner' | 'manager' | 'accountant' | 'renter';
 type Membership = { id: string; role: Role; account: { id: string; name: string } };
 
 export const ACCOUNT_A = '01JAAAAAAAAAAAAAAAAAAAAAAA';
@@ -22,14 +22,18 @@ export function me(memberships: Membership[], current: Membership | null, locale
           'account.settings.manage', 'account.users.manage', 'units.view', 'units.manage',
           'renters.view', 'renters.manage', 'renters.sensitive.view', 'contracts.view', 'contracts.manage',
           'charges.view', 'charges.manage', 'payments.view', 'payments.approve', 'payments.reverse', 'receipts.view',
-          'documents.view', 'documents.manage', 'deposits.manage', 'expenses.view', 'expenses.manage',
+          'documents.view', 'documents.manage', 'deposits.view', 'deposits.manage', 'expenses.view', 'expenses.manage',
           'maintenance.view', 'maintenance.create', 'maintenance.manage', 'notifications.view', 'activity.view',
         ],
         manager: [
           'units.view', 'units.manage', 'renters.view', 'renters.manage', 'renters.sensitive.view', 'contracts.view',
           'contracts.manage', 'charges.view', 'charges.manage', 'payments.view', 'payments.approve', 'receipts.view',
-          'documents.view', 'documents.manage', 'deposits.manage', 'expenses.view', 'expenses.manage',
+          'documents.view', 'documents.manage', 'deposits.view', 'deposits.manage', 'expenses.view', 'expenses.manage',
           'maintenance.view', 'maintenance.create', 'maintenance.manage', 'notifications.view', 'activity.view',
+        ],
+        accountant: [
+          'units.view', 'renters.view', 'contracts.view', 'charges.view', 'payments.view', 'receipts.view',
+          'deposits.view', 'expenses.view', 'reports.view',
         ],
         renter: ['units.view', 'renters.view', 'renters.sensitive.view', 'contracts.view', 'charges.view', 'payments.view',
           'receipts.view', 'payments.submit', 'documents.view', 'maintenance.view', 'maintenance.create',

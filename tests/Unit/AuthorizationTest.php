@@ -30,47 +30,49 @@ use RentalManager\Modules\Identity\Domain\Scope;
 final class AuthorizationTest extends TestCase
 {
     /**
-     * DOMAIN §2, copied by hand: owner, manager, renter. "own" = renter's own scope, "-" = denied.
+     * DOMAIN §2, copied by hand: owner, manager, accountant, renter. Accountants (T12.3) only read the money side.
+     * "own" = renter's own scope, "-" = denied.
      * maintenance.create is the renter's "own view + create" split out of maintenance.manage. notifications.view
      * (T8.1) lets every member read and mark their own notifications. activity.view (T8.4) is the staff timeline.
      */
     private const EXPECTED = [
-        'units.view' => ['all', 'all', 'own'],
-        'units.manage' => ['all', 'all', '-'],
-        'renters.view' => ['all', 'all', 'own'],
-        'renters.manage' => ['all', 'all', '-'],
-        'renters.sensitive.view' => ['all', 'all', 'own'],
-        'contracts.view' => ['all', 'all', 'own'],
-        'contracts.manage' => ['all', 'all', '-'],
-        'charges.view' => ['all', 'all', 'own'],
-        'charges.manage' => ['all', 'all', '-'],
-        'payments.view' => ['all', 'all', 'own'],
-        'payments.submit' => ['-', '-', 'own'],
-        'payments.approve' => ['all', 'all', '-'],
-        'payments.reverse' => ['all', '-', '-'],
-        'receipts.view' => ['all', 'all', 'own'],
-        'deposits.manage' => ['all', 'all', '-'],
-        'expenses.view' => ['all', 'all', '-'],
-        'expenses.manage' => ['all', 'all', '-'],
-        'maintenance.view' => ['all', 'all', 'own'],
-        'maintenance.create' => ['all', 'all', 'own'],
-        'maintenance.manage' => ['all', 'all', '-'],
-        'documents.view' => ['all', 'all', 'own'],
-        'documents.manage' => ['all', 'all', '-'],
-        'reports.view' => ['all', 'all', '-'],
-        'notifications.view' => ['all', 'all', 'own'],
-        'activity.view' => ['all', 'all', '-'],
-        'account.users.manage' => ['all', '-', '-'],
-        'account.settings.manage' => ['all', '-', '-'],
-        'account.export' => ['all', '-', '-'],
-        'account.support.approve' => ['all', '-', '-'],
+        'units.view' => ['all', 'all', 'all', 'own'],
+        'units.manage' => ['all', 'all', '-', '-'],
+        'renters.view' => ['all', 'all', 'all', 'own'],
+        'renters.manage' => ['all', 'all', '-', '-'],
+        'renters.sensitive.view' => ['all', 'all', '-', 'own'],
+        'contracts.view' => ['all', 'all', 'all', 'own'],
+        'contracts.manage' => ['all', 'all', '-', '-'],
+        'charges.view' => ['all', 'all', 'all', 'own'],
+        'charges.manage' => ['all', 'all', '-', '-'],
+        'payments.view' => ['all', 'all', 'all', 'own'],
+        'payments.submit' => ['-', '-', '-', 'own'],
+        'payments.approve' => ['all', 'all', '-', '-'],
+        'payments.reverse' => ['all', '-', '-', '-'],
+        'receipts.view' => ['all', 'all', 'all', 'own'],
+        'deposits.view' => ['all', 'all', 'all', '-'],
+        'deposits.manage' => ['all', 'all', '-', '-'],
+        'expenses.view' => ['all', 'all', 'all', '-'],
+        'expenses.manage' => ['all', 'all', '-', '-'],
+        'maintenance.view' => ['all', 'all', '-', 'own'],
+        'maintenance.create' => ['all', 'all', '-', 'own'],
+        'maintenance.manage' => ['all', 'all', '-', '-'],
+        'documents.view' => ['all', 'all', '-', 'own'],
+        'documents.manage' => ['all', 'all', '-', '-'],
+        'reports.view' => ['all', 'all', 'all', '-'],
+        'notifications.view' => ['all', 'all', '-', 'own'],
+        'activity.view' => ['all', 'all', '-', '-'],
+        'account.users.manage' => ['all', '-', '-', '-'],
+        'account.settings.manage' => ['all', '-', '-', '-'],
+        'account.export' => ['all', '-', '-', '-'],
+        'account.support.approve' => ['all', '-', '-', '-'],
     ];
 
     /** @return iterable<string, array{string, string, string}> */
     public static function matrix(): iterable
     {
         foreach (self::EXPECTED as $permission => $cells) {
-            foreach (['owner', 'manager', 'renter'] as $index => $role) {
+            foreach (['owner', 'manager', 'accountant', 'renter'] as $index => $role) {
                 yield $role . ' ' . $permission => [$role, $permission, $cells[$index]];
             }
         }
@@ -123,6 +125,10 @@ final class AuthorizationTest extends TestCase
         self::assertTrue(Role::Manager->canGrant(Role::Manager));
         self::assertFalse(Role::Manager->canGrant(Role::Owner));
         self::assertFalse(Role::Renter->canGrant(Role::Manager));
+        self::assertTrue(Role::Manager->canGrant(Role::Accountant));
+        self::assertTrue(Role::Accountant->canGrant(Role::Renter));
+        self::assertFalse(Role::Accountant->canGrant(Role::Manager));
+        self::assertFalse(Role::Renter->canGrant(Role::Accountant));
     }
 
     public function testReadOnlyRejectsWritesExceptExport(): void

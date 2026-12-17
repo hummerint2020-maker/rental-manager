@@ -308,8 +308,8 @@ Tests: valid, voided, replaced, unknown, malformed, limit, headers, browser test
 
 **T12.3 Accountant role.** Expose `accountant` (DOMAIN §1 reserved it). Read-only on money: units, renters (not
 sensitive fields), contracts, charges, payments, receipts, statements, deposits view, expenses and reports; no writes,
-no documents, no users, settings, export or support. Ranked between renter and manager, so owners and managers can
-invite one. Invite form, members list and navigation show it.
+no documents, no users, settings, export or support. Ranked between renter and manager; whoever manages users (the
+owner today) can invite one or move a member to it. Invite form, members list and navigation show it.
 AC: every write route answers 403 for an accountant; isolation matrix covers the role. Tests: permission-denied per
 module, invite and role change, `/me` permissions, browser test of the trimmed navigation.
 

@@ -8,7 +8,7 @@ import { useI18n } from '../i18n';
 import { canOpenSettings, type Me } from '../me';
 import { cn } from '../lib/utils';
 
-/** Owners and managers: a sidebar on the start side, the page beside it. */
+/** Owners, managers and accountants: a sidebar on the start side, the page beside it. */
 export function OwnerLayout({ me, children }: { me: Me; children: ReactNode }) {
   const { t } = useI18n();
   const link = ({ isActive }: { isActive: boolean }) =>
@@ -52,7 +52,7 @@ export function OwnerLayout({ me, children }: { me: Me; children: ReactNode }) {
           {t('receipts')}
         </NavLink>
       ) : null}
-      {me.current?.permissions.includes('deposits.manage') ? (
+      {me.current?.permissions.includes('deposits.view') ? (
         <NavLink to="/deposits" className={link}>
           <PiggyBank className="size-4" aria-hidden />
           {t('deposits')}
