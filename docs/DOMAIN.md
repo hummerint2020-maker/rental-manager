@@ -186,6 +186,9 @@ States: `pending → approved | rejected | clarification_requested`; `clarificat
   or printed. Stored as a SHA-256 hash (public lookup) and sealed with the field key (to print the same link again); never in
   the clear, the audit log or the data export. Voiding keeps the token. The link `/app/verify/{token}` is shown only when the
   account has the `receipts.qr` entitlement.
+- Public check (Phase 12): `GET /public/receipts/verify?token=` needs no sign-in and shows only the issuer name, number,
+  status (with the replacing number when voided), issue and received dates, amount and the renter's name masked (first word,
+  then initials). No ids, contract or unit. It works in every access mode; a purged account's receipts are gone.
 
 ## 12. Deposits
 

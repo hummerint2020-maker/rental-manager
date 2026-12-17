@@ -299,10 +299,10 @@ Tests: issue, lazy backfill, entitlement on/off, export leaves the token out.
 
 **T12.2 Public verification page.** `GET /public/receipts/verify?token=…` without sign-in and SPA route `/verify/:token`
 (Arabic and English). Shows issuer name, receipt number, status (valid or voided, with the replacing number), issue and
-received dates, amount and a masked renter name (first name + first letter of the rest). Unknown, malformed and
-rate-limited tokens get the same generic answer. Headers: `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow`,
-`Referrer-Policy: no-referrer`; the page adds `<meta name="robots" content="noindex">`. Per-IP limit 30 lookups in
-10 minutes. Works whatever the account's access mode.
+received dates, amount and a masked renter name (first name + first letter of the rest). Unknown and malformed tokens
+get the same 404; over the per-IP limit of 30 lookups in 10 minutes the answer is 429. Headers: `Cache-Control: no-store`,
+`X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: no-referrer`; every app page carries `noindex`. Works whatever the
+account's access mode.
 AC: no other receipt data, no ids, no contract or unit details; timing does not reveal whether a token exists.
 Tests: valid, voided, replaced, unknown, malformed, limit, headers, browser test of the page.
 

@@ -14,6 +14,7 @@ use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Kernel\Time\LocalDate;
 use RentalManager\Modules\Billing\Application\ReceiptLinks;
 use RentalManager\Modules\Billing\Application\ReceiptVerifications;
+use RentalManager\Modules\Billing\Application\VerifyReceipt;
 use RentalManager\Modules\Billing\Domain\Receipt;
 use RentalManager\Modules\Billing\Domain\ReceiptStatus;
 use RentalManager\Tests\Support\MemoryVerificationStore;
@@ -59,6 +60,14 @@ final class ReceiptVerificationsTest extends TestCase
         foreach (['', 'short', str_repeat('a', 23), str_repeat('a', 21) . '/', str_repeat('a', 21) . '='] as $bad) {
             self::assertFalse(ReceiptVerifications::wellFormed($bad), $bad);
         }
+    }
+
+    public function testThePublicCheckMasksTheRentersName(): void
+    {
+        self::assertSame('منى ع. ح.', VerifyReceipt::mask('منى علي حسن'));
+        self::assertSame('Sara K.', VerifyReceipt::mask("  Sara\t Khaled "));
+        self::assertSame('منى', VerifyReceipt::mask('منى'));
+        self::assertSame('', VerifyReceipt::mask('   '));
     }
 
     private function verifications(MemoryVerificationStore $store, bool $qr = true): ReceiptVerifications

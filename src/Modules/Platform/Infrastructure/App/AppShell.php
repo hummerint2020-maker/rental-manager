@@ -21,12 +21,14 @@ final class AppShell
      * Security headers on every shell page (T11.1). The page may not be framed (clickjacking), the invitation
      * token in /app/invite never leaves the site as a Referer, and no plugin or base tag can change where the app
      * loads from. Scripts are not restricted here: the bundle URL comes from plugins_url(), which a CDN may change.
+     * No app page is meant for search engines, the public receipt check at /app/verify included (T12.2).
      */
     public const SECURITY_HEADERS = [
         'X-Content-Type-Options' => 'nosniff',
         'X-Frame-Options' => 'DENY',
         'Content-Security-Policy' => "frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'",
         'Referrer-Policy' => 'same-origin',
+        'X-Robots-Tag' => 'noindex, nofollow',
     ];
 
     public function __construct(private readonly SchemaGate $schema, private readonly string $pluginFile)
