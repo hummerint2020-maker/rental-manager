@@ -38,6 +38,9 @@ use RentalManager\Modules\Billing\Application\ReceiptPdfRenderer;
 use RentalManager\Modules\Billing\Application\ReceiptPdfs;
 use RentalManager\Modules\Billing\Application\ReceiptReads;
 use RentalManager\Modules\Billing\Application\ReceiptStore;
+use RentalManager\Modules\Billing\Application\ReceiptLinks;
+use RentalManager\Modules\Billing\Application\ReceiptVerifications;
+use RentalManager\Modules\Billing\Application\ReceiptVerificationStore;
 use RentalManager\Modules\Billing\Application\PasswordCheck;
 use RentalManager\Modules\Billing\Application\PaymentSubmissions;
 use RentalManager\Modules\Billing\Application\RecordPayment;
@@ -61,6 +64,8 @@ use RentalManager\Modules\Billing\Infrastructure\WpdbDeposits;
 use RentalManager\Modules\Billing\Infrastructure\WpdbDepositTransfers;
 use RentalManager\Modules\Billing\Infrastructure\MpdfReceipts;
 use RentalManager\Modules\Billing\Infrastructure\WpdbReceipts;
+use RentalManager\Modules\Billing\Infrastructure\WpdbReceiptVerifications;
+use RentalManager\Modules\Billing\Infrastructure\WpReceiptLinks;
 use RentalManager\Modules\Billing\Infrastructure\WpdbStatements;
 use RentalManager\Modules\Billing\Infrastructure\WpdbSubmissions;
 use RentalManager\Modules\Billing\Infrastructure\WpPasswordCheck;
@@ -124,6 +129,17 @@ return new ModuleDefinition('Billing', static function (Container $root): void {
         $ids = $scope->get(Ulid::class);
         return new WpdbReceipts($connection, $context, $prefix->table('receipts'), $ids);
     }, Lifetime::Scoped);
+    $root->factory(ReceiptVerificationStore::class, static function (Container $scope): ReceiptVerificationStore {
+        /** @var Connection $connection */
+        $connection = $scope->get(Connection::class);
+        /** @var AccountContext $context */
+        $context = $scope->get(AccountContext::class);
+        /** @var TablePrefix $prefix */
+        $prefix = $scope->get(TablePrefix::class);
+        return new WpdbReceiptVerifications($connection, $context, $prefix->table('receipt_verifications'));
+    }, Lifetime::Scoped);
+    $root->set(ReceiptLinks::class, WpReceiptLinks::class, Lifetime::Scoped);
+    $root->set(ReceiptVerifications::class, ReceiptVerifications::class, Lifetime::Scoped);
     $root->set(ChargeLedger::class, ChargeLedger::class, Lifetime::Scoped);
     $root->set(LateFeeTerms::class, LeaseLateFeeTerms::class, Lifetime::Scoped);
     $root->set(LateFees::class, LateFees::class, Lifetime::Scoped);

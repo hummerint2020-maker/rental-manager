@@ -17,7 +17,8 @@ final class ReceiptReads
     public function __construct(
         private readonly ReceiptStore $receipts,
         private readonly Parties $parties,
-        private readonly AccountContext $context
+        private readonly AccountContext $context,
+        private readonly ReceiptVerifications $verifications
     ) {
     }
 
@@ -65,6 +66,7 @@ final class ReceiptReads
                 'number' => $replacement->number,
             ],
             'snapshot' => $receipt->snapshot,
+            'verify_url' => $this->verifications->link($receipt),
         ];
     }
 

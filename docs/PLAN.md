@@ -292,7 +292,7 @@ Design notes: DOMAIN §2 (roles), §4 (identity), §11 (receipts). Entitlement `
 
 **T12.1 Receipt verification tokens.** Every receipt gets a random verification token (≥128 bit, URL-safe).
 Stored twice: as a SHA-256 hash (UNIQUE, for lookup) and encrypted with `FieldCipher` (so a lost PDF can be made again
-with the same link). New receipts get it in `ReceiptIssuer`; older receipts get one the first time they are read.
+with the same link). A receipt gets its token the first time it is read or printed, so older receipts get one too.
 The receipt API returns `verify_url` only when the account has `receipts.qr`.
 AC: two receipts never share a token; the raw token is never logged, audited or exported; voiding keeps the token.
 Tests: issue, lazy backfill, entitlement on/off, export leaves the token out.
