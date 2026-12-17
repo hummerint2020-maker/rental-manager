@@ -10,6 +10,7 @@ use RentalManager\Kernel\Container\Lifetime;
 use RentalManager\Kernel\Container\ModuleDefinition;
 use RentalManager\Kernel\Db\Connection;
 use RentalManager\Kernel\Db\TablePrefix;
+use RentalManager\Kernel\Entitlements\StaffMeter;
 use RentalManager\Kernel\Http\RateLimit;
 use RentalManager\Kernel\Http\Route;
 use RentalManager\Kernel\Id\Ulid;
@@ -141,6 +142,7 @@ return new ModuleDefinition(
         $root->set(Sessions::class, WpSessions::class);
 
         $root->set(StaffQuota::class, StaffQuota::class, Lifetime::Scoped);
+        $root->set(StaffMeter::class, StaffQuota::class, Lifetime::Scoped);
         $root->set(CreateInvitation::class, CreateInvitation::class, Lifetime::Scoped);
         $root->set(CreateRenterInvitation::class, CreateRenterInvitation::class, Lifetime::Scoped);
         $root->factory(RenterPortal::class, static function (Container $scope) use ($connection, $table): RenterPortal {

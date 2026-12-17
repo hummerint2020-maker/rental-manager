@@ -298,3 +298,219 @@ msgstr ""
 
 msgid "The contract has no deposit charge to hold this amount."
 msgstr ""
+
+msgid "All accounts"
+msgstr ""
+
+msgid "Name or account id"
+msgstr ""
+
+msgid "Filter"
+msgstr ""
+
+msgid "Account"
+msgstr ""
+
+msgid "Account id"
+msgstr ""
+
+msgid "Plan"
+msgstr ""
+
+msgid "Subscription"
+msgstr ""
+
+msgid "Ends"
+msgstr ""
+
+msgid "Account status"
+msgstr ""
+
+msgid "Access"
+msgstr ""
+
+msgid "No accounts match."
+msgstr ""
+
+msgid "Platform settings"
+msgstr ""
+
+msgid "Grace days after a paid period ends"
+msgstr ""
+
+msgid "Message during a trial"
+msgstr ""
+
+msgid "Message during the grace period"
+msgstr ""
+
+msgid "Message in read-only mode"
+msgstr ""
+
+msgid "Message for a suspended account"
+msgstr ""
+
+msgid "Save settings"
+msgstr ""
+
+msgid "No account with this id."
+msgstr ""
+
+msgid "Usage and limits"
+msgstr ""
+
+msgid "Limit"
+msgstr ""
+
+msgid "Value"
+msgstr ""
+
+msgid "Used"
+msgstr ""
+
+msgid "On"
+msgstr ""
+
+msgid "Off"
+msgstr ""
+
+msgid "Actions"
+msgstr ""
+
+msgid "Every change needs a reason and is kept in the audit log."
+msgstr ""
+
+msgid "Extend subscription"
+msgstr ""
+
+msgid "Active until (UTC date)"
+msgstr ""
+
+msgid "Change plan"
+msgstr ""
+
+msgid "Reactivate account"
+msgstr ""
+
+msgid "Suspend account"
+msgstr ""
+
+msgid "Grant override"
+msgstr ""
+
+msgid "Value (0 or 1 for a feature)"
+msgstr ""
+
+msgid "Expires (optional)"
+msgstr ""
+
+msgid "Overrides"
+msgstr ""
+
+msgid "No overrides."
+msgstr ""
+
+msgid "Reason"
+msgstr ""
+
+msgid "Granted"
+msgstr ""
+
+msgid "Expires"
+msgstr ""
+
+msgid "State"
+msgstr ""
+
+msgid "Revoked"
+msgstr ""
+
+msgid "Live"
+msgstr ""
+
+msgid "Expired"
+msgstr ""
+
+msgid "Revoke"
+msgstr ""
+
+msgid "Recent audit log"
+msgstr ""
+
+msgid "When (UTC)"
+msgstr ""
+
+msgid "Action"
+msgstr ""
+
+msgid "By"
+msgstr ""
+
+msgid "Saved."
+msgstr ""
+
+msgid "That override is no longer live."
+msgstr ""
+
+msgid "The change could not be saved. Nothing was changed; please try again."
+msgstr ""
+
+msgid "Enter a reason of up to 500 characters."
+msgstr ""
+
+msgid "Pick today or a later date."
+msgstr ""
+
+msgid "Pick one of the plans."
+msgstr ""
+
+msgid "Pick one of the limits."
+msgstr ""
+
+msgid "Enter a whole number; a feature takes 0 or 1."
+msgstr ""
+
+msgid "Any"
+msgstr ""
+
+msgid "Active"
+msgstr ""
+
+msgid "Suspended"
+msgstr ""
+
+msgid "Closed"
+msgstr ""
+
+msgid "Trial"
+msgstr ""
+
+msgid "Past due"
+msgstr ""
+
+msgid "Cancelled"
+msgstr ""
+
+msgid "Full"
+msgstr ""
+
+msgid "Read-only"
+msgstr ""
+
+msgid "Blocked"
+msgstr ""
+
+msgid "Units"
+msgstr ""
+
+msgid "Staff users"
+msgstr ""
+
+msgid "Storage (MB)"
+msgstr ""
+
+msgid "Advanced reports"
+msgstr ""
+
+msgid "QR code on receipts"
+msgstr ""

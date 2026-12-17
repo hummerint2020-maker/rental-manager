@@ -26,6 +26,7 @@ final class AccountsAdminPage
         $page = new self($root);
         add_action('admin_menu', [$page, 'menu'], 20);
         add_action('admin_post_' . self::ACTION, [$page, 'submit']);
+        AccountAdminScreens::register($root);
     }
 
     public function menu(): void
@@ -44,6 +45,17 @@ final class AccountsAdminPage
     {
         self::requireSystemAdmin();
         echo '<div class="wrap"><h1>' . esc_html__('Accounts', 'rental-manager') . '</h1>';
+        $screens = new AccountAdminScreens($this->root);
+        $account = isset($_GET['account']) ? sanitize_text_field(wp_unslash((string) $_GET['account'])) : '';
+        if ($account !== '') {
+            $screens->renderDetail($account);
+            echo '</div>';
+            return;
+        }
+        $done = isset($_GET['rm_done']) ? sanitize_key(wp_unslash((string) $_GET['rm_done'])) : '';
+        if ($done === 'settings') {
+            echo '<div class="notice notice-success"><p>' . esc_html__('Saved.', 'rental-manager') . '</p></div>';
+        }
         $created = isset($_GET['rm_created']) ? sanitize_text_field(wp_unslash((string) $_GET['rm_created'])) : '';
         $error = isset($_GET['rm_error']) ? sanitize_key(wp_unslash((string) $_GET['rm_error'])) : '';
         if ($created !== '') {
@@ -55,6 +67,7 @@ final class AccountsAdminPage
         } elseif ($error !== '') {
             echo '<div class="notice notice-error"><p>' . esc_html(self::errorMessage($error)) . '</p></div>';
         }
+        echo '<h2>' . esc_html__('Create account', 'rental-manager') . '</h2>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         echo '<input type="hidden" name="action" value="' . esc_attr(self::ACTION) . '">';
         wp_nonce_field(self::ACTION);
@@ -68,7 +81,10 @@ final class AccountsAdminPage
             'rental-manager'
         ) . '</p>';
         submit_button(__('Create account', 'rental-manager'));
-        echo '</form></div>';
+        echo '</form>';
+        $screens->renderList();
+        $screens->renderSettings();
+        echo '</div>';
     }
 
     public function submit(): void

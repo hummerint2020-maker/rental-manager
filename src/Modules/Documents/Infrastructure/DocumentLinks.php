@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RentalManager\Modules\Documents\Infrastructure;
 
+use RentalManager\Kernel\Entitlements\StorageMeter;
 use RentalManager\Modules\Documents\Api\DocumentLinker;
 use RentalManager\Modules\Documents\Api\DocumentRef;
 use RentalManager\Modules\Documents\Api\StorageUsage;
@@ -11,7 +12,7 @@ use RentalManager\Modules\Documents\Application\LinkDocuments;
 use RentalManager\Modules\Documents\Domain\Document;
 
 /** Documents\Api for other modules, backed by the LinkDocuments use cases. */
-final class DocumentLinks implements DocumentLinker, StorageUsage
+final class DocumentLinks implements DocumentLinker, StorageUsage, StorageMeter
 {
     public function __construct(private readonly LinkDocuments $links)
     {
@@ -37,6 +38,11 @@ final class DocumentLinks implements DocumentLinker, StorageUsage
     }
 
     public function bytesUsed(): int
+    {
+        return $this->links->bytesUsed();
+    }
+
+    public function used(): int
     {
         return $this->links->bytesUsed();
     }

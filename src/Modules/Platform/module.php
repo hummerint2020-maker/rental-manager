@@ -21,6 +21,9 @@ use RentalManager\Kernel\Outbox\DueEvents;
 use RentalManager\Kernel\Tenancy\AccountPublicIds;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Platform\Application\AccountActivation;
+use RentalManager\Modules\Platform\Application\AccountAdminStore;
+use RentalManager\Modules\Platform\Application\AccountDetail;
+use RentalManager\Modules\Platform\Application\ManageAccount;
 use RentalManager\Modules\Platform\Application\AccountDirectory;
 use RentalManager\Modules\Platform\Application\DescribeMe;
 use RentalManager\Modules\Platform\Application\InitializeAccount;
@@ -36,6 +39,7 @@ use RentalManager\Modules\Platform\Infrastructure\CrossAccount\WpdbAccountDirect
 use RentalManager\Modules\Platform\Infrastructure\WpUserProfiles;
 use RentalManager\Modules\Platform\Presentation\MeController;
 use RentalManager\Modules\Platform\Infrastructure\WpdbAccountActivation;
+use RentalManager\Modules\Platform\Infrastructure\WpdbAccountAdminStore;
 use RentalManager\Modules\Platform\Infrastructure\WpdbAccountStanding;
 use RentalManager\Modules\Platform\Infrastructure\WpdbEntitlements;
 use RentalManager\Modules\Platform\Infrastructure\WpdbSubscriptionStart;
@@ -46,6 +50,9 @@ return new ModuleDefinition(
         $root->set(DueEvents::class, DueOutboxEvents::class);
         $root->set(Entitlements::class, WpdbEntitlements::class, Lifetime::Scoped);
         $root->set(AccountStanding::class, WpdbAccountStanding::class);
+        $root->set(AccountAdminStore::class, WpdbAccountAdminStore::class);
+        $root->set(ManageAccount::class, ManageAccount::class, Lifetime::Scoped);
+        $root->set(AccountDetail::class, AccountDetail::class, Lifetime::Scoped);
         $root->factory(AccountProvisioner::class, static function (Container $c): AccountProvisioner {
             /** @var Connection $connection */
             $connection = $c->get(Connection::class);

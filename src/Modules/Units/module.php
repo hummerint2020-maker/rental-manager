@@ -9,6 +9,7 @@ use RentalManager\Kernel\Container\Lifetime;
 use RentalManager\Kernel\Container\ModuleDefinition;
 use RentalManager\Kernel\Db\Connection;
 use RentalManager\Kernel\Db\TablePrefix;
+use RentalManager\Kernel\Entitlements\UnitsMeter;
 use RentalManager\Kernel\Http\Route;
 use RentalManager\Kernel\Id\Ulid;
 use RentalManager\Kernel\Tenancy\AccountContext;
@@ -54,6 +55,7 @@ return new ModuleDefinition('Units', static function (Container $root): void {
     ) {
         $root->set($service, $service, Lifetime::Scoped);
     }
+    $root->set(UnitsMeter::class, UnitQuota::class, Lifetime::Scoped);
 }, routes: [
     new Route('GET', '/units', UnitsController::class, 'index', 'units.view'),
     new Route('POST', '/units', UnitsController::class, 'store', 'units.manage'),

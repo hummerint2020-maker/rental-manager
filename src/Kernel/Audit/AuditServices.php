@@ -117,5 +117,14 @@ final class AuditServices
             return new TransactionalSequences($work, $context, $db->prefix . 'rm_sequences');
         }, Lifetime::Scoped);
         $root->set(AuditLog::class, BufferedAuditLog::class, Lifetime::Scoped);
+        $root->factory(AuditTrail::class, static function (Container $scope): AuditTrail {
+            /** @var Connection $connection */
+            $connection = $scope->get(Connection::class);
+            /** @var AccountContext $context */
+            $context = $scope->get(AccountContext::class);
+            /** @var wpdb $db */
+            $db = $GLOBALS['wpdb'];
+            return new WpdbAuditTrail($connection, $context, $db->prefix . 'rm_audit_log');
+        }, Lifetime::Scoped);
     }
 }
