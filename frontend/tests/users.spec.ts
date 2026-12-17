@@ -126,7 +126,7 @@ test('an invited user with a login signs in first, then joins', async ({ page })
   await page.getByRole('alert').getByRole('link', { name: ar.signIn }).click();
   await page.getByLabel(ar.identifier).fill('sara@example.test');
   await page.getByLabel(ar.password).fill('secret');
-  await page.getByRole('button', { name: ar.signIn }).click();
+  await page.getByRole('button', { name: ar.signIn, exact: true }).click();
   await expect(page).toHaveURL(/\/app\/invite#tok_en-123$/);
   await expect(page.getByText(ar.acceptSignedIn)).toBeVisible();
   await page.getByRole('button', { name: ar.join }).click();

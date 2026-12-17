@@ -24,7 +24,7 @@ test('owner logs in and sees the empty dashboard in Arabic', async ({ page }) =>
   await expect(page.getByRole('heading', { name: ar.signInTitle })).toBeVisible();
   await page.getByLabel(ar.identifier).fill('owner@example.test');
   await page.getByLabel(ar.password).fill(' secret ');
-  await page.getByRole('button', { name: ar.signIn }).click();
+  await page.getByRole('button', { name: ar.signIn, exact: true }).click();
 
   await expect(page).toHaveURL(/\/app\/$/);
   await expect(page.getByRole('heading', { name: ar.dashboard })).toBeVisible();
@@ -51,7 +51,7 @@ test('wrong password shows the server message on the form', async ({ page }) => 
   await page.goto('/app/login');
   await page.getByLabel(ar.identifier).fill('owner@example.test');
   await page.getByLabel(ar.password).fill('wrong');
-  await page.getByRole('button', { name: ar.signIn }).click();
+  await page.getByRole('button', { name: ar.signIn, exact: true }).click();
   await expect(page.getByRole('alert')).toHaveText('بيانات الدخول غير صحيحة.');
   await expect(page).toHaveURL(/\/app\/login$/);
 });

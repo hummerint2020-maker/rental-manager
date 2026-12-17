@@ -32,10 +32,10 @@ test('a member signs in with an emailed code', async ({ page }) => {
   await expect(code).toHaveAttribute('autocomplete', 'one-time-code');
   await code.fill('12a3456');
   await expect(code).toHaveValue('123456');
-  await page.getByRole('button', { name: ar.signIn }).click();
+  await page.getByRole('button', { name: ar.signIn, exact: true }).click();
   await expect(page.getByRole('alert')).toHaveText('الرمز غير صحيح أو انتهت صلاحيته.');
 
-  await page.getByRole('button', { name: ar.signIn }).click();
+  await page.getByRole('button', { name: ar.signIn, exact: true }).click();
   await expect(page.getByRole('heading', { name: ar.dashboard })).toBeVisible();
   expect(requests.filter((r) => r.key === 'POST auth/code/verify').at(-1)?.body).toEqual({
     identifier: 'owner@example.test', code: '123456', remember: false,

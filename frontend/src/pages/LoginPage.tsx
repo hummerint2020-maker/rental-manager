@@ -106,10 +106,9 @@ export function LoginPage() {
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 dir="ltr"
-                maxLength={6}
                 required
                 value={code}
-                onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
+                onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
               />
             </div>
           ) : (
