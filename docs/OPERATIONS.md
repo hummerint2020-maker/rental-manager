@@ -92,3 +92,23 @@ Write down the date and how long the restore took.
 `tests/Api/RestoreVerifyTest.php` seeds an account with a sealed id number and two stored documents, and asserts
 that the check passes on a whole site, names a missing file and a file whose checksum differs, names a value sealed
 with a key the site no longer has without printing any part of the id, and reads only the account it is given.
+
+## Error log (T11.4)
+
+Every REST request that answers 5xx, and every PHP warning, notice, deprecation or fatal error raised in the
+plugin's own files, is written to the table `rm_error_log` with the request id the client saw (the same id is in
+the error body and the `X-Request-Id` header). Errors from WordPress core or other plugins are not recorded, and
+errors silenced with `@` are skipped. A request writes at most 20 entries, messages are cut to 1,000 characters,
+file paths are kept relative to the plugin folder, and entries older than 30 days are dropped as new ones arrive.
+The line also still goes to PHP's own error log.
+
+**Rental Manager → System Health** lists the newest 50 entries under *Recent errors*. When a user reports an error,
+ask for the request id shown in the app and find it there. The page also shows, on every visit:
+
+| Check | Passes when |
+| --- | --- |
+| Site addresses use HTTPS | Both the home and site URLs start with `https://` |
+| Encryption key set in wp-config.php | `RM_ENCRYPTION_KEY` is defined (a warning when the key lives in the database) |
+| Background events are delivered | No pending event is more than 15 minutes past due |
+| Daily jobs ran in the last 26 hours | At least one daily job finished in that window |
+| No server errors in the last 24 hours | The error log has no entry from the last day |

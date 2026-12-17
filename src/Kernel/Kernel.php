@@ -26,6 +26,7 @@ final class Kernel
             return self::$instance;
         }
         $kernel = new self(new Container());
+        Health\PhpErrorCapture::register();
         Audit\AuditServices::register($kernel->container);
         Http\HttpServices::register($kernel->container);
         Storage\StorageServices::register($kernel->container);

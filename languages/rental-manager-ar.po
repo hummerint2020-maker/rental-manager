@@ -707,3 +707,59 @@ msgstr "اختر قراءة فقط أو قراءة وتعديل."
 
 msgid "Enter between 1 and 72 hours."
 msgstr "أدخل من 1 إلى 72 ساعة."
+
+msgid "Recent errors"
+msgstr "الأخطاء الأخيرة"
+
+msgid "No errors have been logged."
+msgstr "لم تُسجَّل أي أخطاء."
+
+msgid "Errors are kept for 30 days. Times are UTC."
+msgstr "تُحفظ الأخطاء 30 يومًا. الأوقات بالتوقيت العالمي المنسق."
+
+msgid "Time"
+msgstr "الوقت"
+
+msgid "Request"
+msgstr "الطلب"
+
+msgid "Where"
+msgstr "الموضع"
+
+msgid "Error"
+msgstr "الخطأ"
+
+msgid "Site addresses use HTTPS"
+msgstr "عناوين الموقع تستخدم HTTPS"
+
+msgid "Encryption key set in wp-config.php"
+msgstr "مفتاح التشفير مضبوط في wp-config.php"
+
+msgid "No key has been created yet"
+msgstr "لم يُنشأ مفتاح بعد"
+
+msgid "The key is kept in the database"
+msgstr "المفتاح محفوظ في قاعدة البيانات"
+
+msgid "Background events are delivered"
+msgstr "الأحداث الخلفية تُسلَّم"
+
+msgid "Could not be read"
+msgstr "تعذّرت القراءة"
+
+#, php-format
+msgid "%d events are more than 15 minutes late"
+msgstr "%d أحداث متأخرة أكثر من 15 دقيقة"
+
+msgid "Daily jobs ran in the last 26 hours"
+msgstr "المهام اليومية عملت خلال آخر 26 ساعة"
+
+msgid "No daily job has run yet"
+msgstr "لم تعمل أي مهمة يومية بعد"
+
+msgid "No server errors in the last 24 hours"
+msgstr "لا أخطاء خادم خلال آخر 24 ساعة"
+
+#, php-format
+msgid "%d errors; see Recent errors below"
+msgstr "%d أخطاء؛ راجع الأخطاء الأخيرة أدناه"
