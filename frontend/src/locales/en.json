@@ -719,5 +719,13 @@
   "depositsNote": "A deposit is owed back to the renter; it is not income.",
   "issuedSummary": "{count} issued for {amount}",
   "voidedSummary": "{count} voided for {amount}",
-  "noReportRows": "Nothing to show for these filters."
+  "noReportRows": "Nothing to show for these filters.",
+  "unitStatement": "Unit statement",
+  "unitStatementHint": "Money and days let for the year. Net is collected less expenses.",
+  "statementYear": "Year",
+  "unitExpenses": "Expenses",
+  "unitNet": "Net",
+  "occupancy": "Occupancy",
+  "daysLet": "Days let",
+  "daysLetOf": "{count} of {days} days so far"
 }

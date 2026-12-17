@@ -282,3 +282,13 @@ contracts only.
   reports page.
 - CSV files start with a UTF-8 BOM and neutralise cells that a spreadsheet would read as formulas; PDFs are
   right-to-left in Arabic and written in the account's document language.
+
+## Unit statement (T10.3)
+
+- `GET /units/{id}/statement?year=YYYY`, with `/csv` and `/pdf`, needs `reports.view` (owners and managers; renters
+  get 403). Another account's unit, or an id that cannot be one, answers 404 (isolation fixture
+  `UnitStatementFixture`). `year` is 2000–2100 and defaults to the current year in the account's time zone.
+- For each month: expected and collected on the unit's charges (the dashboard's rules, deposits left out), expenses
+  on the unit that are not deleted (archived ones still count), net as collected less expenses, and days let. Days let
+  come from contracts that were activated (active, ended or terminated), from start to termination or end date,
+  joined where they overlap so no day counts twice, and counted only up to today.

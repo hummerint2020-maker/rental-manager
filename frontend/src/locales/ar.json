@@ -719,5 +719,13 @@
   "depositsNote": "التأمين التزام على المالك تجاه المستأجر، وليس دخلًا.",
   "issuedSummary": "{count} صادر بقيمة {amount}",
   "voidedSummary": "{count} ملغى بقيمة {amount}",
-  "noReportRows": "لا توجد بيانات لهذه التصفية."
+  "noReportRows": "لا توجد بيانات لهذه التصفية.",
+  "unitStatement": "كشف حساب الوحدة",
+  "unitStatementHint": "المبالغ وأيام الإشغال خلال السنة. الصافي هو المحصّل ناقص المصروفات.",
+  "statementYear": "السنة",
+  "unitExpenses": "المصروفات",
+  "unitNet": "الصافي",
+  "occupancy": "نسبة الإشغال",
+  "daysLet": "أيام الإشغال",
+  "daysLetOf": "{count} من {days} يومًا حتى الآن"
 }

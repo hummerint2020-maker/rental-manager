@@ -115,3 +115,29 @@ export interface DepositsReport {
   }[];
   total: Money;
 }
+
+/** GET /units/{id}/statement (PLAN T10.3). */
+export interface UnitStatementData {
+  unit: { id: string; name: string };
+  year: number;
+  as_of: string;
+  currency: string;
+  rows: {
+    month: string;
+    expected: Money;
+    collected: Money;
+    expenses: Money;
+    net: Money;
+    days: number;
+    occupied_days: number;
+  }[];
+  total: {
+    expected: Money;
+    collected: Money;
+    expenses: Money;
+    net: Money;
+    days: number;
+    occupied_days: number;
+    occupancy_percent: number | null;
+  };
+}

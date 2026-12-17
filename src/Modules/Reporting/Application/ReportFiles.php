@@ -31,6 +31,9 @@ final class ReportFiles
             'income_note' => 'المحصّل هو ما سُدِّد من المستحقات بتاريخ استلام الدفعة، بدون التأمينات.',
             'rent' => 'إيجار', 'deposit' => 'تأمين', 'opening_balance' => 'رصيد قديم', 'late_fee' => 'غرامة تأخير',
             'utility' => 'مرافق', 'maintenance' => 'صيانة', 'other' => 'أخرى',
+            'unit_statement' => 'كشف حساب الوحدة', 'year' => 'السنة', 'expenses' => 'المصروفات',
+            'net' => 'الصافي', 'occupied' => 'أيام الإشغال', 'occupancy' => 'نسبة الإشغال',
+            'unit_note' => 'الصافي هو المحصّل ناقص المصروفات. أيام الإشغال محسوبة حتى اليوم.',
             '1_30' => '1–30 يومًا', '31_60' => '31–60 يومًا', '61_90' => '61–90 يومًا', '91_plus' => 'أكثر من 90 يومًا',
         ],
         'en' => [
@@ -48,6 +51,9 @@ final class ReportFiles
                 . 'left out.',
             'rent' => 'Rent', 'deposit' => 'Deposit', 'opening_balance' => 'Old balance', 'late_fee' => 'Late fee',
             'utility' => 'Utilities', 'maintenance' => 'Maintenance', 'other' => 'Other',
+            'unit_statement' => 'Unit statement', 'year' => 'Year', 'expenses' => 'Expenses', 'net' => 'Net',
+            'occupied' => 'Days let', 'occupancy' => 'Occupancy',
+            'unit_note' => 'Net is collected less expenses. Days let are counted up to today.',
             '1_30' => '1–30 days', '31_60' => '31–60 days', '61_90' => '61–90 days', '91_plus' => 'Over 90 days',
         ],
     ];
@@ -200,8 +206,52 @@ final class ReportFiles
                 [[$t['total'], '', '', '', '', self::minor($view['total'] ?? null)]],
                 $t['no_rows']
             ),
+            'unit' => $this->unitTable($view),
             default => throw new InvalidArgumentException('Unknown report: ' . $report),
         };
+    }
+
+    /** @param array<string, mixed> $view what UnitStatement returned */
+    private function unitTable(array $view): ReportTable
+    {
+        $t = self::LABELS[$this->locale()];
+        $column = static fn (string $key, bool $end = false): array => ['label' => $t[$key], 'end' => $end];
+        $total = self::field($view, 'total');
+        $unit = self::text(self::field($view, 'unit')['name'] ?? '');
+        $year = self::text($view['year'] ?? '');
+        $percent = $total['occupancy_percent'] ?? null;
+        return new ReportTable(
+            $t['unit_statement'] . ' — ' . $unit,
+            'unit ' . $unit . ' ' . $year,
+            self::text($view['currency'] ?? ''),
+            [
+                $t['unit'] . ': ' . $unit,
+                $t['year'] . ': ' . $year,
+                $t['occupancy'] . ': ' . (is_int($percent) ? $percent . '%' : '—'),
+                $t['unit_note'],
+            ],
+            [
+                $column('month'), $column('expected', true), $column('collected', true), $column('expenses', true),
+                $column('net', true), $column('occupied', true),
+            ],
+            array_map(static fn (array $row): array => [
+                self::text($row['month'] ?? ''),
+                self::minor($row['expected'] ?? null),
+                self::minor($row['collected'] ?? null),
+                self::minor($row['expenses'] ?? null),
+                self::minor($row['net'] ?? null),
+                self::text($row['occupied_days'] ?? '') . ' / ' . self::text($row['days'] ?? ''),
+            ], self::rows($view)),
+            [[
+                $t['total'],
+                self::minor($total['expected'] ?? null),
+                self::minor($total['collected'] ?? null),
+                self::minor($total['expenses'] ?? null),
+                self::minor($total['net'] ?? null),
+                self::text($total['occupied_days'] ?? '') . ' / ' . self::text($total['days'] ?? ''),
+            ]],
+            $t['no_rows']
+        );
     }
 
     private function locale(): string
