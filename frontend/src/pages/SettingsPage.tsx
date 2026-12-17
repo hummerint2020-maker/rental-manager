@@ -13,6 +13,7 @@ import { messageOf } from '../lib/errors';
 import { useMe, type Role } from '../me';
 import { roleLabels } from './AccountPicker';
 import { AccountSettingsCard } from './AccountSettingsCard';
+import { ExportCard } from './ExportCard';
 import { SupportCard } from './SupportCard';
 
 type Member = { id: string; role: Role; display_name: string; email: string | null; mobile: string | null; is_me: boolean };
@@ -27,6 +28,7 @@ export function SettingsPage() {
       {permissions.includes('account.settings.manage') ? <AccountSettingsCard /> : null}
       {permissions.includes('account.users.manage') ? <UsersCard /> : null}
       {permissions.includes('account.support.approve') ? <SupportCard /> : null}
+      {permissions.includes('account.export') ? <ExportCard /> : null}
     </section>
   );
 }

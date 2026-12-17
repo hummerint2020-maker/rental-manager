@@ -142,6 +142,10 @@ final class AuthorizationTest extends TestCase
         foreach (['receipts.view', 'charges.view', 'payments.view', 'renters.view'] as $permission) {
             $authorizer->authorize($this->context('renter'), $permission);
         }
+        $authorizer->authorize($this->context('owner'), 'account.export');
+        $authorizer->authorize($this->context('owner'), 'account.export', write: true);
+        $error = $this->failure(fn () => $authorizer->authorize($this->context('manager'), 'account.export', true));
+        self::assertSame('permission_denied', $error->errorCode());
         $denied = [
             ['owner', 'units.view', false],
             ['manager', 'receipts.view', false],

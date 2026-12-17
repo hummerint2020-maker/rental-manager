@@ -662,5 +662,15 @@
   "supportStateLapsed": "محدش رد في الوقت",
   "supportRequestedBy": "طلبه {name}",
   "supportRevokeTitle": "تلغي دخول الدعم الفني؟",
-  "supportRevokeHint": "الدعم هيفقد الدخول للحساب ده فورًا."
+  "supportRevokeHint": "الدعم هيفقد الدخول للحساب ده فورًا.",
+  "exportTitle": "تصدير بياناتك",
+  "exportHint": "احصل على كل سجلات هذا الحساب كملفات CSV داخل ملف ZIP واحد. يتم تجهيزه في الخلفية، ورابط التنزيل يعمل لمدة 24 ساعة.",
+  "exportIncludeDocuments": "تضمين المستندات المرفوعة (ملف أكبر)",
+  "exportRequest": "تجهيز التصدير",
+  "exportWithDocuments": "مع المستندات",
+  "exportStatePending": "جارٍ التجهيز…",
+  "exportStateFailed": "لم يكتمل. حاول مرة أخرى.",
+  "exportStateReady": "جاهز حتى {date}",
+  "exportStateExpired": "انتهى الرابط",
+  "exportDownload": "تنزيل ZIP"
 }

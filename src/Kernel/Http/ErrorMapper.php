@@ -215,6 +215,7 @@ final class ErrorMapper
                 'rental-manager'
             ),
             'support_grant_closed' => __('This support request is no longer open.', 'rental-manager'),
+            'export_in_progress' => __('An export is already being prepared. Wait for it to finish.', 'rental-manager'),
             'schema_unavailable' => __(
                 'Rental Manager is being updated. Please try again in a minute.',
                 'rental-manager'

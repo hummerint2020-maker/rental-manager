@@ -663,6 +663,9 @@ msgstr "دخول الدعم هنا للقراءة فقط، لذلك هذا غي�
 msgid "This support request is no longer open."
 msgstr "طلب الدعم هذا لم يعد مفتوحًا."
 
+msgid "An export is already being prepared. Wait for it to finish."
+msgstr "يتم تجهيز تصدير بالفعل. انتظر حتى ينتهي."
+
 msgid "Support access"
 msgstr "دخول الدعم الفني"
 

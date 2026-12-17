@@ -35,7 +35,7 @@ export function useMe() {
   });
 }
 
-const SETTINGS = ['account.settings.manage', 'account.users.manage', 'account.support.approve'];
+const SETTINGS = ['account.settings.manage', 'account.users.manage', 'account.support.approve', 'account.export'];
 
 /** The settings page holds the account settings, users and support access cards; any of their permissions opens it. */
 export function canOpenSettings(permissions: string[] | undefined): boolean {

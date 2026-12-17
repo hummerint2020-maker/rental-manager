@@ -521,6 +521,9 @@ msgstr ""
 msgid "This support request is no longer open."
 msgstr ""
 
+msgid "An export is already being prepared. Wait for it to finish."
+msgstr ""
+
 msgid "Support access"
 msgstr ""
 

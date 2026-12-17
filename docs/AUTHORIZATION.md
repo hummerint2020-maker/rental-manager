@@ -5,7 +5,8 @@ The gates run in the order AGENTS.md fixes:
 
 1. **Access mode** (`Identity\Application\AccessModes`, stubbed as `full` by `FullAccessModes` until Phase 9).
    `read_only` rejects writes with 409 `account_read_only`, except `account.export`. `blocked` answers 403
-   `account_blocked`, except renter reads of `receipts.view`, `charges.view` and `payments.view` (their statement).
+   `account_blocked`, except `account.export` (PLAN T9.5) and renter reads of `receipts.view`, `charges.view` and
+   `payments.view` (their statement).
 2. **Permission**: `Identity\Domain\RolePermissions`, the static map of DOMAIN §2. A missing grant is 403
    `permission_denied`. Unknown roles (including `system_admin`) hold nothing. An unknown permission name throws,
    because it is a programming error. Renter grants are `Scope::Own` and require `renter_id` in the context.
@@ -208,8 +209,9 @@ contracts only.
 - Gate 1 reads `Kernel\Entitlements\AccountStanding` (Platform's `WpdbAccountStanding`, with the rules in
   `Platform\Domain\AccessPolicy`) on every request, so an admin's change applies at once.
 - Every non-GET route is a write. Read-only answers 409 `account_read_only`, except `account.export`. Blocked answers
-  403 `account_blocked`, with `details.support_message` when the platform admin set one; renters keep `receipts.view`,
-  `charges.view`, `payments.view` and `renters.view` (their own records only).
+  403 `account_blocked` (except `account.export`, which only the owner holds), with `details.support_message` when
+  the platform admin set one; renters keep `receipts.view`, `charges.view`, `payments.view` and `renters.view` (their
+  own records only).
 - `GET /me` returns `current.access`: `mode` and `banner` (`kind` trial, past_due, read_only or blocked, `ends_at` in
   UTC, and the admin's `message`). Grace days and messages live in the `rm_platform_settings` option.
 
@@ -240,3 +242,14 @@ contracts only.
   request the owner does not answer within 72 hours lapses. State comes from the dates; no job closes grants.
 - `GET /me` lists live grants as `support` entries in `memberships` and returns `current.support` (`scope`,
   `expires_at`); the app shows a permanent support banner.
+
+## Data export (T9.5)
+
+- The owner asks for an export in Settings (`POST /exports` with optional `include_documents`, answered 202), lists
+  recent ones (`GET /exports`) and downloads a ready one (`GET /exports/{id}/download`). All three need
+  `account.export`, which only the owner holds, and all three work while the account is read-only or blocked.
+- The ZIP is built by the `export.requested` outbox listener: one CSV per business table read by Reporting (read-only,
+  account-scoped), a README and, when asked, the attached documents' files. It is kept in private storage and the
+  link works for 24 hours; another account's export answers 404, as does an expired one. A daily job deletes the file.
+- Requests and downloads are audited (`export.requested`, `export.downloaded`). One export builds at a time (409
+  `export_in_progress`); `POST /exports` allows five requests an hour.
