@@ -2,7 +2,7 @@ name: Package plugin
 
 # Builds an installable plugin package from a branch (default: main).
 # Download the "rental-manager-plugin" artifact from the run page and upload it in
-# Extract the Actions artifact, then upload rental-manager.zip in WordPress.
+# Extract the Actions artifact, then upload rental-manager-<version>.zip in WordPress.
 
 on:
   workflow_dispatch:
@@ -30,14 +30,19 @@ jobs:
           extensions: gd, mbstring, sodium, zip
           coverage: none
           tools: composer:v2
-      - name: Install dependencies and prefix them (Strauss)
-        run: composer install --no-interaction --prefer-dist
-      - name: Assemble runtime plugin
-        run: bash bin/package.sh "$RUNNER_TEMP/package"
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24'
+      - name: Build the release ZIP (bin/build-release.sh)
+        run: bash bin/build-release.sh "$RUNNER_TEMP/dist"
       - name: Render the Arabic sample using only packaged fonts
-        run: php bin/spike-pdf.php --package "$RUNNER_TEMP/package/rental-manager"
+        run: |
+          unzip -q "$RUNNER_TEMP"/dist/rental-manager-*.zip -d "$RUNNER_TEMP/package"
+          php bin/spike-pdf.php --package "$RUNNER_TEMP/package/rental-manager"
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: rental-manager-plugin
-          path: ${{ runner.temp }}/package/rental-manager.zip
+          path: |
+            ${{ runner.temp }}/dist/rental-manager-*.zip
+            ${{ runner.temp }}/dist/rental-manager-*.zip.sha256
           retention-days: 30
