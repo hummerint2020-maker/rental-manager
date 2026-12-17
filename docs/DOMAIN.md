@@ -82,7 +82,12 @@ get no staff notifications or emails, and see that payment proofs and expense in
 - Invitations: random token (≥128 bit), stored as hash, single use, expires in 7 days, carry role and optional `renter_id`.
 - Renters without email: login identifier is the mobile number. Implementation: the WP user gets a non-routable
   placeholder email `u-<ulid>@users.invalid`; login form accepts mobile or email; the plugin maps mobile → user.
-  Invitation is delivered by the owner (link/code shown to copy and send via WhatsApp/SMS manually). OTP is post-MVP.
+  Invitation is delivered by the owner (link/code shown to copy and send via WhatsApp/SMS manually).
+- Sign-in codes (T12.4): "send me a code" mails a six-digit code to an email login (text messages wait for an SMS
+  provider, so mobile logins are told codes are unavailable). Stored as a keyed hash, one per user (a new one
+  replaces the old), valid 10 minutes, five tries, single use. Asking for a code answers the same whether or not the
+  login exists; a login gets at most three codes in 15 minutes; wrong codes count against the same per-login and
+  per-IP lockout as wrong passwords. Passwords keep working.
 - Removing a membership takes effect on the next request (membership is checked every request) and destroys that user's sessions if they have no other memberships.
 
 ## 5. Units

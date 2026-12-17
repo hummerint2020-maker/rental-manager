@@ -116,6 +116,12 @@ msgstr ""
 msgid "The mobile number, email or password is incorrect."
 msgstr ""
 
+msgid "The code is wrong or has expired. Ask for a new one."
+msgstr ""
+
+msgid "Codes by text message are not available yet. Use your email or your password."
+msgstr ""
+
 msgid "An account needs at least one owner."
 msgstr ""
 
