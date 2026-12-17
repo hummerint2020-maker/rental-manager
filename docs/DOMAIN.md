@@ -182,6 +182,10 @@ States: `pending → approved | rejected | clarification_requested`; `clarificat
   method, reference, received_on, approved_at, approver). PDF is rendered from the snapshot only.
 - To correct receipt data: reverse + record again (new number); new receipt references the voided one.
 - Receipt text: "This receipt is not a tax invoice." (Arabic + English).
+- Verification token (Phase 12): each receipt has one random token (128 bit, URL-safe), made the first time the receipt is read
+  or printed. Stored as a SHA-256 hash (public lookup) and sealed with the field key (to print the same link again); never in
+  the clear, the audit log or the data export. Voiding keeps the token. The link `/app/verify/{token}` is shown only when the
+  account has the `receipts.qr` entitlement.
 
 ## 12. Deposits
 

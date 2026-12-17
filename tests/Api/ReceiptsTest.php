@@ -170,6 +170,49 @@ final class ReceiptsTest extends DatabaseTestCase
         self::assertSame(401, $status);
     }
 
+    public function testAReceiptGetsOneVerificationLinkThatOnlyPlansWithQrShow(): void
+    {
+        $owner = $this->world->a->user('owner');
+        [, $body] = $this->call($owner, 'POST', '/payments', $this->payment($this->renter, 5000), [], 'verify-1');
+        $receipt = $body['data']['receipt']['id'];
+        self::assertSame(0, $this->rows('receipt_verifications'), 'The token is made when the receipt is first read.');
+
+        [$status, $body] = $this->call($owner, 'GET', '/receipts/' . $receipt);
+        self::assertSame(200, $status);
+        $url = (string) $body['data']['verify_url'];
+        self::assertMatchesRegularExpression('#/app/verify/[A-Za-z0-9_-]{22}$#', $url);
+        $token = substr($url, -22);
+        [, $body] = $this->call($owner, 'GET', '/receipts/' . $receipt);
+        self::assertSame($url, $body['data']['verify_url'], 'The link never changes.');
+        [, $body] = $this->call($this->world->a->user('renter'), 'GET', '/receipts/' . $receipt);
+        self::assertSame($url, $body['data']['verify_url'], 'The renter sees the same link on their own receipt.');
+
+        $row = $this->db->get_row($this->db->prepare(
+            'SELECT token_hash, token_sealed FROM %i WHERE account_id = %d',
+            $this->db->prefix . 'rm_receipt_verifications',
+            $this->world->a->id
+        ), ARRAY_A);
+        self::assertIsArray($row);
+        self::assertSame(1, $this->rows('receipt_verifications'));
+        self::assertSame(hash('sha256', $token), $row['token_hash']);
+        self::assertStringNotContainsString($token, (string) $row['token_sealed'], 'The token is stored sealed.');
+        self::assertStringNotContainsString($token, (string) $this->db->get_var($this->db->prepare(
+            'SELECT GROUP_CONCAT(CONCAT(diff_json, meta_json)) FROM %i WHERE account_id = %d',
+            $this->db->prefix . 'rm_audit_log',
+            $this->world->a->id
+        )), 'The token never reaches the audit log.');
+
+        [, $other] = $this->call($owner, 'POST', '/payments', $this->payment($this->other, 2000), [], 'verify-2');
+        [, $body] = $this->call($owner, 'GET', '/receipts/' . $other['data']['receipt']['id']);
+        self::assertNotSame($url, $body['data']['verify_url'], 'Two receipts never share a token.');
+
+        $this->world->override($this->world->a, 'receipts.qr', 0);
+        [$status, $body] = $this->call($owner, 'GET', '/receipts/' . $receipt);
+        self::assertSame(200, $status);
+        self::assertNull($body['data']['verify_url'], 'Without receipts.qr the link is not shown.');
+        self::assertSame(2, $this->rows('receipt_verifications'), 'The stored tokens stay for when it comes back.');
+    }
+
     public function testTheReceiptPdfIsMadeOnceKeptAsADocumentAndMadeAgainIfItsFileIsGone(): void
     {
         $owner = $this->world->a->user('owner');
