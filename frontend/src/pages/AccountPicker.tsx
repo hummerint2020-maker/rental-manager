@@ -1,10 +1,15 @@
 import { Card } from '../components/ui/card';
 import { useI18n, type MessageKey } from '../i18n';
-import type { Me, Role } from '../me';
+import type { Me, MembershipRole } from '../me';
 import { useSignOut, useSwitchAccount } from '../session';
 import { Button } from '../components/ui/button';
 
-export const roleLabels: Record<Role, MessageKey> = { owner: 'roleOwner', manager: 'roleManager', renter: 'roleRenter' };
+export const roleLabels: Record<MembershipRole, MessageKey> = {
+  owner: 'roleOwner',
+  manager: 'roleManager',
+  renter: 'roleRenter',
+  support: 'roleSupport',
+};
 
 export function AccountPicker({ me }: { me: Me }) {
   const { t } = useI18n();

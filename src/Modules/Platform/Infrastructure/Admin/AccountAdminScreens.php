@@ -9,6 +9,7 @@ use RentalManager\Kernel\Entitlements\AccountStanding;
 use RentalManager\Kernel\Errors\NotFound;
 use RentalManager\Kernel\Errors\ValidationFailed;
 use RentalManager\Kernel\Tenancy\AccountContext;
+use RentalManager\Modules\Identity\Api\SupportRequests;
 use RentalManager\Modules\Platform\Application\AccountAdminStore;
 use RentalManager\Modules\Platform\Application\AccountDetail;
 use RentalManager\Modules\Platform\Application\ManageAccount;
@@ -26,7 +27,9 @@ final class AccountAdminScreens
     public const ACTION = 'rm_account_admin';
     public const SETTINGS_ACTION = 'rm_platform_settings';
     public const PER_PAGE = 20;
-    public const OPERATIONS = ['extend', 'change_plan', 'suspend', 'reactivate', 'grant_override', 'revoke_override'];
+    public const OPERATIONS = [
+        'extend', 'change_plan', 'suspend', 'reactivate', 'grant_override', 'revoke_override', 'request_support',
+    ];
 
     public function __construct(private readonly Container $root)
     {
@@ -48,9 +51,16 @@ final class AccountAdminScreens
     public function apply(string $publicId, string $operation, array $input): void
     {
         self::requireSystemAdmin();
-        $manage = $this->scope($publicId)->get(ManageAccount::class);
-        \assert($manage instanceof ManageAccount);
+        $scope = $this->scope($publicId);
         $reason = $input['reason'] ?? '';
+        if ($operation === 'request_support') {
+            $support = $scope->get(SupportRequests::class);
+            \assert($support instanceof SupportRequests);
+            $support->request($input['scope'] ?? '', (int) ($input['hours'] ?? '0'), $reason);
+            return;
+        }
+        $manage = $scope->get(ManageAccount::class);
+        \assert($manage instanceof ManageAccount);
         match ($operation) {
             'extend' => $manage->extend($input['until'] ?? '', $reason),
             'change_plan' => $manage->changePlan($input['plan'] ?? '', $reason),
@@ -100,7 +110,7 @@ final class AccountAdminScreens
         check_admin_referer(self::ACTION . '_' . $publicId);
         $operation = self::posted('operation');
         $input = [];
-        foreach (['reason', 'until', 'plan', 'key', 'value', 'expires_at', 'override'] as $field) {
+        foreach (['reason', 'until', 'plan', 'key', 'value', 'expires_at', 'override', 'scope', 'hours'] as $field) {
             $input[$field] = self::posted($field, $field === 'reason');
         }
         $target = add_query_arg(
@@ -277,6 +287,7 @@ final class AccountAdminScreens
 
         $this->renderActions($account, $detail);
         $this->renderOverrides($account['public_id'], $detail);
+        $this->renderSupport($account['public_id'], $detail);
         $this->renderAudit($detail);
     }
 
@@ -366,6 +377,59 @@ final class AccountAdminScreens
     }
 
     /** @param array<string, mixed> $detail */
+    private function renderSupport(string $publicId, array $detail): void
+    {
+        echo '<h3>' . esc_html__('Support access', 'rental-manager') . '</h3>';
+        echo '<p class="description">' . esc_html__(
+            'The account owner approves or rejects the request in the app settings. Once approved, open the app '
+                . 'and pick this account; every change you make there is audited as support.',
+            'rental-manager'
+        ) . ' <a href="' . esc_url(home_url('/app/')) . '">' . esc_html__('Open the app', 'rental-manager')
+            . '</a></p>';
+        $fields = static function (): void {
+            echo '<label>' . esc_html__('Access', 'rental-manager') . ' <select name="scope"><option value="read_only">'
+                . esc_html__('Read-only', 'rental-manager') . '</option><option value="read_write">'
+                . esc_html__('Read and write', 'rental-manager') . '</option></select></label> <label>'
+                . esc_html__('Hours (up to 72)', 'rental-manager')
+                . ' <input type="number" name="hours" min="1" max="72" value="24" required></label> ';
+        };
+        $this->actionForm($publicId, 'request_support', __('Request support access', 'rental-manager'), $fields);
+        /** @var list<array{scope: string, hours: int, reason: string, state: string, requested_at: ?string,
+         *     expires_at: ?string}> $grants */
+        $grants = $detail['support'];
+        if ($grants === []) {
+            return;
+        }
+        echo '<table class="widefat striped"><thead><tr>';
+        foreach (
+            [
+            __('Access', 'rental-manager'), __('Hours', 'rental-manager'), __('Reason', 'rental-manager'),
+            __('State', 'rental-manager'), __('Requested', 'rental-manager'), __('Ends', 'rental-manager'),
+            ] as $heading
+        ) {
+            echo '<th scope="col">' . esc_html($heading) . '</th>';
+        }
+        echo '</tr></thead><tbody>';
+        $states = [
+            'pending' => __('Waiting for the owner', 'rental-manager'),
+            'active' => __('Live', 'rental-manager'),
+            'expired' => __('Expired', 'rental-manager'),
+            'rejected' => __('Rejected', 'rental-manager'),
+            'revoked' => __('Revoked', 'rental-manager'),
+            'lapsed' => __('Not answered in time', 'rental-manager'),
+        ];
+        foreach ($grants as $grant) {
+            $scope = $grant['scope'] === 'read_write' ? __('Read and write', 'rental-manager')
+                : __('Read-only', 'rental-manager');
+            echo '<tr><td>' . esc_html($scope) . '</td><td>' . esc_html((string) $grant['hours']) . '</td><td>'
+                . esc_html($grant['reason']) . '</td><td>' . esc_html($states[$grant['state']] ?? $grant['state'])
+                . '</td><td>' . esc_html((string) $grant['requested_at']) . '</td><td>'
+                . esc_html((string) ($grant['expires_at'] ?? '—')) . '</td></tr>';
+        }
+        echo '</tbody></table>';
+    }
+
+    /** @param array<string, mixed> $detail */
     private function renderAudit(array $detail): void
     {
         echo '<h3>' . esc_html__('Recent audit log', 'rental-manager') . '</h3>';
@@ -437,6 +501,8 @@ final class AccountAdminScreens
             'plan' => __('Pick one of the plans.', 'rental-manager'),
             'key' => __('Pick one of the limits.', 'rental-manager'),
             'value' => __('Enter a whole number; a feature takes 0 or 1.', 'rental-manager'),
+            'scope' => __('Pick read-only or read and write.', 'rental-manager'),
+            'hours' => __('Enter between 1 and 72 hours.', 'rental-manager'),
             default => __('Some fields are missing or invalid.', 'rental-manager'),
         };
     }

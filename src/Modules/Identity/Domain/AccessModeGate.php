@@ -16,6 +16,9 @@ final class AccessModeGate
      */
     private const BLOCKED_RENTER_READS = ['receipts.view', 'charges.view', 'payments.view', 'renters.view'];
 
+    /** A read-only account can still export its data and answer support access (DOMAIN §3, §17). */
+    private const READ_ONLY_WRITES = ['account.export', 'account.support.approve'];
+
     /** @param \Closure(): string|null $supportMessage read only when the account is blocked */
     public static function check(
         AccessMode $mode,
@@ -35,7 +38,7 @@ final class AccessModeGate
                 $message === '' ? [] : ['support_message' => $message]
             );
         }
-        if ($mode === AccessMode::ReadOnly && $write && $permission !== 'account.export') {
+        if ($mode === AccessMode::ReadOnly && $write && !in_array($permission, self::READ_ONLY_WRITES, true)) {
             throw new Conflict('account_read_only', 'The account is read-only.');
         }
     }

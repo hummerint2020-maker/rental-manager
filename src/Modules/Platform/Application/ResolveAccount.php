@@ -9,24 +9,39 @@ use RentalManager\Kernel\Errors\Unauthenticated;
 use RentalManager\Kernel\Errors\ValidationFailed;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Identity\Api\ActiveMembership;
+use RentalManager\Modules\Identity\Api\ActiveSupport;
+use RentalManager\Modules\Identity\Api\SupportSessions;
 use RentalManager\Modules\Identity\Api\UserMemberships;
 
 /**
  * Turns the signed-in user and the X-RM-Account header into an AccountContext (PLAN T2.3).
  * No header: one active membership is used, several need the header (400). An account the user
- * has no active membership in is 404, whether it exists or not.
+ * has no active membership in is 404, whether it exists or not, unless the user holds a live support grant there
+ * (DOMAIN §17): then the request runs as a `support` actor with manager permissions and the grant's scope.
  */
 final class ResolveAccount
 {
     public function __construct(
         private readonly UserMemberships $memberships,
-        private readonly AccountDirectory $accounts
+        private readonly AccountDirectory $accounts,
+        private readonly SupportSessions $support
     ) {
     }
 
     public function context(int $userId, ?string $accountPublicId): AccountContext
     {
         $membership = $this->membership($userId, $accountPublicId);
+        if ($membership instanceof ActiveSupport) {
+            return new AccountContext(
+                $membership->accountId,
+                $userId,
+                null,
+                'manager',
+                'support',
+                null,
+                $membership->scope
+            );
+        }
         return new AccountContext(
             $membership->accountId,
             $userId,
@@ -46,7 +61,13 @@ final class ResolveAccount
         return $this->memberships->active($userId);
     }
 
-    private function membership(int $userId, ?string $accountPublicId): ActiveMembership
+    /** @return list<ActiveSupport> the user's live support grants */
+    public function supportGrants(int $userId): array
+    {
+        return $userId < 1 ? [] : $this->support->forUser($userId);
+    }
+
+    private function membership(int $userId, ?string $accountPublicId): ActiveMembership|ActiveSupport
     {
         $memberships = $this->memberships($userId);
         if ($accountPublicId === null || $accountPublicId === '') {
@@ -65,6 +86,10 @@ final class ResolveAccount
             if ($account !== null && $membership->accountId === $account->id) {
                 return $membership;
             }
+        }
+        $support = $account === null ? null : $this->support->active($userId, $account->id);
+        if ($support !== null) {
+            return $support;
         }
         throw new NotFound('account_not_found', 'No active membership in the requested account.');
     }

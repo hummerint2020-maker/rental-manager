@@ -12,9 +12,10 @@ use RentalManager\Kernel\Entitlements\StorageMeter;
 use RentalManager\Kernel\Entitlements\UnitsMeter;
 use RentalManager\Kernel\Errors\NotFound;
 use RentalManager\Kernel\Tenancy\AccountContext;
+use RentalManager\Modules\Identity\Api\SupportRequests;
 use RentalManager\Modules\Platform\Domain\EntitlementResolver;
 
-/** What the System Admin sees for one account (PLAN T9.3): plan, access, usage against limits, overrides, audit. */
+/** What the System Admin sees for one account (PLAN T9.3): plan, access, usage against limits, overrides, support grants, audit. */
 final class AccountDetail
 {
     public const AUDIT_ROWS = 50;
@@ -27,7 +28,8 @@ final class AccountDetail
         private readonly UnitsMeter $units,
         private readonly StaffMeter $staff,
         private readonly StorageMeter $storage,
-        private readonly AuditTrail $audit
+        private readonly AuditTrail $audit,
+        private readonly SupportRequests $support
     ) {
     }
 
@@ -52,6 +54,7 @@ final class AccountDetail
             'overrides' => $this->store->overrides($this->context->accountId),
             'plans' => $this->store->plans(),
             'audit' => $this->audit->recent(self::AUDIT_ROWS),
+            'support' => $this->support->grants(),
         ];
     }
 }

@@ -210,6 +210,11 @@ final class ErrorMapper
                 'This account is suspended. Please contact support.',
                 'rental-manager'
             ),
+            'support_read_only' => __(
+                'Support access is read-only here, so this is not available.',
+                'rental-manager'
+            ),
+            'support_grant_closed' => __('This support request is no longer open.', 'rental-manager'),
             'schema_unavailable' => __(
                 'Rental Manager is being updated. Please try again in a minute.',
                 'rental-manager'

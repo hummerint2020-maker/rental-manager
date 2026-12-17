@@ -37,6 +37,9 @@ final class Authorizer
             $write,
             fn (): string => $this->modes->blockedMessage($context)
         );
+        if ($context->readOnlySupport() && ($write || $permission === 'renters.sensitive.view')) {
+            throw new PermissionDenied('support_read_only', 'A read-only support grant cannot do this.');
+        }
         if ($scope === Scope::None) {
             throw new PermissionDenied('permission_denied', 'The role lacks ' . $permission . '.');
         }

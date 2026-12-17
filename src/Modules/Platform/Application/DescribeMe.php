@@ -12,7 +12,8 @@ use RentalManager\Modules\Settings\Api\AccountLocales;
 
 /**
  * GET /me: the signed-in user, their memberships, and the current account's permissions, locale, currency and
- * access mode with its banner (DOMAIN §3) when one is chosen.
+ * access mode with its banner (DOMAIN §3) when one is chosen. In support mode (DOMAIN §17) `current.support` gives the
+ * grant's scope and when it ends.
  */
 final class DescribeMe
 {
@@ -45,9 +46,22 @@ final class DescribeMe
                 'account' => ['id' => $account->publicId, 'name' => $account->name],
             ];
         }
+        $member = $memberships !== [];
+        // A System Admin's live support grants show as `support` entries, so the app can open the account.
+        foreach ($this->resolver->supportGrants($userId) as $grant) {
+            $account = $this->accounts->find($grant->accountId);
+            if ($account === null || isset($memberships[$account->id])) {
+                continue;
+            }
+            $memberships[$account->id] = [
+                'id' => $grant->grantPublicId,
+                'role' => 'support',
+                'account' => ['id' => $account->publicId, 'name' => $account->name],
+            ];
+        }
         $current = null;
         $chosen = $accountPublicId !== null && $accountPublicId !== '';
-        if ($chosen || $memberships !== []) {
+        if ($chosen || $member) {
             try {
                 $context = $this->resolver->context($userId, $accountPublicId);
                 $current = [
@@ -57,9 +71,14 @@ final class DescribeMe
                     'locale' => $this->locales->locale($context->accountId),
                     'currency' => $this->locales->currency($context->accountId),
                     'access' => $this->access($context->accountId),
+                    'support' => $context->supportScope === null ? null : [
+                        'scope' => $context->supportScope,
+                        'expires_at' => $this->supportEnd($userId, $context->accountId),
+                    ],
                 ];
             } catch (ValidationFailed) {
-                // Several memberships and no header: the app shows the account switcher.
+                // Several memberships and no header: the app shows the account switcher. Support entries always
+                // need the header, so an admin with only support grants picks one too.
             }
         }
         return [
@@ -67,6 +86,16 @@ final class DescribeMe
             'memberships' => array_values($memberships),
             'current' => $current,
         ];
+    }
+
+    private function supportEnd(int $userId, int $accountId): ?string
+    {
+        foreach ($this->resolver->supportGrants($userId) as $grant) {
+            if ($grant->accountId === $accountId) {
+                return $grant->expiresAt;
+            }
+        }
+        return null;
     }
 
     /** @return array{mode: string, banner: ?array{kind: string, ends_at: ?string, message: string}} */

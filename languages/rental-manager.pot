@@ -514,3 +514,48 @@ msgstr ""
 
 msgid "QR code on receipts"
 msgstr ""
+
+msgid "Support access is read-only here, so this is not available."
+msgstr ""
+
+msgid "This support request is no longer open."
+msgstr ""
+
+msgid "Support access"
+msgstr ""
+
+msgid "The account owner approves or rejects the request in the app settings. Once approved, open the app and pick this account; every change you make there is audited as support."
+msgstr ""
+
+msgid "Open the app"
+msgstr ""
+
+msgid "Read and write"
+msgstr ""
+
+msgid "Hours (up to 72)"
+msgstr ""
+
+msgid "Request support access"
+msgstr ""
+
+msgid "Hours"
+msgstr ""
+
+msgid "Requested"
+msgstr ""
+
+msgid "Waiting for the owner"
+msgstr ""
+
+msgid "Rejected"
+msgstr ""
+
+msgid "Not answered in time"
+msgstr ""
+
+msgid "Pick read-only or read and write."
+msgstr ""
+
+msgid "Enter between 1 and 72 hours."
+msgstr ""

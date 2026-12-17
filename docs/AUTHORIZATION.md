@@ -225,3 +225,18 @@ contracts only.
   and the audit row keeps the reason in `meta_json.reason`.
 - Two-factor sign-in for the admin is not enforced by the plugin. PLAN D4 has a vetted 2FA plugin on the admin
   account, which Ahmed picks.
+
+## Support access (T9.4)
+
+- A System Admin asks for access on the account's admin page: read-only or read and write, 1 to 72 hours, and a
+  reason. The owner answers in Settings (`GET /support-grants`, `POST /support-grants/{id}/approve|reject|revoke`,
+  permission `account.support.approve`). Owners can answer while the account is read-only.
+- An approved grant runs for its hours from approval. While it is live the admin opens the account with
+  `X-RM-Account`: the context is actor `support` with manager permissions, so no users, settings, export or support
+  answers. Audit rows keep the admin as `actor_user_id` and the account in `on_behalf_of_account`.
+- A read-only grant answers 403 `support_read_only` to every write, to revealing a renter's id and to downloading a
+  sensitive document.
+- A revoked or expired grant opens nothing (the account answers 404, as for any account without a membership). A
+  request the owner does not answer within 72 hours lapses. State comes from the dates; no job closes grants.
+- `GET /me` lists live grants as `support` entries in `memberships` and returns `current.support` (`scope`,
+  `expires_at`); the app shows a permanent support banner.
