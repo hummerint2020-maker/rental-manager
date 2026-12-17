@@ -33,6 +33,7 @@ final class BoundaryInspector
         'accounts' => 'Platform', 'plans' => 'Platform', 'plan_versions' => 'Platform',
         'plan_entitlements' => 'Platform', 'entitlement_definitions' => 'Platform',
         'subscriptions' => 'Platform', 'account_overrides' => 'Platform', 'account_usage' => 'Platform',
+        'exports' => 'Platform',
         'account_settings' => 'Settings', 'memberships' => 'Identity', 'invitations' => 'Identity',
         'support_grants' => 'Identity', 'login_identifiers' => 'Identity', 'units' => 'Units',
         'renters' => 'Renters', 'contracts' => 'Leasing', 'contract_amendments' => 'Leasing',

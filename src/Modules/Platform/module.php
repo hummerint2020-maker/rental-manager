@@ -12,6 +12,7 @@ use RentalManager\Kernel\Db\Connection;
 use RentalManager\Kernel\Db\TablePrefix;
 use RentalManager\Kernel\Entitlements\AccountStanding;
 use RentalManager\Kernel\Entitlements\Entitlements;
+use RentalManager\Kernel\Http\RateLimit;
 use RentalManager\Kernel\Http\Route;
 use RentalManager\Kernel\Migrations\SchemaGate;
 use RentalManager\Kernel\Http\RouteAuthorizer;
@@ -25,6 +26,11 @@ use RentalManager\Modules\Platform\Application\AccountAdminStore;
 use RentalManager\Modules\Platform\Application\AccountDetail;
 use RentalManager\Modules\Platform\Application\ManageAccount;
 use RentalManager\Modules\Platform\Application\AccountDirectory;
+use RentalManager\Modules\Platform\Application\BuildDataExport;
+use RentalManager\Modules\Platform\Application\DataExports;
+use RentalManager\Modules\Platform\Application\ExpiredExports;
+use RentalManager\Modules\Platform\Application\ExportArchiver;
+use RentalManager\Modules\Platform\Application\ExportStore;
 use RentalManager\Modules\Platform\Application\DescribeMe;
 use RentalManager\Modules\Platform\Application\InitializeAccount;
 use RentalManager\Modules\Platform\Application\SubscriptionStart;
@@ -37,11 +43,14 @@ use RentalManager\Modules\Platform\Infrastructure\Admin\AccountsAdminPage;
 use RentalManager\Modules\Platform\Infrastructure\CrossAccount\DueOutboxEvents;
 use RentalManager\Modules\Platform\Infrastructure\CrossAccount\WpdbAccountDirectory;
 use RentalManager\Modules\Platform\Infrastructure\WpUserProfiles;
+use RentalManager\Modules\Platform\Presentation\ExportsController;
 use RentalManager\Modules\Platform\Presentation\MeController;
 use RentalManager\Modules\Platform\Infrastructure\WpdbAccountActivation;
 use RentalManager\Modules\Platform\Infrastructure\WpdbAccountAdminStore;
 use RentalManager\Modules\Platform\Infrastructure\WpdbAccountStanding;
 use RentalManager\Modules\Platform\Infrastructure\WpdbEntitlements;
+use RentalManager\Modules\Platform\Infrastructure\WpdbExports;
+use RentalManager\Modules\Platform\Infrastructure\ZipExportArchiver;
 use RentalManager\Modules\Platform\Infrastructure\WpdbSubscriptionStart;
 
 return new ModuleDefinition(
@@ -106,12 +115,41 @@ return new ModuleDefinition(
         $root->set(RouteAuthorizer::class, AccountResolver::class);
         $root->set(DescribeMe::class, DescribeMe::class);
         $root->set(MeController::class, MeController::class);
+        $root->factory(ExportStore::class, static function (Container $scope): ExportStore {
+            /** @var Connection $connection */
+            $connection = $scope->get(Connection::class);
+            /** @var AccountContext $context */
+            $context = $scope->get(AccountContext::class);
+            /** @var TablePrefix $prefix */
+            $prefix = $scope->get(TablePrefix::class);
+            /** @var Ulid $ids */
+            $ids = $scope->get(Ulid::class);
+            return new WpdbExports($connection, $context, $prefix->table('exports'), $ids);
+        }, Lifetime::Scoped);
+        $root->set(ExportArchiver::class, ZipExportArchiver::class, Lifetime::Scoped);
+        foreach ([DataExports::class, BuildDataExport::class, ExpiredExports::class, ExportsController::class] as $s) {
+            $root->set($s, $s, Lifetime::Scoped);
+        }
         $root->factory(AppShell::class, static function (): AppShell {
             $plugin = dirname(__DIR__, 3) . '/rental-manager.php';
             return new AppShell(new SchemaGate($plugin), $plugin);
         });
     },
-    routes: [new Route('GET', '/me', MeController::class, 'show', public: true)],
+    routes: [
+        new Route('GET', '/me', MeController::class, 'show', public: true),
+        new Route('GET', '/exports', ExportsController::class, 'index', 'account.export'),
+        new Route(
+            'POST',
+            '/exports',
+            ExportsController::class,
+            'store',
+            'account.export',
+            rateLimit: new RateLimit(5, 3600)
+        ),
+        new Route('GET', '/exports/(?P<id>[^/]+)/download', ExportsController::class, 'download', 'account.export'),
+    ],
+    listeners: [['event' => DataExports::EVENT, 'service' => BuildDataExport::class]],
+    jobs: [['key' => 'platform.expired_exports', 'service' => ExpiredExports::class]],
     hooks: static function (Container $root): void {
         AccountsAdminPage::register($root);
         /** @var AppShell $shell */

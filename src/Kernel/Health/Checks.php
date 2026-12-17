@@ -122,6 +122,7 @@ final class Checks
             self::result('sodium', extension_loaded('sodium'), 'Sodium extension'),
             self::result('mbstring', extension_loaded('mbstring'), 'Mbstring extension'),
             self::result('fileinfo', extension_loaded('fileinfo'), 'Fileinfo extension'),
+            self::result('zip', class_exists(\ZipArchive::class), 'Zip extension (data export)'),
             self::result(
                 'images',
                 $images !== [],

@@ -20,7 +20,7 @@ final class HarnessTest extends DatabaseTestCase
             self::assertSame($name, $definition->name);
             $withServices = [
                 'Platform', 'Identity', 'Settings', 'Units', 'Renters', 'Leasing', 'Documents', 'Billing', 'Expenses',
-                'Maintenance', 'Notifications', 'Activity',
+                'Maintenance', 'Notifications', 'Activity', 'Reporting',
             ];
             if (in_array($name, $withServices, true)) {
                 self::assertNotNull($definition->services);
@@ -33,7 +33,9 @@ final class HarnessTest extends DatabaseTestCase
             );
             self::assertSame(
                 match ($name) {
-                    'Platform' => ['GET /me'],
+                    'Platform' => [
+                        'GET /me', 'GET /exports', 'POST /exports', 'GET /exports/(?P<id>[^/]+)/download',
+                    ],
                     'Identity' => [
                         'GET /members', 'PATCH /members/(?P<id>[^/]+)', 'DELETE /members/(?P<id>[^/]+)',
                         'GET /support-grants',
@@ -119,6 +121,7 @@ final class HarnessTest extends DatabaseTestCase
                         'deposit.settled', 'charge.due_soon', 'charge.due_today', 'charge.overdue',
                         'charges.overdue_digest', 'contract.expiring', 'contract.expired',
                     ],
+                    'Platform' => ['export.requested'],
                     'Activity' => [
                         'contract.activated', 'contract.amended', 'contract.terminated', 'contract.closed',
                         'contract.renewal_created', 'charge.added', 'payment.recorded', 'payment.reversed',
@@ -132,6 +135,7 @@ final class HarnessTest extends DatabaseTestCase
                 match ($name) {
                     'Billing' => ['billing.late_fees', 'billing.charge_reminders'],
                     'Leasing' => ['leasing.contract_reminders'],
+                    'Platform' => ['platform.expired_exports'],
                     default => [],
                 },
                 array_column($definition->jobs, 'key')

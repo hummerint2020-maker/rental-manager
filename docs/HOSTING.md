@@ -16,7 +16,7 @@ No public REST endpoint is registered. Two rows show the escaped web-server
 software reported by PHP and the WordPress version, including on passive GET. The server row is
 informational (a proxy may hide the actual server); WordPress passes only at version 7.0 or later.
 
-The twelve results check PHP >= 8.1, sodium, mbstring, GD **or** Imagick, PHP memory >= 256 MB
+The twelve results check PHP >= 8.1, sodium, mbstring, zip (data export), GD **or** Imagick, PHP memory >= 256 MB
 (unlimited `-1` also passes), `DISABLE_WP_CRON === true`, MySQL >= 5.7.44 / MariaDB >= 10.6,
 default InnoDB, real foreign-key rejection, actual rollback, private-file HTTP protection and
 an executed Action Scheduler canary. MariaDB's `5.5.5-` compatibility prefix is handled.

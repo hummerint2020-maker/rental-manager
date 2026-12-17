@@ -83,7 +83,7 @@ final class DailyJobsTest extends DatabaseTestCase
         $this->expiredContract();
 
         $scheduler = new DailyScheduler($this->root(), new SchemaGate(dirname(__DIR__, 2) . '/rental-manager.php'));
-        self::assertSame(4, $scheduler->runAccount($this->world->a->id));
+        self::assertSame(5, $scheduler->runAccount($this->world->a->id));
         self::assertSame(0, $scheduler->runAccount($this->world->a->id), 'Each job runs once per local day.');
         $this->deliver();
         $this->assertOnce((int) $source['id'], (int) round((int) $source['amount'] * 0.05));
@@ -93,7 +93,7 @@ final class DailyJobsTest extends DatabaseTestCase
             $this->db->prefix . 'rm_job_runs',
             $this->world->a->id
         ));
-        self::assertSame(4, $scheduler->runAccount($this->world->a->id));
+        self::assertSame(5, $scheduler->runAccount($this->world->a->id));
         $this->deliver();
         $this->assertOnce((int) $source['id'], (int) round((int) $source['amount'] * 0.05));
     }

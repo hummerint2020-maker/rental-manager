@@ -662,5 +662,15 @@
   "supportStateLapsed": "Not answered in time",
   "supportRequestedBy": "Requested by {name}",
   "supportRevokeTitle": "Revoke support access?",
-  "supportRevokeHint": "Support loses access to this account at once."
+  "supportRevokeHint": "Support loses access to this account at once.",
+  "exportTitle": "Export your data",
+  "exportHint": "Get all of this account's records as CSV files in one ZIP. It is prepared in the background, and the download link works for 24 hours.",
+  "exportIncludeDocuments": "Include uploaded documents (a larger file)",
+  "exportRequest": "Prepare export",
+  "exportWithDocuments": "with documents",
+  "exportStatePending": "Being prepared…",
+  "exportStateFailed": "Did not finish. Try again.",
+  "exportStateReady": "Ready until {date}",
+  "exportStateExpired": "Link ended",
+  "exportDownload": "Download ZIP"
 }

@@ -19,6 +19,9 @@ final class AccessModeGate
     /** A read-only account can still export its data and answer support access (DOMAIN §3, §17). */
     private const READ_ONLY_WRITES = ['account.export', 'account.support.approve'];
 
+    /** The owner can still take their data out of a blocked account (PLAN T9.5); the permission gate checks role. */
+    private const BLOCKED_ANY = ['account.export'];
+
     /** @param \Closure(): string|null $supportMessage read only when the account is blocked */
     public static function check(
         AccessMode $mode,
@@ -28,6 +31,9 @@ final class AccessModeGate
         ?\Closure $supportMessage = null
     ): void {
         if ($mode === AccessMode::Blocked) {
+            if (in_array($permission, self::BLOCKED_ANY, true)) {
+                return;
+            }
             if ($role === Role::Renter->value && !$write && in_array($permission, self::BLOCKED_RENTER_READS, true)) {
                 return;
             }

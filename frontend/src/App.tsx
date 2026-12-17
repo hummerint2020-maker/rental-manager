@@ -9,6 +9,7 @@ import { AccountPicker, NoAccess } from './pages/AccountPicker';
 import { AcceptInvitePage } from './pages/AcceptInvitePage';
 import { LoginPage } from './pages/LoginPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { ExportCard } from './pages/ExportCard';
 import { UnitDetailPage } from './pages/UnitDetailPage';
 import { ContractDetailPage } from './pages/ContractDetailPage';
 import { ContractsPage } from './pages/ContractsPage';
@@ -101,6 +102,11 @@ function Guarded() {
     return (
       <OwnerLayout me={data}>
         <AccountBlocked message={data.current.access?.banner?.message ?? ''} />
+        {data.current.permissions.includes('account.export') ? (
+          <div className="mt-6">
+            <ExportCard />
+          </div>
+        ) : null}
       </OwnerLayout>
     );
   }
