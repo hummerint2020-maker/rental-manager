@@ -170,6 +170,26 @@ final class AccountAdminTest extends DatabaseTestCase
         $this->expectNotFound($this->nile->publicId, $override['id']);
     }
 
+    public function testTheAdminRequestsSupportAccessFromTheOwner(): void
+    {
+        $this->assertInvalid(['hours'], 'request_support', ['scope' => 'read_only', 'hours' => '80', 'reason' => 'x']);
+
+        $this->screens->apply(
+            $this->nile->publicId,
+            'request_support',
+            ['scope' => 'read_write', 'hours' => '12', 'reason' => 'Ticket 77']
+        );
+
+        $support = $this->screens->detail($this->nile->publicId)['support'];
+        self::assertSame(
+            ['read_write', 12, 'Ticket 77', 'pending', null],
+            [$support[0]['scope'], $support[0]['hours'], $support[0]['reason'], $support[0]['state'],
+                $support[0]['expires_at']]
+        );
+        self::assertSame('support.requested', $this->lastAudit($this->nile->id)['action']);
+        self::assertSame([], $this->screens->detail($this->delta->publicId)['support']);
+    }
+
     public function testAnUnknownAccountIsNotFound(): void
     {
         $this->expectException(NotFound::class);

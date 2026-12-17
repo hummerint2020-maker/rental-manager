@@ -35,7 +35,7 @@ final class AuditLogTest extends DatabaseTestCase
         $root->set(Connection::class, $this->connection);
         $root->set(AuditRequest::class, new AuditRequest('the-request', '2001:db8::1'));
         $root->set(Clock::class, new FrozenClock(new DateTimeImmutable('2026-01-02T13:00:00+03:00')));
-        $scope = $root->scope(new AccountContext(123, 321, null, 'manager', 'support'));
+        $scope = $root->scope(new AccountContext(123, 321, null, 'manager', 'support', null, 'read_write'));
         $log = $scope->get(AuditLog::class);
         $work = $scope->get(UnitOfWork::class);
         self::assertInstanceOf(AuditLog::class, $log);

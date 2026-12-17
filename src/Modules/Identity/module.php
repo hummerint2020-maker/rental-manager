@@ -19,6 +19,8 @@ use RentalManager\Modules\Identity\Api\Authorizer;
 use RentalManager\Modules\Identity\Api\Memberships;
 use RentalManager\Modules\Identity\Api\Recipients;
 use RentalManager\Modules\Identity\Api\RenterPortal;
+use RentalManager\Modules\Identity\Api\SupportRequests;
+use RentalManager\Modules\Identity\Api\SupportSessions;
 use RentalManager\Modules\Identity\Api\UserMemberships;
 use RentalManager\Modules\Identity\Application\AcceptInvitation;
 use RentalManager\Modules\Identity\Application\AccessModes;
@@ -26,6 +28,10 @@ use RentalManager\Modules\Identity\Application\Authenticator;
 use RentalManager\Modules\Identity\Application\ChangeMemberRole;
 use RentalManager\Modules\Identity\Application\CompleteInvitation;
 use RentalManager\Modules\Identity\Application\CreateInvitation;
+use RentalManager\Modules\Identity\Application\DecideSupport;
+use RentalManager\Modules\Identity\Application\ListSupportGrants;
+use RentalManager\Modules\Identity\Application\RequestSupport;
+use RentalManager\Modules\Identity\Application\SupportGrantStore;
 use RentalManager\Modules\Identity\Application\StaffQuota;
 use RentalManager\Modules\Identity\Application\StandingAccessModes;
 use RentalManager\Modules\Identity\Application\CreateRenterInvitation;
@@ -44,7 +50,10 @@ use RentalManager\Modules\Identity\Application\RevokeInvitation;
 use RentalManager\Modules\Identity\Application\Sessions;
 use RentalManager\Modules\Identity\Application\UserAccounts;
 use RentalManager\Modules\Identity\Infrastructure\CrossAccount\WpdbInvitationLookup;
+use RentalManager\Modules\Identity\Infrastructure\CrossAccount\WpdbSupportSessions;
 use RentalManager\Modules\Identity\Infrastructure\CrossAccount\WpdbUserMemberships;
+use RentalManager\Modules\Identity\Infrastructure\ScopedSupportRequests;
+use RentalManager\Modules\Identity\Infrastructure\WpdbSupportGrants;
 use RentalManager\Modules\Identity\Infrastructure\MobileLoginFilter;
 use RentalManager\Modules\Identity\Infrastructure\ScopedInvitationCompletion;
 use RentalManager\Modules\Identity\Infrastructure\WordPress\Hardening;
@@ -60,6 +69,7 @@ use RentalManager\Modules\Identity\Infrastructure\WpUserAccounts;
 use RentalManager\Modules\Identity\Presentation\AuthController;
 use RentalManager\Modules\Identity\Presentation\InvitationsController;
 use RentalManager\Modules\Identity\Presentation\MembersController;
+use RentalManager\Modules\Identity\Presentation\SupportGrantsController;
 
 $id = '(?P<id>[^/]+)';
 
@@ -174,6 +184,26 @@ return new ModuleDefinition(
         $root->set(ChangeMemberRole::class, ChangeMemberRole::class, Lifetime::Scoped);
         $root->set(MembersController::class, MembersController::class, Lifetime::Scoped);
         $root->set(InvitationsController::class, InvitationsController::class, Lifetime::Scoped);
+        $sessions = static function (Container $c) use ($connection, $table): SupportSessions {
+            /** @var Clock $clock */
+            $clock = $c->get(Clock::class);
+            return new WpdbSupportSessions($connection($c), $table($c, 'support_grants'), $clock);
+        };
+        $root->factory(SupportSessions::class, $sessions);
+        $root->factory(SupportGrantStore::class, static function (Container $scope) use ($connection, $table) {
+            /** @var AccountContext $context */
+            $context = $scope->get(AccountContext::class);
+            /** @var Ulid $ids */
+            $ids = $scope->get(Ulid::class);
+            return new WpdbSupportGrants($connection($scope), $context, $table($scope, 'support_grants'), $ids);
+        }, Lifetime::Scoped);
+        foreach (
+            [RequestSupport::class, DecideSupport::class, ListSupportGrants::class,
+            SupportGrantsController::class] as $service
+        ) {
+            $root->set($service, $service, Lifetime::Scoped);
+        }
+        $root->set(SupportRequests::class, ScopedSupportRequests::class, Lifetime::Scoped);
         $root->set(AcceptInvitation::class, AcceptInvitation::class);
         $root->set(LogIn::class, LogIn::class);
         $root->set(LogOut::class, LogOut::class);
@@ -183,6 +213,28 @@ return new ModuleDefinition(
         new Route('GET', '/members', MembersController::class, 'index', 'account.users.manage'),
         new Route('PATCH', '/members/' . $id, MembersController::class, 'update', 'account.users.manage'),
         new Route('DELETE', '/members/' . $id, MembersController::class, 'remove', 'account.users.manage'),
+        new Route('GET', '/support-grants', SupportGrantsController::class, 'index', 'account.support.approve'),
+        new Route(
+            'POST',
+            '/support-grants/' . $id . '/approve',
+            SupportGrantsController::class,
+            'approve',
+            'account.support.approve'
+        ),
+        new Route(
+            'POST',
+            '/support-grants/' . $id . '/reject',
+            SupportGrantsController::class,
+            'reject',
+            'account.support.approve'
+        ),
+        new Route(
+            'POST',
+            '/support-grants/' . $id . '/revoke',
+            SupportGrantsController::class,
+            'revoke',
+            'account.support.approve'
+        ),
         new Route('GET', '/invitations', InvitationsController::class, 'index', 'account.users.manage'),
         new Route('POST', '/invitations', InvitationsController::class, 'create', 'account.users.manage'),
         new Route('DELETE', '/invitations/' . $id, InvitationsController::class, 'revoke', 'account.users.manage'),

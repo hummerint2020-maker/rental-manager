@@ -168,6 +168,7 @@ final class AccountResolverTest extends DatabaseTestCase
             'locale' => 'ar',
             'currency' => 'EGP',
             'access' => ['mode' => 'full', 'banner' => null],
+            'support' => null,
         ], $body['data']['current']);
         self::assertNotContains('account.users.manage', $body['data']['current']['permissions']);
 

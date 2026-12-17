@@ -36,6 +36,10 @@ final class HarnessTest extends DatabaseTestCase
                     'Platform' => ['GET /me'],
                     'Identity' => [
                         'GET /members', 'PATCH /members/(?P<id>[^/]+)', 'DELETE /members/(?P<id>[^/]+)',
+                        'GET /support-grants',
+                        'POST /support-grants/(?P<id>[^/]+)/approve',
+                        'POST /support-grants/(?P<id>[^/]+)/reject',
+                        'POST /support-grants/(?P<id>[^/]+)/revoke',
                         'GET /invitations', 'POST /invitations', 'DELETE /invitations/(?P<id>[^/]+)',
                         'POST /invitations/accept', 'POST /auth/login', 'POST /auth/logout',
                     ],

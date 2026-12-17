@@ -656,3 +656,48 @@ msgstr "التقارير المتقدمة"
 
 msgid "QR code on receipts"
 msgstr "رمز QR على الإيصالات"
+
+msgid "Support access is read-only here, so this is not available."
+msgstr "دخول الدعم هنا للقراءة فقط، لذلك هذا غير متاح."
+
+msgid "This support request is no longer open."
+msgstr "طلب الدعم هذا لم يعد مفتوحًا."
+
+msgid "Support access"
+msgstr "دخول الدعم الفني"
+
+msgid "The account owner approves or rejects the request in the app settings. Once approved, open the app and pick this account; every change you make there is audited as support."
+msgstr "يوافق مالك الحساب على الطلب أو يرفضه من إعدادات التطبيق. بعد الموافقة افتح التطبيق واختر هذا الحساب؛ كل تغيير تجريه هناك يُسجَّل في التدقيق باسم الدعم."
+
+msgid "Open the app"
+msgstr "فتح التطبيق"
+
+msgid "Read and write"
+msgstr "قراءة وتعديل"
+
+msgid "Hours (up to 72)"
+msgstr "الساعات (حتى 72)"
+
+msgid "Request support access"
+msgstr "طلب دخول الدعم"
+
+msgid "Hours"
+msgstr "الساعات"
+
+msgid "Requested"
+msgstr "تاريخ الطلب"
+
+msgid "Waiting for the owner"
+msgstr "بانتظار المالك"
+
+msgid "Rejected"
+msgstr "مرفوض"
+
+msgid "Not answered in time"
+msgstr "لم يُرد عليه في الوقت"
+
+msgid "Pick read-only or read and write."
+msgstr "اختر قراءة فقط أو قراءة وتعديل."
+
+msgid "Enter between 1 and 72 hours."
+msgstr "أدخل من 1 إلى 72 ساعة."
