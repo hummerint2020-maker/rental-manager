@@ -53,7 +53,7 @@ final class ReceiptHtml
 
     /**
      * @param array<string, mixed> $snapshot
-     * @param array{url: string, qr_svg: string}|null $check the verification link and its QR code, or null for none
+     * @param array{url: string, qr_svg: ?string}|null $check the verification link and its QR code, or null for none
      */
     public static function render(array $snapshot, bool $voided, ?array $check = null): string
     {
@@ -135,15 +135,19 @@ final class ReceiptHtml
     }
 
     /**
-     * @param array{url: string, qr_svg: string} $check
+     * @param array{url: string, qr_svg: ?string} $check
      * @param array<string, string> $t
      */
     private static function check(array $check, array $t): string
     {
-        $image = 'data:image/svg+xml;base64,' . base64_encode($check['qr_svg']);
-        return '<table style="margin-top:18px"><tr><td style="width:30mm;border:none">'
-            . '<img src="' . self::e($image) . '" width="28mm"'
-            . ' height="28mm" alt=""></td><td style="border:none"><strong>' . self::e($t['check']) . '</strong><br>'
+        $image = '';
+        if ($check['qr_svg'] !== null) {
+            $image = '<td style="width:30mm;border:none"><img src="'
+                . self::e('data:image/svg+xml;base64,' . base64_encode($check['qr_svg']))
+                . '" width="28mm" height="28mm" alt=""></td>';
+        }
+        return '<table style="margin-top:18px"><tr>' . $image . '<td style="border:none"><strong>'
+            . self::e($t['check']) . '</strong><br>'
             . '<span class="muted">' . self::e($t['check_hint']) . '</span><br>' . self::ltr($check['url'])
             . '</td></tr></table>';
     }

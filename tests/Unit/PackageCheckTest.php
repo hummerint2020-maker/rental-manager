@@ -26,6 +26,9 @@ final class PackageCheckTest extends TestCase
         ) {
             $this->write($file, 'fixture');
         }
+        foreach (self::qrTables() as $table) {
+            $this->write('vendor-prefixed/mpdf/qrcode/data/' . $table, 'fixture');
+        }
         file_put_contents($this->directory . '/rental-manager.zip', 'fixture');
     }
 
@@ -50,6 +53,31 @@ final class PackageCheckTest extends TestCase
             self::assertNotSame(0, $this->check());
             unlink($this->directory . '/rental-manager/' . $file);
         }
+    }
+
+    public function testKeepsExactlyTheLevelMQrTablesUpToVersion10AndNoLibraryTests(): void
+    {
+        $extras = ['data/qrv11_0.dat', 'data/qrv4_1.dat', 'data/qrvfr4.dat', 'data/rsc30.dat', 'tests/QrCodeTest.php'];
+        foreach ($extras as $extra) {
+            $file = 'vendor-prefixed/mpdf/qrcode/' . $extra;
+            $this->write($file, 'unexpected');
+            self::assertNotSame(0, $this->check(), $extra);
+            unlink($this->directory . '/rental-manager/' . $file);
+        }
+        self::assertSame(0, $this->check());
+        unlink($this->directory . '/rental-manager/vendor-prefixed/mpdf/qrcode/data/qrv10_0.dat');
+        self::assertNotSame(0, $this->check(), 'A missing table breaks long links.');
+    }
+
+    /** @return list<string> */
+    private static function qrTables(): array
+    {
+        $tables = ['rsc10.dat', 'rsc16.dat', 'rsc18.dat', 'rsc22.dat', 'rsc24.dat', 'rsc26.dat'];
+        foreach (range(1, 10) as $version) {
+            $tables[] = 'modele' . $version . '.dat';
+            $tables[] = 'qrv' . $version . '_0.dat';
+        }
+        return $tables;
     }
 
     public function testRejectsEightMbArchiveAndExtractedRuntimeIndependently(): void

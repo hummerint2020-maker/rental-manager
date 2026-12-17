@@ -61,5 +61,19 @@ final class ReceiptQrCodesTest extends TestCase
         $long = $qr->svg('https://a-much-longer-host-name.example.test/sub/folder/app/verify/AbCdEfGhIjKlMnOpQrStUv');
         self::assertSame(1, preg_match('#width="(\d+)"#', $long, $match));
         self::assertGreaterThan(41, (int) $match[1]);
+        self::assertNotNull($qr->svg(str_repeat('a', MpdfQrCodes::MAX_BYTES)), 'Version 10-M holds 213 bytes.');
+        self::assertNull($qr->svg(str_repeat('a', MpdfQrCodes::MAX_BYTES + 1)), 'Longer text gets no code.');
+    }
+
+    public function testEveryVersionUpToTheLongestLinkUsesOnlyThePackagedTables(): void
+    {
+        // bin/package.sh keeps the level M tables of versions 1 to 10; these lengths fill each version exactly.
+        $capacities = [1 => 14, 26, 42, 62, 84, 106, 122, 152, 180, MpdfQrCodes::MAX_BYTES];
+        $ecc = new \ReflectionProperty(QrCode::class, 'rsEccCodewords');
+        foreach ($capacities as $version => $bytes) {
+            $code = new QrCode(str_repeat('a', $bytes), 'M');
+            self::assertSame(17 + 4 * $version + 8, $code->getQrSize(), 'Version ' . $version);
+            self::assertContains($ecc->getValue($code), [10, 16, 18, 22, 24, 26], 'Version ' . $version);
+        }
     }
 }

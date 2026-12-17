@@ -96,6 +96,8 @@ digits; Noto Naskh Arabic fallback was unnecessary (see QUESTIONS.md).
 
 `bin/package.sh` strips mPDF's `ttfonts/`, core-font metrics, collation tables, CJK font data,
 non-Arabic line-break dictionaries and unused language font CSS from the staged release only.
+It also drops `mpdf/qrcode`'s own tests and keeps only its level M tables up to version 10, enough for
+receipt links of up to 213 bytes (T12.5); `bin/check-package.php` checks that exact list.
 CI renders the sample again from that slim package and exercises the authenticated System
 Health PDF response after clean WordPress activation. [AHMED] must still repeat the PDF download
 and visual shaping check on the real hosting; these tests do not establish its configuration.

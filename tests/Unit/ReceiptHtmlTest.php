@@ -50,6 +50,10 @@ final class ReceiptHtmlTest extends TestCase
         $html = ReceiptHtml::render($english, false, ['url' => $url . '"><script>', 'qr_svg' => $svg]);
         self::assertStringContainsString('Check this receipt', $html);
         self::assertStringNotContainsString('<script>', $html);
+
+        $html = ReceiptHtml::render(self::snapshot(), false, ['url' => $url, 'qr_svg' => null]);
+        self::assertStringContainsString($url, $html);
+        self::assertStringNotContainsString('<img', $html, 'A link too long for a QR code is printed alone.');
     }
 
     public function testAVoidedReceiptSaysSoAndEnglishIssuersGetEnglishLabels(): void

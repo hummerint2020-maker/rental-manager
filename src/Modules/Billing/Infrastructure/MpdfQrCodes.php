@@ -10,11 +10,17 @@ use RentalManager\Vendor\Mpdf\QrCode\QrCode;
 /**
  * QR codes from the Strauss-prefixed `mpdf/qrcode` encoder, at error correction level M. The SVG is drawn here, one
  * rectangle per run of dark modules in a row, so it needs neither GD nor SimpleXML, and mPDF reads it from a data URI.
+ * The package keeps the encoder's tables up to version 10 only (bin/package.sh), which holds 213 bytes at level M.
  */
 final class MpdfQrCodes implements ReceiptQrCodes
 {
-    public function svg(string $text): string
+    public const MAX_BYTES = 213;
+
+    public function svg(string $text): ?string
     {
+        if (strlen($text) > self::MAX_BYTES) {
+            return null;
+        }
         $code = new QrCode($text, 'M');
         $size = $code->getQrSize();
         $final = $code->getFinal();
