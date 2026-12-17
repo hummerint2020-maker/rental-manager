@@ -15,6 +15,12 @@ interface Parties
     public function byId(int $renterId): ?Party;
 
     /**
+     * @param list<int> $renterIds
+     * @return array<int, Party> by renter id; unknown ids are left out
+     */
+    public function byIds(array $renterIds): array;
+
+    /**
      * @param list<int> $contractIds
      * @return array<int, Tenancy> by contract id; unknown ids are left out
      */

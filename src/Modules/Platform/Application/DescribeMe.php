@@ -7,6 +7,8 @@ namespace RentalManager\Modules\Platform\Application;
 use RentalManager\Kernel\Entitlements\AccountStanding;
 use RentalManager\Kernel\Errors\Unauthenticated;
 use RentalManager\Kernel\Errors\ValidationFailed;
+use RentalManager\Modules\Identity\Api\ActiveMembership;
+use RentalManager\Modules\Identity\Api\ActiveSupport;
 use RentalManager\Modules\Identity\Api\Authorizer;
 use RentalManager\Modules\Settings\Api\AccountLocales;
 
@@ -35,8 +37,14 @@ final class DescribeMe
             throw new Unauthenticated('authentication_required', 'Sign in to continue.');
         }
         $memberships = [];
-        foreach ($this->resolver->memberships($userId) as $membership) {
-            $account = $this->accounts->find($membership->accountId);
+        $own = $this->resolver->memberships($userId);
+        $grants = $this->resolver->supportGrants($userId);
+        $accounts = $this->accounts->findMany(array_merge(
+            array_map(static fn (ActiveMembership $membership): int => $membership->accountId, $own),
+            array_map(static fn (ActiveSupport $grant): int => $grant->accountId, $grants)
+        ));
+        foreach ($own as $membership) {
+            $account = $accounts[$membership->accountId] ?? null;
             if ($account === null) {
                 continue;
             }
@@ -48,8 +56,8 @@ final class DescribeMe
         }
         $member = $memberships !== [];
         // A System Admin's live support grants show as `support` entries, so the app can open the account.
-        foreach ($this->resolver->supportGrants($userId) as $grant) {
-            $account = $this->accounts->find($grant->accountId);
+        foreach ($grants as $grant) {
+            $account = $accounts[$grant->accountId] ?? null;
             if ($account === null || isset($memberships[$account->id])) {
                 continue;
             }

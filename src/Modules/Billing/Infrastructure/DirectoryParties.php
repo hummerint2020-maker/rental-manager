@@ -27,6 +27,15 @@ final class DirectoryParties implements Parties
         return self::party($this->directory->byId($renterId));
     }
 
+    public function byIds(array $renterIds): array
+    {
+        $parties = [];
+        foreach ($this->directory->byIds($renterIds) as $id => $payer) {
+            $parties[$id] = new Party($payer->id, $payer->publicId, $payer->fullName);
+        }
+        return $parties;
+    }
+
     public function tenancies(array $contractIds): array
     {
         $tenancies = [];

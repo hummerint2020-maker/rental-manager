@@ -55,6 +55,7 @@
         "post-update-cmd": "@prefix-namespaces",
         "test:unit": "phpunit --testsuite Unit,Application,Architecture",
         "test:integration": "phpunit -c phpunit.integration.xml.dist --testsuite Integration,Api",
+        "perf": ["Composer\\Config::disableProcessTimeout", "phpunit -c phpunit.performance.xml.dist"],
         "test:arch": ["@php bin/check-architecture.php", "@php bin/check-sql.php", "deptrac analyse --no-progress --fail-on-uncovered"],
         "stan": "phpstan analyse --no-progress --memory-limit=1G",
         "cs": "phpcs",

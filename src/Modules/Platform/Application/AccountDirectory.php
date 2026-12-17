@@ -12,4 +12,12 @@ interface AccountDirectory
     public function find(int $id): ?AccountSummary;
 
     public function findByPublicId(string $publicId): ?AccountSummary;
+
+    /**
+     * Several accounts in one read (T11.2: GET /me must not read one account per membership).
+     *
+     * @param list<int> $ids
+     * @return array<int, AccountSummary> by account id; unknown ids are left out
+     */
+    public function findMany(array $ids): array;
 }

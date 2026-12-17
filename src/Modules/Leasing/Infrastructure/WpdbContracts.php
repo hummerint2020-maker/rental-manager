@@ -78,6 +78,25 @@ final class WpdbContracts extends TenantRepository implements ContractStore
         return $row === null ? null : self::contract($row);
     }
 
+    public function findByIds(array $ids): array
+    {
+        $contracts = [];
+        foreach (array_chunk(array_values(array_unique($ids)), 500) as $chunk) {
+            $rows = $this->db->fetchAll(
+                'SELECT ' . self::COLUMNS . ' FROM %i WHERE account_id = %d AND id IN ('
+                    . implode(', ', array_fill(0, count($chunk), '%d')) . ')',
+                $this->table,
+                $this->context->accountId,
+                ...$chunk
+            );
+            foreach ($rows as $row) {
+                $contract = self::contract($row);
+                $contracts[$contract->id] = $contract;
+            }
+        }
+        return $contracts;
+    }
+
     public function save(Contract $contract, DateTimeImmutable $now): void
     {
         $this->update($this->table, ['status' => $contract->status()->value] + self::columns($contract->terms()) + [

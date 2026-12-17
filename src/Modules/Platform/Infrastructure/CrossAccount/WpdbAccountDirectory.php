@@ -37,6 +37,27 @@ final class WpdbAccountDirectory implements AccountDirectory, AccountPublicIds, 
         ));
     }
 
+    public function findMany(array $ids): array
+    {
+        $ids = array_values(array_unique($ids));
+        $found = [];
+        foreach (array_chunk($ids, 500) as $chunk) {
+            $rows = $this->db->fetchAll(
+                'SELECT id, public_id, name, admin_status FROM %i WHERE id IN ('
+                    . implode(', ', array_fill(0, count($chunk), '%d')) . ')',
+                $this->table,
+                ...$chunk
+            );
+            foreach ($rows as $row) {
+                $summary = $this->summary($row);
+                if ($summary !== null) {
+                    $found[$summary->id] = $summary;
+                }
+            }
+        }
+        return $found;
+    }
+
     public function after(int $afterId, int $limit): array
     {
         return array_map(

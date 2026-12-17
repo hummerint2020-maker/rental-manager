@@ -6,6 +6,7 @@ namespace RentalManager\Modules\Units\Application;
 
 use RentalManager\Modules\Leasing\Api\Query\UnitOccupancy;
 use RentalManager\Modules\Units\Domain\AvailabilityFlag;
+use RentalManager\Modules\Units\Domain\Unit;
 use RentalManager\Modules\Units\Domain\UnitFilter;
 
 /** GET /units: filters by type, derived status and archive state; renters get their own units only. */
@@ -40,6 +41,6 @@ final class ListUnits
         }
         $filter = new UnitFilter($type, $flag, $archived, $search);
         [$page, $total] = $this->units->search($filter, $only, $exclude, $offset, $limit);
-        return [array_map($this->access->view(...), $page), $total];
+        return [array_map(fn (Unit $unit): array => $this->access->view($unit, $occupied), $page), $total];
     }
 }

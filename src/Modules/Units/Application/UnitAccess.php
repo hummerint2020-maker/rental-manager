@@ -39,15 +39,20 @@ final class UnitAccess
         return $this->isRenter() ? $this->occupancy->unitsOfRenter((int) $this->context->renterId) : null;
     }
 
-    public function status(Unit $unit): string
+    /** @param array<int, string>|null $occupied UnitOccupancy::occupied(), when the caller already read it */
+    public function status(Unit $unit, ?array $occupied = null): string
     {
-        return $this->occupancy->occupied()[$unit->id] ?? $unit->details->availabilityFlag;
+        $occupied ??= $this->occupancy->occupied();
+        return $occupied[$unit->id] ?? $unit->details->availabilityFlag;
     }
 
-    /** @return array<string, mixed> */
-    public function view(Unit $unit): array
+    /**
+     * @param array<int, string>|null $occupied as for status(); a list passes it so units are not read one by one
+     * @return array<string, mixed>
+     */
+    public function view(Unit $unit, ?array $occupied = null): array
     {
-        return $this->isRenter() ? UnitView::renter($unit) : UnitView::staff($unit, $this->status($unit));
+        return $this->isRenter() ? UnitView::renter($unit) : UnitView::staff($unit, $this->status($unit, $occupied));
     }
 
     private function visible(Unit $unit): bool
