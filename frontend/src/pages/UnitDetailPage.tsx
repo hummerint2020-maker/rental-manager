@@ -12,6 +12,7 @@ import { Card } from '../components/ui/card';
 import { useI18n } from '../i18n';
 import { formatMoment } from '../maintenance';
 import { useMe } from '../me';
+import { UnitStatementCard } from './UnitStatementCard';
 import { typeLabels, statusLabels, type Unit } from '../units';
 import { NotFound } from './Screens';
 import { UnitForm } from './UnitForm';
@@ -21,7 +22,9 @@ export function UnitDetailPage() {
   const { id = '' } = useParams();
   const { t, locale } = useI18n();
   const client = useQueryClient();
-  const canManage = useMe().data?.current?.permissions.includes('units.manage') ?? false;
+  const permissions = useMe().data?.current?.permissions ?? [];
+  const canManage = permissions.includes('units.manage');
+  const canReport = permissions.includes('reports.view');
   const [editing, setEditing] = useState(false);
   const key = ['unit', id];
   const unit = useQuery({
@@ -127,6 +130,8 @@ export function UnitDetailPage() {
       </Card>
 
       <CurrentContract unitId={data.id} archived={data.archived_at !== null} />
+
+      {canReport ? <UnitStatementCard unitId={data.id} /> : null}
 
       <UnitTimeline unitId={data.id} />
     </section>

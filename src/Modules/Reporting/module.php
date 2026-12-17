@@ -15,10 +15,13 @@ use RentalManager\Modules\Reporting\Application\ReportFiles;
 use RentalManager\Modules\Reporting\Application\ReportPdfRenderer;
 use RentalManager\Modules\Reporting\Application\Reports;
 use RentalManager\Modules\Reporting\Application\ReportSource;
+use RentalManager\Modules\Reporting\Application\UnitStatement;
+use RentalManager\Modules\Reporting\Application\UnitStatementSource;
 use RentalManager\Modules\Reporting\Infrastructure\WpdbAccountExportSource;
 use RentalManager\Modules\Reporting\Infrastructure\MpdfReports;
 use RentalManager\Modules\Reporting\Infrastructure\WpdbDashboard;
 use RentalManager\Modules\Reporting\Infrastructure\WpdbReports;
+use RentalManager\Modules\Reporting\Infrastructure\WpdbUnitStatement;
 use RentalManager\Modules\Reporting\Presentation\DashboardController;
 use RentalManager\Modules\Reporting\Presentation\ReportsController;
 
@@ -33,6 +36,8 @@ return new ModuleDefinition(
         $root->set(ReportPdfRenderer::class, MpdfReports::class, Lifetime::Scoped);
         $root->set(Reports::class, Reports::class, Lifetime::Scoped);
         $root->set(ReportFiles::class, ReportFiles::class, Lifetime::Scoped);
+        $root->set(UnitStatementSource::class, WpdbUnitStatement::class, Lifetime::Scoped);
+        $root->set(UnitStatement::class, UnitStatement::class, Lifetime::Scoped);
         $root->set(ReportsController::class, ReportsController::class, Lifetime::Scoped);
     },
     routes: [
@@ -49,5 +54,8 @@ return new ModuleDefinition(
         new Route('GET', '/reports/deposits', ReportsController::class, 'deposits', 'reports.view'),
         new Route('GET', '/reports/deposits/csv', ReportsController::class, 'depositsCsv', 'reports.view'),
         new Route('GET', '/reports/deposits/pdf', ReportsController::class, 'depositsPdf', 'reports.view'),
+        new Route('GET', '/units/(?P<id>[^/]+)/statement', ReportsController::class, 'unit', 'reports.view'),
+        new Route('GET', '/units/(?P<id>[^/]+)/statement/csv', ReportsController::class, 'unitCsv', 'reports.view'),
+        new Route('GET', '/units/(?P<id>[^/]+)/statement/pdf', ReportsController::class, 'unitPdf', 'reports.view'),
     ],
 );

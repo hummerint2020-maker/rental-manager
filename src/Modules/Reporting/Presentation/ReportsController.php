@@ -12,6 +12,7 @@ use RentalManager\Kernel\Http\Request;
 use RentalManager\Kernel\Http\Response;
 use RentalManager\Modules\Reporting\Application\ReportFiles;
 use RentalManager\Modules\Reporting\Application\Reports;
+use RentalManager\Modules\Reporting\Application\UnitStatement;
 use RuntimeException;
 
 /**
@@ -22,10 +23,15 @@ use RuntimeException;
 final class ReportsController extends BaseController
 {
     private const ULID = '/^[0-9A-HJKMNP-TV-Z]{26}$/D';
+    private const YEAR_MIN = 2000;
+    private const YEAR_MAX = 2100;
     private const MONTH = '/^\d{4}-(0[1-9]|1[0-2])$/D';
 
-    public function __construct(private readonly Reports $reports, private readonly ReportFiles $files)
-    {
+    public function __construct(
+        private readonly Reports $reports,
+        private readonly ReportFiles $files,
+        private readonly UnitStatement $units
+    ) {
     }
 
     public function overdue(Request $request): Response
@@ -88,6 +94,21 @@ final class ReportsController extends BaseController
         return $this->pdf('deposits', $request);
     }
 
+    public function unit(Request $request): Response
+    {
+        return $this->ok($this->view('unit', $request));
+    }
+
+    public function unitCsv(Request $request): FileResponse
+    {
+        return $this->csv('unit', $request);
+    }
+
+    public function unitPdf(Request $request): FileResponse
+    {
+        return $this->pdf('unit', $request);
+    }
+
     /** @return array<string, mixed> */
     private function view(string $report, Request $request): array
     {
@@ -123,6 +144,12 @@ final class ReportsController extends BaseController
             $renter = $input->string('renter_id', false, 26);
             $input->validate();
             return $this->reports->receipts($from, $to, $status, self::id($renter));
+        }
+        if ($report === 'unit') {
+            $input = $this->input($query)->only('year');
+            $year = $input->int('year', false, self::YEAR_MIN, self::YEAR_MAX);
+            $input->validate();
+            return $this->units->show((string) self::id($request->param('id') ?? ''), $year);
         }
         $this->input($query)->only()->validate();
         return $this->reports->deposits();
