@@ -54,6 +54,7 @@ use RentalManager\Modules\Identity\Infrastructure\CrossAccount\WpdbSupportSessio
 use RentalManager\Modules\Identity\Infrastructure\CrossAccount\WpdbUserMemberships;
 use RentalManager\Modules\Identity\Infrastructure\ScopedSupportRequests;
 use RentalManager\Modules\Identity\Infrastructure\WpdbSupportGrants;
+use RentalManager\Modules\Identity\Infrastructure\LoginThrottle;
 use RentalManager\Modules\Identity\Infrastructure\MobileLoginFilter;
 use RentalManager\Modules\Identity\Infrastructure\ScopedInvitationCompletion;
 use RentalManager\Modules\Identity\Infrastructure\WordPress\Hardening;
@@ -148,6 +149,7 @@ return new ModuleDefinition(
         );
         $root->set(Authenticator::class, new WpAuthenticator());
         $root->set(MobileLoginFilter::class, MobileLoginFilter::class);
+        $root->set(LoginThrottle::class, LoginThrottle::class);
         $root->set(Hardening::class, new Hardening());
         $root->set(Sessions::class, WpSessions::class);
 
@@ -260,6 +262,9 @@ return new ModuleDefinition(
         /** @var MobileLoginFilter $filter */
         $filter = $root->get(MobileLoginFilter::class);
         MobileLoginFilter::register($filter);
+        /** @var LoginThrottle $throttle */
+        $throttle = $root->get(LoginThrottle::class);
+        LoginThrottle::register($throttle);
         /** @var Hardening $hardening */
         $hardening = $root->get(Hardening::class);
         Hardening::register($hardening);
