@@ -30,7 +30,13 @@ final class Authorizer
         ?Entitlement $entitlement = null
     ): void {
         $scope = RolePermissions::scope($context->role, $permission);
-        AccessModeGate::check($this->modes->current($context), $context->role, $permission, $write);
+        AccessModeGate::check(
+            $this->modes->current($context),
+            $context->role,
+            $permission,
+            $write,
+            fn (): string => $this->modes->blockedMessage($context)
+        );
         if ($scope === Scope::None) {
             throw new PermissionDenied('permission_denied', 'The role lacks ' . $permission . '.');
         }

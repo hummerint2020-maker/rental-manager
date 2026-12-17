@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { FileText, Home, ReceiptText, ScrollText, Wallet, Wrench, type LucideIcon } from 'lucide-react';
+import { AccessBanner } from '../components/AccessBanner';
 import { Header } from '../components/Header';
 import { useI18n, type MessageKey } from '../i18n';
 import type { Me } from '../me';
@@ -23,6 +24,7 @@ export function RenterLayout({ me, children }: { me: Me; children: ReactNode }) 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 pb-20 text-start text-slate-900">
       <Header me={me} />
+      <AccessBanner access={me.current?.access} />
       <main className="grow p-4">{children}</main>
       <nav
         aria-label={t('mainNav')}

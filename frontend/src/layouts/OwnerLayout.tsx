@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { BadgeCheck, Building2, FileText, House, LayoutDashboard, PiggyBank, ReceiptText, Settings, Users, Wallet, Wrench } from 'lucide-react';
+import { AccessBanner } from '../components/AccessBanner';
 import { Header } from '../components/Header';
 import { useI18n } from '../i18n';
 import { canOpenSettings, type Me } from '../me';
@@ -89,6 +90,7 @@ export function OwnerLayout({ me, children }: { me: Me; children: ReactNode }) {
       </aside>
       <div className="flex min-w-0 grow flex-col">
         <Header me={me} />
+        {me.current?.access?.mode === 'blocked' ? null : <AccessBanner access={me.current?.access} />}
         {/* On small screens the sidebar is hidden; the same links sit under the header. */}
         <nav aria-label={t('mainNav')} className="flex gap-1 overflow-x-auto border-b border-slate-200 bg-white px-2 py-1 md:hidden">
           {links}

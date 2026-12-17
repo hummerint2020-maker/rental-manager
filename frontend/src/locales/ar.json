@@ -634,5 +634,12 @@
   "activityMaintenanceReported": "بُلّغ عن صيانة",
   "activityMaintenanceUpdated": "تحديث على الصيانة",
   "activityFrom": "من {date}",
-  "activityRefund": "المسترد {amount}"
+  "activityRefund": "المسترد {amount}",
+  "accessTrial": "الفترة التجريبية تنتهي يوم {date}.",
+  "accessTrialOpen": "الحساب في الفترة التجريبية.",
+  "accessPastDue": "الاشتراك متأخر. الحساب هيبقى للقراءة فقط يوم {date}.",
+  "accessReadOnly": "الحساب للقراءة فقط: تقدر تشوف البيانات وتصدّرها، لكن مش هتقدر تضيف أو تعدّل.",
+  "accessBlocked": "الحساب موقوف. تقدر تشوف إيصالاتك وكشف حسابك بس.",
+  "accessBlockedTitle": "الحساب موقوف",
+  "accessBlockedBody": "مش متاح استخدام الحساب دلوقتي. تواصل مع الدعم الفني."
 }

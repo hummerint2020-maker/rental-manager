@@ -202,3 +202,13 @@ contracts only.
 - Limits are checked on create only: `units.max` on unit create and restore, `users.max` (active owners and
   managers plus usable staff invitations) on staff invitation create under the `users.quota` lock, and `storage.mb`
   on uploads. Over a limit is 422 `limit_reached` with `details.key` and `details.limit`.
+
+## Access mode (T9.2)
+
+- Gate 1 reads `Kernel\Entitlements\AccountStanding` (Platform's `WpdbAccountStanding`, with the rules in
+  `Platform\Domain\AccessPolicy`) on every request, so an admin's change applies at once.
+- Every non-GET route is a write. Read-only answers 409 `account_read_only`, except `account.export`. Blocked answers
+  403 `account_blocked`, with `details.support_message` when the platform admin set one; renters keep `receipts.view`,
+  `charges.view`, `payments.view` and `renters.view` (their own records only).
+- `GET /me` returns `current.access`: `mode` and `banner` (`kind` trial, past_due, read_only or blocked, `ends_at` in
+  UTC, and the admin's `message`). Grace days and messages live in the `rm_platform_settings` option.

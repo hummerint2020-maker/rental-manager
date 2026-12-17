@@ -634,5 +634,12 @@
   "activityMaintenanceReported": "Maintenance reported",
   "activityMaintenanceUpdated": "Maintenance updated",
   "activityFrom": "From {date}",
-  "activityRefund": "Refund {amount}"
+  "activityRefund": "Refund {amount}",
+  "accessTrial": "Your trial ends on {date}.",
+  "accessTrialOpen": "This account is on a trial.",
+  "accessPastDue": "Your subscription is overdue. The account becomes read-only on {date}.",
+  "accessReadOnly": "This account is read-only: you can view and export data but not add or change anything.",
+  "accessBlocked": "This account is suspended. You can still see your receipts and statement.",
+  "accessBlockedTitle": "Account suspended",
+  "accessBlockedBody": "This account cannot be used right now. Please contact support."
 }

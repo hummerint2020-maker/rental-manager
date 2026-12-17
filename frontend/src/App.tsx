@@ -31,7 +31,7 @@ import { MaintenanceFormPage } from './pages/MaintenanceFormPage';
 import { MaintenancePage } from './pages/MaintenancePage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { NewUnitPage, UnitsPage } from './pages/UnitsPage';
-import { Dashboard, Failed, Loading, NotFound } from './pages/Screens';
+import { AccountBlocked, Dashboard, Failed, Loading, NotFound } from './pages/Screens';
 import { RenterDocumentsPage } from './pages/renter/RenterDocumentsPage';
 import { RenterHomePage } from './pages/renter/RenterHomePage';
 import { RenterPaymentsPage } from './pages/renter/RenterPaymentsPage';
@@ -84,6 +84,26 @@ function Guarded() {
   if (data.memberships.length === 0) return <NoAccess />;
   if (data.current === null) return <AccountPicker me={data} />;
 
+  const blocked = data.current.access?.mode === 'blocked';
+  if (data.current.role === 'renter' && blocked) {
+    // DOMAIN §3: a blocked account leaves renters their own receipts and statement only.
+    return (
+      <RenterLayout me={data}>
+        <Routes>
+          <Route path="/" element={<RenterStatementPage />} />
+          <Route path="/statement" element={<RenterStatementPage />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </RenterLayout>
+    );
+  }
+  if (blocked) {
+    return (
+      <OwnerLayout me={data}>
+        <AccountBlocked message={data.current.access?.banner?.message ?? ''} />
+      </OwnerLayout>
+    );
+  }
   if (data.current.role === 'renter') {
     return (
       <RenterLayout me={data}>

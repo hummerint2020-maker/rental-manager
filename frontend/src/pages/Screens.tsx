@@ -15,6 +15,20 @@ export function Dashboard() {
   );
 }
 
+/** Owners and managers of a suspended or closed account (DOMAIN §3); the platform admin's message when set. */
+export function AccountBlocked({ message }: { message: string }) {
+  const { t } = useI18n();
+  return (
+    <section role="alert">
+      <h1 className="mb-3 text-2xl font-bold">{t('accessBlockedTitle')}</h1>
+      <Card>
+        <p className="leading-8 text-slate-600">{t('accessBlockedBody')}</p>
+        {message ? <p className="mt-2 font-medium text-slate-900">{message}</p> : null}
+      </Card>
+    </section>
+  );
+}
+
 export function NotFound() {
   const { t } = useI18n();
   return (

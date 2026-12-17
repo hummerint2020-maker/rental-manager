@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RentalManager\Kernel\Container\Container;
+use RentalManager\Kernel\Entitlements\AccountStanding;
 use RentalManager\Kernel\Container\ModuleLoader;
 use RentalManager\Kernel\Errors\ApplicationError;
 use RentalManager\Kernel\Errors\Conflict;
@@ -138,7 +139,7 @@ final class AuthorizationTest extends TestCase
     public function testBlockedLeavesOnlyRenterReadsOfReceiptsAndStatement(): void
     {
         $authorizer = new Authorizer($this->modes(AccessMode::Blocked));
-        foreach (['receipts.view', 'charges.view', 'payments.view'] as $permission) {
+        foreach (['receipts.view', 'charges.view', 'payments.view', 'renters.view'] as $permission) {
             $authorizer->authorize($this->context('renter'), $permission);
         }
         $denied = [
@@ -152,6 +153,7 @@ final class AuthorizationTest extends TestCase
             $error = $this->failure(fn () => $authorizer->authorize($this->context($role), $permission, $write));
             self::assertInstanceOf(PermissionDenied::class, $error, $role . ' ' . $permission);
             self::assertSame('account_blocked', $error->errorCode());
+            self::assertSame(['support_message' => 'Call support'], $error->details());
         }
     }
 
@@ -220,15 +222,22 @@ final class AuthorizationTest extends TestCase
         self::assertSame([], $calls->getArrayCopy(), 'The policy never runs for a role that lacks the permission.');
     }
 
-    public function testIdentityWiresTheAuthorizerWithFullAccessUntilSubscriptionsExist(): void
+    public function testIdentityWiresTheAuthorizerToTheAccountStanding(): void
     {
         $container = new Container();
         (new ModuleLoader())->load($container, dirname(__DIR__, 2) . '/src/Modules');
+        $container->set(AccountStanding::class, new class implements AccountStanding {
+            public function of(int $accountId): array
+            {
+                return ['mode' => 'read_only', 'banner' => null, 'message' => ''];
+            }
+        });
         $authorizer = $container->get(Authorizer::class);
         self::assertInstanceOf(Authorizer::class, $authorizer);
         self::assertSame($authorizer, $container->get(Authorizer::class));
-        $authorizer->authorize($this->context('owner'), 'units.manage', write: true);
-        $this->addToAssertionCount(1);
+        $authorizer->authorize($this->context('owner'), 'units.view');
+        $error = $this->failure(fn () => $authorizer->authorize($this->context('owner'), 'units.manage', write: true));
+        self::assertSame('account_read_only', $error->errorCode());
     }
 
     private function context(string $role): AccountContext
@@ -246,6 +255,11 @@ final class AuthorizationTest extends TestCase
             public function current(AccountContext $context): AccessMode
             {
                 return $this->mode;
+            }
+
+            public function blockedMessage(AccountContext $context): string
+            {
+                return 'Call support';
             }
         };
     }
