@@ -33,6 +33,25 @@ final class ReceiptHtmlTest extends TestCase
         self::assertStringContainsString('&lt;img src=&quot;https://evil.example/x.png&quot;&gt;', $html);
     }
 
+    public function testTheCheckLinkAndItsQrCodeArePrintedOnlyWhenGiven(): void
+    {
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1"/></svg>';
+        $url = 'https://example.test/app/verify/AAAAAAAAAAAAAAAAAAAAAA';
+        $html = ReceiptHtml::render(self::snapshot(), false, ['url' => $url, 'qr_svg' => $svg]);
+
+        self::assertStringContainsString('src="data:image/svg+xml;base64,' . base64_encode($svg) . '"', $html);
+        self::assertStringContainsString('<span dir="ltr">' . $url . '</span>', $html);
+        self::assertStringContainsString('التحقق من الإيصال', $html);
+        self::assertSame(1, substr_count($html, 'src="'), 'The QR code is the only image, and it is inline.');
+        self::assertStringNotContainsString('data:image', ReceiptHtml::render(self::snapshot(), false));
+
+        $english = self::snapshot();
+        $english['issuer']['locale'] = 'en';
+        $html = ReceiptHtml::render($english, false, ['url' => $url . '"><script>', 'qr_svg' => $svg]);
+        self::assertStringContainsString('Check this receipt', $html);
+        self::assertStringNotContainsString('<script>', $html);
+    }
+
     public function testAVoidedReceiptSaysSoAndEnglishIssuersGetEnglishLabels(): void
     {
         $snapshot = self::snapshot();

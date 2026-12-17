@@ -6,10 +6,12 @@ namespace RentalManager\Modules\Billing\Application;
 
 use LogicException;
 use RentalManager\Kernel\Clock\Clock;
+use RentalManager\Kernel\Db\UnitOfWork;
 use RentalManager\Kernel\Entitlements\Entitlements;
 use RentalManager\Kernel\Security\FieldCipher;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Billing\Domain\Receipt;
+use RentalManager\Modules\Documents\Api\GeneratedDocuments;
 
 /**
  * The verification token of a receipt (PLAN T12.1): 128 random bits, URL-safe. A receipt gets its token the first
@@ -27,7 +29,9 @@ final class ReceiptVerifications
         private readonly ReceiptLinks $links,
         private readonly Entitlements $entitlements,
         private readonly AccountContext $context,
-        private readonly Clock $clock
+        private readonly Clock $clock,
+        private readonly GeneratedDocuments $documents,
+        private readonly UnitOfWork $work
     ) {
     }
 
@@ -48,12 +52,15 @@ final class ReceiptVerifications
             return $this->cipher->decrypt($sealed, self::scopeFor($this->context->accountId));
         }
         $token = rtrim(strtr(base64_encode(random_bytes(self::TOKEN_BYTES)), '+/', '-_'), '=');
-        $added = $this->store->add(
-            $receipt->id,
-            self::hash($token),
-            $this->cipher->encrypt($token, self::scopeFor($this->context->accountId)),
-            $this->clock->now()
-        );
+        $sealed = $this->cipher->encrypt($token, self::scopeFor($this->context->accountId));
+        $added = $this->work->run(function () use ($receipt, $token, $sealed): bool {
+            if (!$this->store->add($receipt->id, self::hash($token), $sealed, $this->clock->now())) {
+                return false;
+            }
+            // A PDF kept from before the receipt had a token has no QR code: drop it so the next one prints it.
+            $this->documents->discard(ReceiptPdfs::DOCUMENT_TYPE, ReceiptPdfs::OWNER_TYPE, $receipt->id);
+            return true;
+        });
         if ($added) {
             return $token;
         }

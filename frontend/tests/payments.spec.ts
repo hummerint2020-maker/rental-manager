@@ -221,6 +221,7 @@ test('staff filter the receipt register and open a receipt drawn from its snapsh
   await expect(page.getByRole('cell', { name: ar.keptAsCredit })).toBeVisible();
   await expect(page.getByText('This receipt is not a tax invoice.')).toBeVisible();
   await expect(page.getByText('هذا الإيصال ليس فاتورة ضريبية.', { exact: false })).toBeVisible();
+  await expect(page.getByLabel(ar.verifyLink)).toHaveCount(0);
 
   await page.route(`**/wp-json/rental-manager/v1/receipts/${RECEIPT}/pdf`, (route) =>
     route.fulfill({
@@ -233,6 +234,25 @@ test('staff filter the receipt register and open a receipt drawn from its snapsh
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: ar.downloadPdf }).click();
   expect((await download).suggestedFilename()).toBe('RCPT-2026-000001.pdf');
+});
+
+test('with receipts.qr the receipt shows its check link with a copy button', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const link = 'https://example.test/app/verify/AbCdEfGhIjKlMnOpQrStUv';
+  await mockApi(page, {
+    'GET me': () => ({ status: 200, body: { data: me([manager], manager) } }),
+    [`GET receipts/${RECEIPT}`]: () => ({ status: 200, body: { data: { ...summary(), snapshot, verify_url: link } } }),
+  });
+
+  await page.goto(`/app/receipts/${RECEIPT}`);
+  const field = page.getByLabel(ar.verifyLink);
+  await expect(field).toHaveValue(link);
+  await expect(field).toHaveAttribute('readonly', '');
+  await expect(field).toHaveAttribute('dir', 'ltr');
+  await expect(page.getByText(ar.verifyLinkHint)).toBeVisible();
+  await page.getByRole('button', { name: ar.copy, exact: true }).click();
+  await expect(page.getByRole('button', { name: ar.copied })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
 });
 
 test('the owner reverses a payment with a reason and their password, then records it again', async ({ page }) => {

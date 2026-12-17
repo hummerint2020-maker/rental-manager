@@ -7,8 +7,9 @@
         "php": ">=8.1",
         "ext-mbstring": "*",
         "ext-sodium": "*",
-        "woocommerce/action-scheduler": "^3.9",
-        "mpdf/mpdf": "^8.2"
+        "mpdf/mpdf": "^8.2",
+        "mpdf/qrcode": "^1.2",
+        "woocommerce/action-scheduler": "^3.9"
     },
     "require-dev": {
         "brianhenryie/strauss": "^0.31",

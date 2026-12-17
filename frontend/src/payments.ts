@@ -103,6 +103,8 @@ export type Receipt = ReceiptSummary & {
   snapshot: ReceiptSnapshot;
   /** The receipt issued when the voided one's payment was recorded again. */
   replaced_by: { id: string; number: string } | null;
+  /** The public check link (PLAN T12.1); null unless the plan has `receipts.qr`. */
+  verify_url?: string | null;
 };
 
 export type StatementCharge = {
