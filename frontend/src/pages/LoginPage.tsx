@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Navigate, useLocation, useNavigate, type To } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, type To } from 'react-router-dom';
 import { ApiError, api, setNonce } from '../api';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
@@ -76,6 +76,7 @@ export function LoginPage() {
           <Button type="submit" disabled={login.isPending}>{login.isPending ? t('signingIn') : t('signIn')}</Button>
         </form>
       </Card>
+      <Link to="/privacy" className="text-sm text-slate-600 underline">{t('privacyLink')}</Link>
       <LanguageSelect />
     </main>
   );

@@ -37,6 +37,17 @@ final class Kernel
             Backup\RestoreProbeRegistry::class,
             new Backup\RestoreProbeRegistry($kernel->modules)
         );
+        $kernel->container->factory(Db\AccountPurge::class, static function (Container $c): Db\AccountPurge {
+            /** @var Db\Connection $connection */
+            $connection = $c->get(Db\Connection::class);
+            /** @var Db\TablePrefix $prefix */
+            $prefix = $c->get(Db\TablePrefix::class);
+            /** @var Storage\StorageInterface $storage */
+            $storage = $c->get(Storage\StorageInterface::class);
+            /** @var Clock\Clock $clock */
+            $clock = $c->get(Clock\Clock::class);
+            return new Db\AccountPurge($connection, $prefix, $storage, $clock);
+        });
         $schema = new Migrations\SchemaGate(dirname(__DIR__, 2) . '/rental-manager.php');
         $kernel->router = new Http\Router($kernel->container, $schema);
         foreach ($kernel->modules as $module) {
@@ -58,6 +69,7 @@ final class Kernel
         (new Jobs\OutboxDispatcher($kernel->container, $schema))->register();
         (new Jobs\DailyScheduler($kernel->container, $schema))->register();
         Health\AdminPage::register();
+        Db\PurgeCommand::register($kernel->container);
         Backup\VerifyCommand::register(new Backup\RestoreVerifier($kernel->container, $schema));
         (new Migrations\Lifecycle(dirname(__DIR__, 2) . '/rental-manager.php'))->register();
         self::$instance = $kernel;

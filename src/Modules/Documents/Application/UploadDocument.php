@@ -9,6 +9,7 @@ use RentalManager\Kernel\Clock\Clock;
 use RentalManager\Kernel\Db\UnitOfWork;
 use RentalManager\Kernel\Entitlements\Entitlements;
 use RentalManager\Kernel\Errors\DomainRuleException;
+use RentalManager\Kernel\Errors\ValidationFailed;
 use RentalManager\Kernel\Storage\StorageInterface;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Kernel\Tenancy\AccountPublicIds;
@@ -45,11 +46,20 @@ final class UploadDocument
     }
 
     /** @return array<string, mixed> */
-    public function __invoke(string $typeName, string $path, int $size, string $clientName): array
-    {
+    public function __invoke(
+        string $typeName,
+        string $path,
+        int $size,
+        string $clientName,
+        bool $consent = false
+    ): array {
         $type = DocumentType::tryFrom($typeName);
         if ($type === null || !in_array($typeName, DocumentType::uploadable(), true)) {
             throw new DomainRuleException('document_type_mismatch', 'This document type cannot be uploaded.');
+        }
+        // PLAN T11.5: an ID image is kept only after the uploader confirms the renter agreed to it being stored.
+        if ($type === DocumentType::RenterId && !$consent) {
+            throw ValidationFailed::fields(['consent' => 'required']);
         }
         if ($size > FileFormat::largestBytes()) {
             throw self::tooLarge(FileFormat::largestBytes());
@@ -85,7 +95,7 @@ final class UploadDocument
                     'type' => $type->value,
                     'mime' => $prepared->format->value,
                     'size_bytes' => $prepared->sizeBytes,
-                ]);
+                ], $type === DocumentType::RenterId ? ['storage_consent' => true] : []);
                 return DocumentView::of($document);
             });
         } catch (Throwable $error) {

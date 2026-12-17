@@ -112,3 +112,25 @@ ask for the request id shown in the app and find it there. The page also shows, 
 | Background events are delivered | No pending event is more than 15 minutes past due |
 | Daily jobs ran in the last 26 hours | At least one daily job finished in that window |
 | No server errors in the last 24 hours | The error log has no entry from the last day |
+
+## Purging an account (T11.5) [AHMED]
+
+When an owner asks for their account and its data to be erased, a site administrator removes it with WP-CLI:
+
+1. Suspend or close the account on **Rental Manager → Accounts**. An active account is refused.
+2. Take a backup first, as for an upgrade. A purge cannot be undone except by restoring that backup.
+3. Run, as an administrator:
+
+   ```
+   wp rm account:purge <account public id> --confirm=<account public id> --reason="Owner asked for erasure, ticket 123" --user=<admin login>
+   ```
+
+The command removes every `rm_*` row of the account (found by the `account_id` column, so new tables are covered),
+the account's folder of stored files, and every WordPress user who had only the `rm_client` role and no other
+account. Users with another account or any other role keep their WordPress login. The account row goes last, so a
+purge that stops halfway can be run again. The account's own audit log goes with it; the purge itself is kept in
+`rm_account_purges` (who, when, why, and how many rows of each table went).
+
+Rows are removed from the live database only. Backups taken before the purge still hold the account until they age
+out under the retention in "Taking a backup". Whether financial records must be kept for a legal period before they
+can be erased is an open question in docs/QUESTIONS.md.

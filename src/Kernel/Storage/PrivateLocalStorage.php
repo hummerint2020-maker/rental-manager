@@ -89,6 +89,33 @@ final class PrivateLocalStorage implements StorageInterface
         }
     }
 
+    public function deleteAccountFolder(string $accountPublicId): int
+    {
+        if (preg_match(self::ACCOUNT, $accountPublicId) !== 1) {
+            throw new StorageException('The account folder name is not valid.');
+        }
+        $folder = $this->root . '/' . $accountPublicId;
+        clearstatcache(true, $folder);
+        if (!is_dir($folder)) {
+            return 0;
+        }
+        $removed = 0;
+        foreach (scandir($folder) ?: [] as $name) {
+            $path = $folder . '/' . $name;
+            if ($name === '.' || $name === '..' || !is_file($path)) {
+                continue;
+            }
+            if (!@unlink($path)) {
+                throw new StorageException('A stored file could not be removed.');
+            }
+            $removed += preg_match(self::NAME, $name) === 1 ? 1 : 0;
+        }
+        if (!@rmdir($folder)) {
+            throw new StorageException('The account folder could not be removed.');
+        }
+        return $removed;
+    }
+
     /** Creates the root with its guard files; safe to call on every request. */
     public function prepare(): void
     {

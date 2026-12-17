@@ -8,6 +8,7 @@ import { canOpenSettings, ME_KEY, useMe } from './me';
 import { AccountPicker, NoAccess } from './pages/AccountPicker';
 import { AcceptInvitePage } from './pages/AcceptInvitePage';
 import { LoginPage } from './pages/LoginPage';
+import { PrivacyPage } from './pages/PrivacyPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ExportCard } from './pages/ExportCard';
 import { UnitDetailPage } from './pages/UnitDetailPage';
@@ -48,6 +49,7 @@ export function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/invite" element={<AcceptInvitePage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="*" element={<Guarded />} />
     </Routes>
   );

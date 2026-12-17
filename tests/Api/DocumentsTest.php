@@ -118,8 +118,18 @@ final class DocumentsTest extends DatabaseTestCase
 
     public function testPdfDownloadIsAnAttachmentAndSensitiveDownloadsAreAudited(): void
     {
-        [$status, $body] = $this->upload('renter_id', SampleFiles::pdf(), "بطاقة\n\"الهوية\".pdf");
+        [$status, $body] = $this->upload('renter_id', SampleFiles::pdf(), 'id.pdf');
+        self::assertSame([400, 'required'], [$status, $body['error']['details']['fields']['consent'] ?? null]);
+        self::assertSame(0, (int) $this->db->get_var($this->db->prepare('SELECT COUNT(*) FROM %i', $this->table())));
+
+        $name = "بطاقة\n\"الهوية\".pdf";
+        [$status, $body] = $this->upload('renter_id', SampleFiles::pdf(), $name, null, null, ['consent' => '1']);
         self::assertSame(201, $status, (string) wp_json_encode($body));
+        $meta = (string) $this->db->get_var($this->db->prepare(
+            "SELECT meta_json FROM %i WHERE action = 'document.uploaded' ORDER BY id DESC LIMIT 1",
+            $this->db->prefix . 'rm_audit_log'
+        ));
+        self::assertTrue(json_decode($meta, true)['storage_consent'] ?? false);
         self::assertTrue($body['data']['sensitive']);
         $id = $body['data']['id'];
 
@@ -331,16 +341,20 @@ final class DocumentsTest extends DatabaseTestCase
         return $container;
     }
 
-    /** @return array{0: int, 1: array<string, mixed>} */
+    /**
+     * @param array<string, string> $fields
+     * @return array{0: int, 1: array<string, mixed>}
+     */
     private function upload(
         string $type,
         ?string $contents,
         string $name,
         ?int $size = null,
-        ?int $user = null
+        ?int $user = null,
+        array $fields = []
     ): array {
         $request = $this->build($user ?? $this->world->a->user('manager'), 'POST', '/documents');
-        $request->set_body_params(['type' => $type]);
+        $request->set_body_params(['type' => $type] + $fields);
         if ($contents !== null) {
             $path = (string) wp_tempnam('rm-test-upload');
             file_put_contents($path, $contents);

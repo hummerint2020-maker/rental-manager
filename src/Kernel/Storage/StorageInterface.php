@@ -35,4 +35,12 @@ interface StorageInterface
 
     /** Removes the file. A file that is already gone is not an error. */
     public function delete(string $key): void;
+
+    /**
+     * Removes the account's whole folder with every file in it (an account purge, PLAN T11.5) and returns how many
+     * stored files went. A folder that does not exist counts as already removed.
+     *
+     * @throws StorageException when the name is not an account folder or a file could not be removed
+     */
+    public function deleteAccountFolder(string $accountPublicId): int;
 }

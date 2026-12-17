@@ -727,5 +727,21 @@
   "unitNet": "Net",
   "occupancy": "Occupancy",
   "daysLet": "Days let",
-  "daysLetOf": "{count} of {days} days so far"
+  "daysLetOf": "{count} of {days} days so far",
+  "privacyLink": "Privacy policy",
+  "privacyTitle": "Privacy policy",
+  "privacyDraft": "This is a draft. It is not in force until it has been reviewed.",
+  "privacyCollectTitle": "What we keep",
+  "privacyCollectBody": "Owners and their team keep the details of their units, renters, contracts, payments, receipts, expenses and maintenance requests. For each renter that can include the name, mobile number, email, national id number (sealed, only the last four digits are shown) and, when the renter agrees, images of the id card. We also keep sign-in details and a record of important actions.",
+  "privacyUseTitle": "Why we keep it",
+  "privacyUseBody": "Only to run the rental account: billing rent, recording payments, issuing receipts, sending notices and keeping the books correct. We do not sell data or use it for advertising.",
+  "privacyShareTitle": "Who can see it",
+  "privacyShareBody": "Each account's data is visible only to that account's owner and the team members they invite, with the permissions they are given. A renter sees only their own contracts, charges, receipts and documents. Platform support sees an account only when the owner grants time-limited access, and every such access is recorded.",
+  "privacyKeepTitle": "How long we keep it",
+  "privacyKeepBody": "Data stays while the account is open. Financial records may have to be kept for the period the law requires. When an account is closed and its owner asks, its data and files are deleted, and the deletion itself is recorded.",
+  "privacyRightsTitle": "Your rights",
+  "privacyRightsBody": "An owner can export all of the account's data at any time from Settings. A renter can ask the owner to see, correct or delete their details. Id images are kept only after the uploader confirms the renter agreed.",
+  "privacyContactTitle": "Contact",
+  "privacyContactBody": "Questions about your data go to the account owner first, and then to the platform operator.",
+  "backToSignIn": "Back to sign in"
 }
