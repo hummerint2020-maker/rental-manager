@@ -129,3 +129,68 @@ jobs:
         env:
           CI: 'true'
         run: npm --prefix frontend test
+
+  e2e:
+    name: E2E journeys in Arabic
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      RM_E2E_URL: http://127.0.0.1:8889
+      RM_E2E_OWNER_PASSWORD: E2e-Owner-${{ github.run_id }}-Pass
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: test-password
+          MYSQL_DATABASE: rental_manager_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -ptest-password"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@2.40.0
+        with:
+          php-version: '8.3'
+          extensions: gd, mbstring, mysqli, sodium, zip
+          coverage: none
+          tools: composer:v2
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24'
+      - run: composer install --no-interaction --prefer-dist
+      - run: npm --prefix frontend ci
+      - name: Assemble the release
+        run: bash bin/package.sh "$RUNNER_TEMP/release"
+      - name: Prepare a WordPress site with the packaged plugin and one owner
+        env:
+          RM_TEST_DB_PASSWORD: test-password
+          RM_E2E_WP_DIR: ${{ runner.temp }}/wordpress
+        run: |
+          curl --fail --silent --show-error --location "https://wordpress.org/wordpress-${WP_VERSION}.tar.gz" | tar -xz -C "$RUNNER_TEMP"
+          ln -s "$RUNNER_TEMP/release/rental-manager" "$RM_E2E_WP_DIR/wp-content/plugins/rental-manager"
+          php bin/e2e-wordpress.php
+      - name: Serve the site
+        env:
+          PHP_CLI_SERVER_WORKERS: '4'
+        run: |
+          php -S 127.0.0.1:8889 -t "$RUNNER_TEMP/wordpress" bin/e2e-router.php > "$RUNNER_TEMP/php-server.log" 2>&1 &
+          for attempt in $(seq 1 30); do
+            curl --fail --silent --output /dev/null "$RM_E2E_URL/app/" && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/php-server.log"
+          exit 1
+      - name: Install Chromium
+        run: npm --prefix frontend exec -- playwright install --with-deps chromium
+      - name: Run the journeys
+        env:
+          CI: 'true'
+        run: npm --prefix frontend run test:e2e
+      - name: Show the site's logs
+        if: failure()
+        run: |
+          tail -n 200 "$RUNNER_TEMP/wordpress/wp-content/debug.log" || true
+          tail -n 200 "$RUNNER_TEMP/php-server.log" || true
