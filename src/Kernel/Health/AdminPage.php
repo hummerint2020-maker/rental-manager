@@ -50,6 +50,7 @@ final class AdminPage
             check_admin_referer('rm_health_checks');
             $results = (new Checks())->run();
         }
+        array_push($results, ...OperationalChecks::run($GLOBALS['wpdb']));
         $recovery = new AdminRecovery();
         $results[] = $recovery->result();
         echo '<div class="wrap"><h1>' . esc_html__('System Health', 'rental-manager') . '</h1><p>';
@@ -84,7 +85,38 @@ final class AdminPage
             echo esc_html($statuses[$result->status]) . '</td><td>' . esc_html($detail) . '</td></tr>';
         }
         echo '</tbody></table>';
+        $this->errors();
         $recovery->render();
         echo '</div>';
+    }
+
+    /** The newest server errors, so a request id a user reports can be found here (PLAN T11.4). */
+    private function errors(): void
+    {
+        echo '<h2>' . esc_html__('Recent errors', 'rental-manager') . '</h2>';
+        $rows = ErrorLog::recent(50);
+        if ($rows === []) {
+            echo '<p>' . esc_html__('No errors have been logged.', 'rental-manager') . '</p>';
+            return;
+        }
+        echo '<p>' . esc_html__('Errors are kept for 30 days. Times are UTC.', 'rental-manager') . '</p>';
+        echo '<table class="widefat striped"><thead><tr>';
+        foreach (
+            [__('Time', 'rental-manager'), __('Request', 'rental-manager'), __('Where', 'rental-manager'),
+                __('Error', 'rental-manager')] as $heading
+        ) {
+            echo '<th>' . esc_html($heading) . '</th>';
+        }
+        echo '</tr></thead><tbody>';
+        foreach ($rows as $row) {
+            $where = $row['source'] === 'rest'
+                ? trim(($row['method'] ?? '') . ' ' . ($row['route'] ?? '') . ' ' . ($row['status'] ?? ''))
+                : trim(($row['file'] ?? '') . ':' . ($row['line'] ?? ''), ':');
+            $error = (string) $row['level'] . ' ' . (string) $row['error_class'] . ': ' . (string) $row['message'];
+            echo '<tr><td>' . esc_html((string) $row['occurred_at']) . '</td><td><code>'
+                . esc_html((string) ($row['request_id'] ?? '')) . '</code></td><td>' . esc_html($where) . '</td><td>'
+                . esc_html($error) . '</td></tr>';
+        }
+        echo '</tbody></table>';
     }
 }

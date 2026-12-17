@@ -12,6 +12,7 @@ use RentalManager\Kernel\Clock\FrozenClock;
 use RentalManager\Kernel\Container\Container;
 use RentalManager\Kernel\Container\Lifetime;
 use RentalManager\Kernel\Db\Connection;
+use RentalManager\Kernel\Health\ErrorLog;
 use RentalManager\Kernel\Http\HttpServices;
 use RentalManager\Kernel\Http\IdempotencyStore;
 use RentalManager\Kernel\Http\RateLimit;
@@ -187,6 +188,23 @@ final class RouterTest extends CommittedDatabaseTestCase
         $this->assertError($crash, 500, 'internal_error');
         self::assertStringNotContainsString('secret', (string) wp_json_encode($crash->get_data()));
         self::assertStringContainsString('secret internal detail', (string) file_get_contents($this->errorLog));
+        $requestId = (string) $crash->get_data()['error']['request_id'];
+        $table = $this->db->prefix . ErrorLog::TABLE;
+        $logged = $this->db->get_row($this->db->prepare(
+            'SELECT source, method, route, status, error_class, message FROM %i WHERE request_id = %s',
+            $table,
+            $requestId
+        ), ARRAY_A);
+        // The router's test runs on committed tables, so remove the row it wrote.
+        $this->db->query($this->db->prepare('DELETE FROM %i WHERE request_id = %s', $table, $requestId));
+        self::assertIsArray($logged);
+        self::assertSame(['rest', 'POST', '/probes/crash', '500'], [$logged['source'], $logged['method'],
+            $logged['route'], $logged['status']]);
+        self::assertStringContainsString('secret internal detail', (string) $logged['message']);
+        self::assertSame(0, (int) $this->db->get_var($this->db->prepare(
+            "SELECT COUNT(*) FROM %i WHERE route = '/probes/rule' OR route = '/probes/conflict'",
+            $table
+        )));
     }
 
     public function testIdempotentReplayRunsTheHandlerOnce(): void

@@ -10,6 +10,7 @@ use RentalManager\Kernel\Audit\AuditRequest;
 use RentalManager\Kernel\Container\Container;
 use RentalManager\Kernel\Errors\ApplicationError;
 use RentalManager\Kernel\Errors\ValidationFailed;
+use RentalManager\Kernel\Health\ErrorLog;
 use RentalManager\Kernel\Migrations\SchemaGate;
 use RuntimeException;
 use Throwable;
@@ -91,7 +92,9 @@ final class Router
         /** @var AuditRequest $audit */
         $audit = $this->container->get(AuditRequest::class);
         $requestId = $audit->id;
+        ErrorLog::begin($requestId);
         $claim = null;
+        $accountId = null;
         try {
             if (!$this->schema->isReady()) {
                 return $this->unavailable($requestId);
@@ -114,6 +117,7 @@ final class Router
                     $account,
                     $route->method !== 'GET'
                 );
+                $accountId = $context->accountId;
                 $scope = $this->container->scope($context);
             }
             if ($route->idempotent) {
@@ -156,6 +160,9 @@ final class Router
                 }
             }
             [$status, $body, $headers] = (new ErrorMapper())->map($error, $requestId);
+            if ($status >= 500) {
+                ErrorLog::exception($error, $requestId, $route->method, $route->path, $status, $accountId);
+            }
             return $this->wpResponse($status, $body, $headers, $requestId);
         }
     }
