@@ -32,7 +32,8 @@ import { MaintenanceFormPage } from './pages/MaintenanceFormPage';
 import { MaintenancePage } from './pages/MaintenancePage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { NewUnitPage, UnitsPage } from './pages/UnitsPage';
-import { AccountBlocked, Dashboard, Failed, Loading, NotFound } from './pages/Screens';
+import { AccountBlocked, Failed, Loading, NotFound } from './pages/Screens';
+import { DashboardPage } from './pages/DashboardPage';
 import { RenterDocumentsPage } from './pages/renter/RenterDocumentsPage';
 import { RenterHomePage } from './pages/renter/RenterHomePage';
 import { RenterPaymentsPage } from './pages/renter/RenterPaymentsPage';
@@ -145,7 +146,7 @@ function Guarded() {
   return (
     <OwnerLayout me={data}>
       <Routes>
-        <Route path="/" element={<Dashboard />} />
+        <Route path="/" element={<DashboardPage canView={data.current.permissions.includes('reports.view')} />} />
         {data.current.permissions.includes('units.view') ? (
           <>
             <Route path="/units" element={<UnitsPage />} />
