@@ -7,6 +7,7 @@ import { Button } from '../components/ui/button';
 export const roleLabels: Record<MembershipRole, MessageKey> = {
   owner: 'roleOwner',
   manager: 'roleManager',
+  accountant: 'roleAccountant',
   renter: 'roleRenter',
   support: 'roleSupport',
 };

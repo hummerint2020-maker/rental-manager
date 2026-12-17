@@ -52,6 +52,7 @@ export function SubmissionDetailPage() {
   const data = submission.data;
   const canDecide = data.status === 'pending' && (me.data?.current?.permissions.includes('payments.approve') ?? false);
   const canSeeRenter = me.data?.current?.permissions.includes('renters.view') ?? false;
+  const canSeeFiles = me.data?.current?.permissions.includes('documents.view') ?? false;
 
   return (
     <section className="flex flex-col gap-4">
@@ -147,9 +148,14 @@ export function SubmissionDetailPage() {
           <Card className="flex flex-col gap-4">
             <h2 className="text-lg font-bold">{t('proof')}</h2>
             {data.documents.length === 0 ? <p className="text-sm text-slate-600">{t('noProof')}</p> : null}
-            {data.documents.map((document, index) => (
-              <ProofViewer key={document.id} documentId={document.id} index={index} />
-            ))}
+            {data.documents.length > 0 && !canSeeFiles ? (
+              <p className="text-sm text-slate-600">{t('filesNotForRole')}</p>
+            ) : null}
+            {canSeeFiles
+              ? data.documents.map((document, index) => (
+                  <ProofViewer key={document.id} documentId={document.id} index={index} />
+                ))
+              : null}
           </Card>
 
           <Card className="flex flex-col gap-2">

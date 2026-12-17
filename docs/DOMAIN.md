@@ -10,7 +10,7 @@ If code needs a rule that is not here, add a question to `docs/QUESTIONS.md` ins
 | Account | الحساب | A SaaS customer (one owner's business). Never called "tenant" in code. |
 | User | المستخدم | A platform identity (WordPress user). Can belong to many accounts. |
 | Membership | العضوية | `(user, account, role, status)`. Grants access to one account. |
-| Role | الدور | `owner`, `manager`, `renter` (MVP). `accountant` reserved, not exposed. |
+| Role | الدور | `owner`, `manager`, `accountant` (T12.3, read-only on money), `renter`. |
 | Renter | المستأجر | A party renting a unit, scoped to one account. May or may not have a portal user. |
 | Party type | نوع الطرف | `individual` or `company`. |
 | Unit | الوحدة | Apartment, villa, chalet, shop, office, other. |
@@ -35,30 +35,32 @@ If code needs a rule that is not here, add a question to `docs/QUESTIONS.md` ins
 
 ## 2. Roles and permissions (static map in code)
 
-| Permission | owner | manager | renter (own scope only) |
-| --- | --- | --- | --- |
-| units.view / units.manage | ✓ / ✓ | ✓ / ✓ | own unit view |
-| renters.view / renters.manage | ✓ / ✓ | ✓ / ✓ | own profile view |
-| renters.sensitive.view (raw ID, ID images) | ✓ | ✓ | own |
-| contracts.view / contracts.manage | ✓ / ✓ | ✓ / ✓ | own view |
-| charges.view / charges.manage (add, waive) | ✓ / ✓ | ✓ / ✓ | own view |
-| payments.view | ✓ | ✓ | own |
-| payments.submit | — | — | ✓ |
-| payments.approve (approve, reject, clarify, manual record) | ✓ | ✓ | — |
-| payments.reverse (reverse transaction, void receipt) | ✓ | — | — |
-| receipts.view | ✓ | ✓ | own |
-| deposits.manage (settlement) | ✓ | ✓ | — |
-| expenses.view / expenses.manage | ✓ / ✓ | ✓ / ✓ | — |
-| maintenance.view / maintenance.manage | ✓ / ✓ | ✓ / ✓ | own view + create |
-| documents.view / documents.manage | ✓ / ✓ | ✓ / ✓ | own, non-internal |
-| reports.view | ✓ | ✓ | — |
-| account.users.manage | ✓ | — | — |
-| account.settings.manage | ✓ | — | — |
-| account.export | ✓ | — | — |
-| account.support.approve | ✓ | — | — |
+| Permission | owner | manager | accountant | renter (own scope only) |
+| --- | --- | --- | --- | --- |
+| units.view / units.manage | ✓ / ✓ | ✓ / ✓ | ✓ / — | own unit view |
+| renters.view / renters.manage | ✓ / ✓ | ✓ / ✓ | ✓ / — | own profile view |
+| renters.sensitive.view (raw ID, ID images) | ✓ | ✓ | — | own |
+| contracts.view / contracts.manage | ✓ / ✓ | ✓ / ✓ | ✓ / — | own view |
+| charges.view / charges.manage (add, waive) | ✓ / ✓ | ✓ / ✓ | ✓ / — | own view |
+| payments.view | ✓ | ✓ | ✓ | own |
+| payments.submit | — | — | — | ✓ |
+| payments.approve (approve, reject, clarify, manual record) | ✓ | ✓ | — | — |
+| payments.reverse (reverse transaction, void receipt) | ✓ | — | — | — |
+| receipts.view | ✓ | ✓ | ✓ | own |
+| deposits.view / deposits.manage (settlement) | ✓ / ✓ | ✓ / ✓ | ✓ / — | — |
+| expenses.view / expenses.manage | ✓ / ✓ | ✓ / ✓ | ✓ / — | — |
+| maintenance.view / maintenance.manage | ✓ / ✓ | ✓ / ✓ | — | own view + create |
+| documents.view / documents.manage | ✓ / ✓ | ✓ / ✓ | — | own, non-internal |
+| reports.view | ✓ | ✓ | ✓ | — |
+| account.users.manage | ✓ | — | — | — |
+| account.settings.manage | ✓ | — | — | — |
+| account.export | ✓ | — | — | — |
+| account.support.approve | ✓ | — | — | — |
 
-Rules: a user cannot grant a role higher than their own, cannot change their own role,
-and the last active owner cannot be removed or demoted.
+Rules: roles rank owner > manager > accountant > renter. A user cannot grant a role higher than their own, cannot
+change their own role, and the last active owner cannot be removed or demoted. Accountants count as staff seats,
+get no staff notifications or emails, and see that payment proofs and expense invoices exist without opening them
+(they are documents).
 
 ## 3. Access mode
 
@@ -221,7 +223,7 @@ States: `pending → approved | rejected | clarification_requested`; `clarificat
 
 ## 16. Subscriptions and entitlements
 
-- Entitlement keys (MVP): `units.max`, `users.max` (owners+managers, renters excluded), `storage.mb`, `reports.advanced`, `receipts.qr`.
+- Entitlement keys (MVP): `units.max`, `users.max` (owners, managers and accountants; renters excluded), `storage.mb`, `reports.advanced`, `receipts.qr`.
 - Effective value = active, non-expired override if any, else plan-version value. **Override replaces, never adds.**
 - Limits are checked on create only. Usage computed from source counts (except storage, kept as a counter).
 - Subscription changes, extensions and overrides are platform-admin actions, always audited with reason.

@@ -37,7 +37,7 @@ export function ContractDetailPage() {
   const permissions = useMe().data?.current?.permissions ?? [];
   const canManage = permissions.includes('contracts.manage');
   const canCharge = permissions.includes('charges.manage');
-  const canSettle = permissions.includes('deposits.manage');
+  const canSettle = permissions.includes('deposits.view');
   const [problem, setProblem] = useState<string | null>(null);
   const key = ['contract', id];
   const contract = useQuery({

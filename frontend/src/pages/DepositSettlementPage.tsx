@@ -83,6 +83,8 @@ function Problem({ message }: { message: string | null }) {
 export function DepositSettlementPage() {
   const { id = '' } = useParams();
   const { t } = useI18n();
+  // Accountants read a draft as it stands; only deposits.manage edits and finalizes it.
+  const canManage = useMe().data?.current?.permissions.includes('deposits.manage') ?? false;
   const settlement = useQuery({
     queryKey: ['settlement', id],
     queryFn: () => api<Settlement>('GET', `deposit-settlements/${id}`),
@@ -91,7 +93,7 @@ export function DepositSettlementPage() {
   });
   if (settlement.error instanceof ApiError && settlement.error.status === 404) return <NotFound />;
   if (!settlement.data) return <p className="text-sm text-slate-600">{t('loading')}</p>;
-  return settlement.data.status === 'draft' ? (
+  return settlement.data.status === 'draft' && canManage ? (
     <DraftSettlement settlement={settlement.data} />
   ) : (
     <ClosedSettlement settlement={settlement.data} />
