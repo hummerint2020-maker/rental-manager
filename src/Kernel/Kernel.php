@@ -32,6 +32,10 @@ final class Kernel
         $kernel->modules = (new ModuleLoader())->load($kernel->container, dirname(__DIR__) . '/Modules');
         $kernel->container->set(Outbox\ListenerRegistry::class, new Outbox\ListenerRegistry($kernel->modules));
         $kernel->container->set(Jobs\DailyJobRegistry::class, new Jobs\DailyJobRegistry($kernel->modules));
+        $kernel->container->set(
+            Backup\RestoreProbeRegistry::class,
+            new Backup\RestoreProbeRegistry($kernel->modules)
+        );
         $schema = new Migrations\SchemaGate(dirname(__DIR__, 2) . '/rental-manager.php');
         $kernel->router = new Http\Router($kernel->container, $schema);
         foreach ($kernel->modules as $module) {
@@ -53,6 +57,7 @@ final class Kernel
         (new Jobs\OutboxDispatcher($kernel->container, $schema))->register();
         (new Jobs\DailyScheduler($kernel->container, $schema))->register();
         Health\AdminPage::register();
+        Backup\VerifyCommand::register(new Backup\RestoreVerifier($kernel->container, $schema));
         (new Migrations\Lifecycle(dirname(__DIR__, 2) . '/rental-manager.php'))->register();
         self::$instance = $kernel;
         return $kernel;

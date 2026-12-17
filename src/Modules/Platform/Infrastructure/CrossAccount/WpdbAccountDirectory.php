@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RentalManager\Modules\Platform\Infrastructure\CrossAccount;
 
 use RentalManager\Kernel\Db\Connection;
+use RentalManager\Kernel\Backup\AccountIds;
 use RentalManager\Kernel\Jobs\ActiveAccounts;
 use RentalManager\Kernel\Tenancy\AccountPublicIds;
 use RentalManager\Kernel\Tenancy\CrossAccount;
@@ -13,7 +14,7 @@ use RentalManager\Modules\Platform\Application\AccountDirectory;
 use RentalManager\Modules\Platform\Domain\AccountSummary;
 
 /** rm_accounts is a platform table without account_id; reads here never return tenant data. */
-final class WpdbAccountDirectory implements AccountDirectory, AccountPublicIds, ActiveAccounts, CrossAccount
+final class WpdbAccountDirectory implements AccountDirectory, AccountIds, AccountPublicIds, ActiveAccounts, CrossAccount
 {
     public function __construct(private readonly Connection $db, private readonly string $table)
     {
@@ -68,6 +69,14 @@ final class WpdbAccountDirectory implements AccountDirectory, AccountPublicIds, 
                 $afterId,
                 $limit
             )
+        );
+    }
+
+    public function anyAfter(int $afterId, int $limit): array
+    {
+        return array_map(
+            static fn (array $row): int => (int) $row['id'],
+            $this->db->fetchAll('SELECT id FROM %i WHERE id > %d ORDER BY id LIMIT %d', $this->table, $afterId, $limit)
         );
     }
 

@@ -171,6 +171,7 @@ Without the constant the plugin creates one random key on first use and keeps it
 (not autoloaded). That works, but a database copy then holds both the key and the data. Adding the constant later
 is safe: new values use it, and the stored key keeps opening the older ones. Keep a copy of the constant with your
 backups; without the key that sealed a value, that id number cannot be read again (its last four digits stay).
+See `docs/OPERATIONS.md` for backups, restores and `wp rm restore:verify`.
 
 
 ## Private storage (T3.4)
