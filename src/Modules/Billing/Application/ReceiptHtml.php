@@ -9,6 +9,8 @@ namespace RentalManager\Modules\Billing\Application;
  * edits. Every value is escaped; the template loads nothing from outside and uses the bundled font only. Labels
  * follow the issuer's locale saved in the snapshot; the "not a tax invoice" line is always in both languages.
  * Amounts and dates use Latin digits in a left-to-right span so numbers read the same in both languages.
+ * When the account has `receipts.qr` (PLAN T12.5) the receipt also carries its check link and that link as a QR
+ * code, an SVG passed in as a data URI, so still nothing is loaded from outside.
  */
 final class ReceiptHtml
 {
@@ -23,6 +25,8 @@ final class ReceiptHtml
             'rent' => 'إيجار', 'deposit' => 'تأمين', 'opening_balance' => 'رصيد قديم', 'late_fee' => 'غرامة تأخير',
             'other' => 'أخرى', 'instapay' => 'إنستاباي', 'bank_transfer' => 'تحويل بنكي',
             'wallet' => 'محفظة إلكترونية', 'cash' => 'نقدًا',
+            'check' => 'التحقق من الإيصال',
+            'check_hint' => 'امسح الرمز أو افتح الرابط للتأكد من أن هذا الإيصال صادر فعلًا.',
         ],
         'en' => [
             'title' => 'Payment receipt', 'number' => 'Receipt number', 'issued_on' => 'Issued on',
@@ -33,6 +37,8 @@ final class ReceiptHtml
             'rent' => 'Rent', 'deposit' => 'Deposit', 'opening_balance' => 'Old balance', 'late_fee' => 'Late fee',
             'other' => 'Other', 'instapay' => 'InstaPay', 'bank_transfer' => 'Bank transfer',
             'wallet' => 'Mobile wallet', 'cash' => 'Cash',
+            'check' => 'Check this receipt',
+            'check_hint' => 'Scan the code or open the link to check that this receipt is real.',
         ],
     ];
 
@@ -45,8 +51,11 @@ final class ReceiptHtml
         return ($issuer['locale'] ?? 'ar') === 'en' ? 'en' : 'ar';
     }
 
-    /** @param array<string, mixed> $snapshot */
-    public static function render(array $snapshot, bool $voided): string
+    /**
+     * @param array<string, mixed> $snapshot
+     * @param array{url: string, qr_svg: ?string}|null $check the verification link and its QR code, or null for none
+     */
+    public static function render(array $snapshot, bool $voided, ?array $check = null): string
     {
         $locale = self::locale($snapshot);
         $t = self::LABELS[$locale];
@@ -121,7 +130,26 @@ final class ReceiptHtml
             . '</th><th class="end">' . self::e($t['amount']) . '</th></tr></thead><tbody>' . $rows
             . '<tr><th>' . self::e($t['total']) . '</th><td></td><th class="end">'
             . self::money($snapshot['amount'] ?? 0, $currency) . '</th></tr></tbody></table>'
+            . ($check === null ? '' : self::check($check, $t))
             . '<p class="notice">' . self::e(self::NOT_TAX_INVOICE) . '</p></body></html>';
+    }
+
+    /**
+     * @param array{url: string, qr_svg: ?string} $check
+     * @param array<string, string> $t
+     */
+    private static function check(array $check, array $t): string
+    {
+        $image = '';
+        if ($check['qr_svg'] !== null) {
+            $image = '<td style="width:30mm;border:none"><img src="'
+                . self::e('data:image/svg+xml;base64,' . base64_encode($check['qr_svg']))
+                . '" width="28mm" height="28mm" alt=""></td>';
+        }
+        return '<table style="margin-top:18px"><tr>' . $image . '<td style="border:none"><strong>'
+            . self::e($t['check']) . '</strong><br>'
+            . '<span class="muted">' . self::e($t['check_hint']) . '</span><br>' . self::ltr($check['url'])
+            . '</td></tr></table>';
     }
 
     private static function money(mixed $amount, string $currency): string

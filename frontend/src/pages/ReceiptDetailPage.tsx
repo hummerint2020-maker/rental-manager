@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, FileDown, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Copy, FileDown, RotateCcw } from 'lucide-react';
 import { api, apiDownload, ApiError } from '../api';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
 import { chargeTypeLabels, formatDate, formatMoney } from '../contracts';
 import { useI18n } from '../i18n';
 import { useMe } from '../me';
@@ -153,6 +156,36 @@ export function ReceiptDetailPage() {
           هذا الإيصال ليس فاتورة ضريبية. · <span lang="en">This receipt is not a tax invoice.</span>
         </p>
       </Card>
+      {data.verify_url ? <VerifyLink url={data.verify_url} /> : null}
     </section>
+  );
+}
+
+/** The public check link printed as a QR code on the PDF (PLAN T12.5), to copy and send with the receipt. */
+function VerifyLink({ url }: { url: string }) {
+  const { t } = useI18n();
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      // Without clipboard access the link is selected, ready to copy by hand.
+      const input = document.getElementById('verify-link');
+      if (input instanceof HTMLInputElement) input.select();
+    }
+  };
+  return (
+    <Card className="flex flex-col gap-2">
+      <Label htmlFor="verify-link">{t('verifyLink')}</Label>
+      <p className="text-sm text-slate-600">{t('verifyLinkHint')}</p>
+      <div className="flex flex-wrap gap-2">
+        <Input id="verify-link" readOnly dir="ltr" value={url} className="min-w-0 grow" onFocus={(event) => event.target.select()} />
+        <Button variant="outline" onClick={() => void copy()}>
+          <Copy className="size-4" aria-hidden />
+          {copied ? t('copied') : t('copy')}
+        </Button>
+      </div>
+    </Card>
   );
 }

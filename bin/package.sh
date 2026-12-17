@@ -20,8 +20,21 @@ cp -R src languages assets build migrations templates "$runtime/"
 tar -cf - \
   --exclude='*/ttfonts' --exclude='*/data/font' --exclude='*/data/collations' \
   --exclude='*/data/CJKdata.php' --exclude='*/data/linebrdict*.dat' \
-  --exclude='*/data/lang2fonts.css' --exclude='*/tmp' \
+  --exclude='*/data/lang2fonts.css' --exclude='*/tmp' --exclude='*/mpdf/qrcode/tests' \
   vendor-prefixed | tar -xf - -C "$runtime"
+# Receipt QR codes are links of at most 213 bytes at level M (MpdfQrCodes), so mpdf/qrcode needs only its level M
+# tables up to version 10 and the Reed-Solomon tables they use. bin/check-package.php checks the exact list.
+qr_data="$runtime/vendor-prefixed/mpdf/qrcode/data"
+qr_keep=" rsc10.dat rsc16.dat rsc18.dat rsc22.dat rsc24.dat rsc26.dat "
+for version in 1 2 3 4 5 6 7 8 9 10; do
+  qr_keep+="modele$version.dat qrv${version}_0.dat "
+done
+for file in "$qr_data"/*; do
+  case "$qr_keep" in
+    *" $(basename "$file") "*) ;;
+    *) rm -f -- "$file" ;;
+  esac
+done
 cp -R vendor/woocommerce/action-scheduler "$runtime/vendor/woocommerce/"
 find "$runtime" -name '.gitkeep' -delete
 printf 'Commit: %s\n' "${RM_BUILD_COMMIT:-$(git rev-parse HEAD)}" > "$runtime/BUILD.txt"

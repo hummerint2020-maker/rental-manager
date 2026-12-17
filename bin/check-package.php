@@ -29,6 +29,7 @@ if (file_exists($root . '/vendor-prefixed/woocommerce/action-scheduler')) {
     throw new RuntimeException('Action Scheduler must ship unchanged outside Strauss.');
 }
 $fonts = [];
+$qrTables = [];
 $bytes = 0;
 $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
 foreach ($files as $file) {
@@ -42,9 +43,26 @@ foreach ($files as $file) {
     if (preg_match('~/(ttfonts/|data/(font/|collations/|CJKdata\.php|linebrdict|lang2fonts\.css))~', $path)) {
         throw new RuntimeException('Unused mPDF resource in package: ' . $path);
     }
+    if (str_contains($path, '/mpdf/qrcode/tests/')) {
+        throw new RuntimeException('QR code library tests in package: ' . $path);
+    }
+    if (preg_match('~/mpdf/qrcode/data/([^/]+)$~', $path, $match)) {
+        $qrTables[] = $match[1];
+    }
     $bytes += $file->getSize();
 }
 sort($fonts);
+// Level M up to version 10 only: see bin/package.sh and MpdfQrCodes::MAX_BYTES.
+$wantedQr = ['rsc10.dat', 'rsc16.dat', 'rsc18.dat', 'rsc22.dat', 'rsc24.dat', 'rsc26.dat'];
+foreach (range(1, 10) as $version) {
+    $wantedQr[] = 'modele' . $version . '.dat';
+    $wantedQr[] = 'qrv' . $version . '_0.dat';
+}
+sort($wantedQr);
+sort($qrTables);
+if ($qrTables !== $wantedQr) {
+    throw new RuntimeException('The package must contain exactly the level M QR tables up to version 10.');
+}
 if ($fonts !== ['assets/fonts/IBMPlexSansArabic-Bold.ttf', 'assets/fonts/IBMPlexSansArabic-Regular.ttf']) {
     throw new RuntimeException('The package must contain only IBM Plex Sans Arabic Regular and Bold TTF.');
 }
