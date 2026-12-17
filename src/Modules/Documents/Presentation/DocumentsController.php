@@ -42,10 +42,13 @@ final class DocumentsController extends BaseController
 
     public function store(Request $request): Response
     {
-        $input = $this->input($request->body())->only('type');
+        $input = $this->input($request->body())->only('type', 'consent');
         $type = $input->enum('type', UploadDocument::types(), true);
+        $consent = $request->body()['consent'] ?? false;
         $input->validate();
-        return $this->created($this->upload((string) $type, $request));
+        // Multipart fields arrive as text, so a ticked box comes as "1" or "true".
+        $consent = in_array($consent, [true, 1, '1', 'true'], true);
+        return $this->created($this->upload((string) $type, $request, $consent));
     }
 
     /** A renter's proof of payment (PLAN T6.1): always `payment_proof`, kept pending until a submission claims it. */
@@ -74,7 +77,7 @@ final class DocumentsController extends BaseController
     }
 
     /** @return array<string, mixed> */
-    private function upload(string $type, Request $request): array
+    private function upload(string $type, Request $request, bool $consent = false): array
     {
         $file = $request->file('file');
         if ($file !== null && $file->tooLarge()) {
@@ -85,6 +88,6 @@ final class DocumentsController extends BaseController
                 'fields' => ['file' => 'required'],
             ]);
         }
-        return ($this->upload)($type, $file->path, $file->size, $file->clientName);
+        return ($this->upload)($type, $file->path, $file->size, $file->clientName, $consent);
     }
 }
