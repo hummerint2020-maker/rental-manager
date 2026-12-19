@@ -57,7 +57,7 @@ final class AuthorizationTest extends TestCase
         'maintenance.view' => ['all', 'all', '-', 'own'],
         'maintenance.create' => ['all', 'all', '-', 'own'],
         'maintenance.manage' => ['all', 'all', '-', '-'],
-        'documents.view' => ['all', 'all', '-', 'own'],
+        'documents.view' => ['all', 'all', 'all', 'own'],
         'documents.manage' => ['all', 'all', '-', '-'],
         'reports.view' => ['all', 'all', 'all', '-'],
         'notifications.view' => ['all', 'all', '-', 'own'],

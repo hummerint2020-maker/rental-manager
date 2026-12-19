@@ -50,7 +50,7 @@ If code needs a rule that is not here, add a question to `docs/QUESTIONS.md` ins
 | deposits.view / deposits.manage (settlement) | ✓ / ✓ | ✓ / ✓ | ✓ / — | — |
 | expenses.view / expenses.manage | ✓ / ✓ | ✓ / ✓ | ✓ / — | — |
 | maintenance.view / maintenance.manage | ✓ / ✓ | ✓ / ✓ | — | own view + create |
-| documents.view / documents.manage | ✓ / ✓ | ✓ / ✓ | — | own, non-internal |
+| documents.view / documents.manage | ✓ / ✓ | ✓ / ✓ | payment proofs and expense invoices / — | own, non-internal |
 | reports.view | ✓ | ✓ | ✓ | — |
 | account.users.manage | ✓ | — | — | — |
 | account.settings.manage | ✓ | — | — | — |
@@ -59,8 +59,8 @@ If code needs a rule that is not here, add a question to `docs/QUESTIONS.md` ins
 
 Rules: roles rank owner > manager > accountant > renter. A user cannot grant a role higher than their own, cannot
 change their own role, and the last active owner cannot be removed or demoted. Accountants count as staff seats,
-get no staff notifications or emails, and see that payment proofs and expense invoices exist without opening them
-(they are documents).
+get no staff notifications or emails, and open payment proofs and expense invoices (read only, since checking the
+books needs them) but no other document, such as id images or contracts (Ahmed, 2026-12-19).
 
 ## 3. Access mode
 

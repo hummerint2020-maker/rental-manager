@@ -24,10 +24,11 @@ const expense = {
   updated_at: '2026-12-16T10:00:00Z',
 };
 
-test('an accountant sees the money pages only, without edit buttons or files', async ({ page }) => {
+test('an accountant sees the money pages only, without edit buttons, but can open the invoice', async ({ page }) => {
   const requests = await mockApi(page, {
     'GET me': () => ({ status: 200, body: { data: me([accountant], accountant) } }),
     [`GET expenses/${EXPENSE}`]: () => ({ status: 200, body: { data: expense } }),
+    [`GET documents/${INVOICE}/download`]: () => ({ status: 200, body: { pdf: true } }),
   });
   await page.goto(`/app/expenses/${EXPENSE}`);
   await expect(page.getByText('شركة الكهرباء')).toBeVisible();
@@ -40,8 +41,9 @@ test('an accountant sees the money pages only, without edit buttons or files', a
     await expect(nav.getByRole('link', { name })).toHaveCount(0);
   }
   await expect(page.getByRole('button', { name: ar.deleteExpense })).toHaveCount(0);
-  await expect(page.getByText(ar.filesNotForRole)).toBeVisible();
-  expect(requests.some((r) => r.key.startsWith('GET documents'))).toBe(false);
+  await expect(page.getByRole('button', { name: ar.downloadFile })).toBeVisible();
+  await expect(page.getByText(ar.filesNotForRole)).toHaveCount(0);
+  expect(requests.some((r) => r.key === `GET documents/${INVOICE}/download`)).toBe(true);
 });
 
 test('an owner invites an accountant from settings', async ({ page }) => {

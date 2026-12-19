@@ -33,7 +33,7 @@ export function me(memberships: Membership[], current: Membership | null, locale
         ],
         accountant: [
           'units.view', 'renters.view', 'contracts.view', 'charges.view', 'payments.view', 'receipts.view',
-          'deposits.view', 'expenses.view', 'reports.view',
+          'documents.view', 'deposits.view', 'expenses.view', 'reports.view',
         ],
         renter: ['units.view', 'renters.view', 'renters.sensitive.view', 'contracts.view', 'charges.view', 'payments.view',
           'receipts.view', 'payments.submit', 'documents.view', 'maintenance.view', 'maintenance.create',

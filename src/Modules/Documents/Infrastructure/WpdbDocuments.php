@@ -113,12 +113,19 @@ final class WpdbDocuments extends TenantRepository implements DocumentStore
         return array_map(self::document(...), $rows);
     }
 
-    public function visible(?int $renterId, int $offset, int $limit): array
+    public function visible(?int $renterId, int $offset, int $limit, ?array $types = null): array
     {
         $where = 'account_id = %d AND status = %s' . ($renterId === null ? '' : ' AND renter_id = %d AND internal = 0');
         $params = [$this->table, $this->context->accountId, DocumentStatus::Attached->value];
         if ($renterId !== null) {
             $params[] = $renterId;
+        }
+        if ($types !== null) {
+            if ($types === []) {
+                return [[], 0];
+            }
+            $where .= ' AND type IN (' . implode(', ', array_fill(0, count($types), '%s')) . ')';
+            array_push($params, ...$types);
         }
         $total = (int) $this->db->fetchValue('SELECT COUNT(*) FROM %i WHERE ' . $where, ...$params);
         $rows = $this->db->fetchAll(
