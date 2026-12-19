@@ -3,8 +3,11 @@ import { Card } from '../components/ui/card';
 import { useI18n } from '../i18n';
 import { ApiError } from '../api';
 
-/** Owners and managers of a suspended or closed account (DOMAIN §3); the platform admin's message when set. */
-export function AccountBlocked({ message }: { message: string }) {
+/**
+ * Owners and managers of a suspended or closed account (DOMAIN §3); the platform admin's message when set. Whoever can
+ * export is told the data may be purged 30 days after the suspension, with the export card right below.
+ */
+export function AccountBlocked({ message, canExport = false }: { message: string; canExport?: boolean }) {
   const { t } = useI18n();
   return (
     <section role="alert">
@@ -12,6 +15,7 @@ export function AccountBlocked({ message }: { message: string }) {
       <Card>
         <p className="leading-8 text-slate-600">{t('accessBlockedBody')}</p>
         {message ? <p className="mt-2 font-medium text-slate-900">{message}</p> : null}
+        {canExport ? <p className="mt-2 leading-8 text-slate-600">{t('accessBlockedPurge')}</p> : null}
       </Card>
     </section>
   );

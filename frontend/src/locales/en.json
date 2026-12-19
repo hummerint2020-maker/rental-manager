@@ -653,6 +653,7 @@
   "accessBlocked": "This account is suspended. You can still see your receipts and statement.",
   "accessBlockedTitle": "Account suspended",
   "accessBlockedBody": "This account cannot be used right now. Please contact support.",
+  "accessBlockedPurge": "If this account stays closed, its data may be deleted for good 30 days after it was suspended. Download a copy of your records below before then.",
   "roleSupport": "Support",
   "supportBannerReadOnly": "Support mode: read-only access until {date}. Every action is recorded.",
   "supportBannerReadWrite": "Support mode: you can make changes until {date}. Every action is recorded.",

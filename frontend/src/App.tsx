@@ -107,7 +107,10 @@ function Guarded() {
   if (blocked) {
     return (
       <OwnerLayout me={data}>
-        <AccountBlocked message={data.current.access?.banner?.message ?? ''} />
+        <AccountBlocked
+          message={data.current.access?.banner?.message ?? ''}
+          canExport={data.current.permissions.includes('account.export')}
+        />
         {data.current.permissions.includes('account.export') ? (
           <div className="mt-6">
             <ExportCard />
