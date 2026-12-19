@@ -127,9 +127,64 @@ final class AccountPurgeTest extends DatabaseTestCase
         }
     }
 
-    private function close(): void
+    public function testAnAccountClosedLessThanThirtyDaysAgoIsNotPurged(): void
     {
-        $this->db->update($this->table('accounts'), ['admin_status' => 'closed'], ['id' => $this->world->a->id]);
+        $this->close(29);
+        try {
+            $this->purge()->purge($this->world->a->publicId, 1, 'Owner asked for erasure');
+            self::fail('A recently closed account was purged.');
+        } catch (PurgeRefused $refused) {
+            self::assertStringContainsString('It can be purged 30 days later', $refused->getMessage());
+        }
+        self::assertSame(1, $this->rows('accounts', 'id', $this->world->a->id));
+    }
+
+    public function testASuspendedAccountWaitsThirtyDaysFromItsLastSuspension(): void
+    {
+        $this->db->update(
+            $this->table('accounts'),
+            ['admin_status' => 'suspended', 'updated_at' => gmdate('Y-m-d H:i:s', time() - 90 * 86400)],
+            ['id' => $this->world->a->id]
+        );
+        // Suspended 60 days ago, reactivated, and suspended again 10 days ago: the wait counts from the last time.
+        $this->suspended(60);
+        $this->suspended(10);
+        try {
+            $this->purge()->purge($this->world->a->publicId, 1, 'Owner asked for erasure');
+            self::fail('An account suspended 10 days ago was purged.');
+        } catch (PurgeRefused $refused) {
+            self::assertStringContainsString(gmdate('Y-m-d', time() + 20 * 86400), $refused->getMessage());
+        }
+
+        $this->db->query($this->db->prepare(
+            'UPDATE %i SET created_at = %s WHERE account_id = %d AND action = %s',
+            $this->table('audit_log'),
+            gmdate('Y-m-d H:i:s', time() - 31 * 86400),
+            $this->world->a->id,
+            'account.suspended'
+        ));
+        $result = $this->purge()->purge($this->world->a->publicId, 1, 'Owner asked for erasure');
+        self::assertSame(1, $result['rows']['accounts']);
+    }
+
+    private function close(int $daysAgo = 31): void
+    {
+        $this->db->update(
+            $this->table('accounts'),
+            ['admin_status' => 'closed', 'updated_at' => gmdate('Y-m-d H:i:s', time() - $daysAgo * 86400)],
+            ['id' => $this->world->a->id]
+        );
+    }
+
+    private function suspended(int $daysAgo): void
+    {
+        $at = gmdate('Y-m-d H:i:s', time() - $daysAgo * 86400);
+        $this->insert('audit_log', [
+            'account_id' => $this->world->a->id, 'actor_type' => 'platform_admin', 'actor_user_id' => 1,
+            'actor_role' => 'system_admin', 'action' => 'account.suspended', 'entity_type' => 'account',
+            'entity_id' => $this->world->a->id, 'diff_json' => '{}', 'meta_json' => '{}', 'request_id' => 'test',
+            'created_at' => $at, 'updated_at' => $at,
+        ]);
     }
 
     private function purge(): AccountPurge

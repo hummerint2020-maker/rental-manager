@@ -44,6 +44,7 @@ test('a blocked owner can still download a ready export', async ({ page }) => {
   });
   await page.goto('/app/units');
   await expect(page.getByRole('heading', { name: ar.accessBlockedTitle })).toBeVisible();
+  await expect(page.getByText(ar.accessBlockedPurge)).toBeVisible();
   const card = page.getByTestId('export-card');
   await expect(card).toContainText('20 KB');
   await expect(card.getByRole('button', { name: ar.exportDownload })).toBeVisible();

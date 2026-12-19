@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace RentalManager\Kernel\Db;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use RentalManager\Kernel\Clock\Clock;
 use RentalManager\Kernel\Storage\StorageInterface;
 
@@ -13,9 +15,14 @@ use RentalManager\Kernel\Storage\StorageInterface;
  * account_id column, so a module's new table is covered without being listed here. Only an account that a platform
  * admin has already suspended or closed can be purged, and each purge is written to rm_account_purges, because the
  * account's own audit log goes with it. A purge that stops halfway can be run again: the account row goes last.
+ *
+ * A purge waits WAIT_DAYS after the account stopped being active, so the owner has time to take their records out
+ * with the data export (shown on the suspended screen) before they are gone: the owner, not the platform, keeps the
+ * books that the law asks a landlord to keep.
  */
 final class AccountPurge
 {
+    public const WAIT_DAYS = 30;
     private const CHUNK = 1000;
     private const CLIENT_ROLE = 'rm_client';
 
@@ -29,7 +36,8 @@ final class AccountPurge
 
     /**
      * @return array{account_id: int, rows: array<string, int>, files: int, users: int}
-     * @throws PurgeRefused when the account is missing or still active, or the reason is empty
+     * @throws PurgeRefused when the account is missing, still active or stopped less than WAIT_DAYS ago, or the
+     *     reason is empty
      */
     public function purge(string $accountPublicId, int $byUserId, string $reason): array
     {
@@ -38,7 +46,7 @@ final class AccountPurge
             throw new PurgeRefused('A reason is required.');
         }
         $account = $this->db->fetchRow(
-            'SELECT id, public_id, admin_status FROM %i WHERE public_id = %s',
+            'SELECT id, public_id, admin_status, updated_at FROM %i WHERE public_id = %s',
             $this->prefix->table('accounts'),
             $accountPublicId
         );
@@ -49,6 +57,7 @@ final class AccountPurge
             throw new PurgeRefused('Suspend or close the account before purging it.');
         }
         $accountId = (int) $account['id'];
+        $this->assertWaited($accountId, (string) $account['admin_status'], (string) $account['updated_at']);
         $publicId = (string) $account['public_id'];
         $memberships = $this->prefix->table('memberships');
         $userIds = array_map('intval', array_column($this->db->fetchAll(
@@ -94,6 +103,34 @@ final class AccountPurge
             $this->clock->now()->format('Y-m-d H:i:s')
         );
         return $result;
+    }
+
+    /**
+     * The account stopped being active when it was last suspended (its audit log says when); a closed account, or one
+     * whose suspension left no audit entry, counts from the last change to its row, which is never earlier.
+     */
+    private function assertWaited(int $accountId, string $status, string $updatedAt): void
+    {
+        $since = $status === 'suspended' ? $this->db->fetchValue(
+            'SELECT MAX(created_at) FROM %i WHERE account_id = %d AND entity_type = %s AND entity_id = %d '
+                . 'AND action = %s',
+            $this->prefix->table('audit_log'),
+            $accountId,
+            'account',
+            $accountId,
+            'account.suspended'
+        ) : null;
+        $utc = new DateTimeZone('UTC');
+        $from = (new DateTimeImmutable($since ?? $updatedAt, $utc))->modify('+' . self::WAIT_DAYS . ' days');
+        if ($this->clock->now()->setTimezone($utc) < $from) {
+            throw new PurgeRefused(sprintf(
+                'The account stopped on %s UTC. It can be purged %d days later, from %s UTC, so the owner has time to '
+                    . 'export their records.',
+                $from->modify('-' . self::WAIT_DAYS . ' days')->format('Y-m-d H:i'),
+                self::WAIT_DAYS,
+                $from->format('Y-m-d H:i')
+            ));
+        }
     }
 
     /** @return list<string> every rm_* table of this site with an account_id column, except the purge record */
