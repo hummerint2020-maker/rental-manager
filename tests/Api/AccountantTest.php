@@ -72,18 +72,18 @@ final class AccountantTest extends DatabaseTestCase
         $permissions = $body['data']['current']['permissions'];
         sort($permissions);
         self::assertSame([
-            'charges.view', 'contracts.view', 'deposits.view', 'expenses.view', 'payments.view', 'receipts.view',
-            'renters.view', 'reports.view', 'units.view',
+            'charges.view', 'contracts.view', 'deposits.view', 'documents.view', 'expenses.view', 'payments.view',
+            'receipts.view', 'renters.view', 'reports.view', 'units.view',
         ], $permissions);
     }
 
-    public function testTheAccountantReadsMoneyButNotIdNumbersOrFiles(): void
+    public function testTheAccountantReadsMoneyButNotIdNumbersOrOtherFiles(): void
     {
         foreach (['/units', '/renters', '/contracts', '/receipts', '/deposits', '/expenses', '/dashboard'] as $path) {
             [$status] = $this->call($this->accountant, 'GET', $path);
             self::assertSame(200, $status, $path);
         }
-        foreach (['/documents', '/maintenance', '/activity', '/members', '/settings'] as $path) {
+        foreach (['/maintenance', '/activity', '/members', '/settings'] as $path) {
             [$status] = $this->call($this->accountant, 'GET', $path);
             self::assertSame(403, $status, $path);
         }
@@ -94,6 +94,37 @@ final class AccountantTest extends DatabaseTestCase
         ));
         [$status] = $this->call($this->accountant, 'POST', '/renters/' . $renter . '/reveal-id');
         self::assertSame(403, $status);
+    }
+
+    public function testTheAccountantOpensPaymentProofsAndExpenseInvoicesOnly(): void
+    {
+        $proof = $this->document('payment_proof');
+        $invoice = $this->document('expense_invoice');
+        $id = $this->document('renter_id');
+        $contract = $this->document('contract');
+
+        [$status, $body] = $this->call($this->accountant, 'GET', '/documents');
+        self::assertSame(200, $status);
+        $listed = array_column($body['data'], 'id');
+        sort($listed);
+        $expected = [$proof, $invoice];
+        sort($expected);
+        self::assertSame($expected, $listed);
+        self::assertSame(2, $body['meta']['total'] ?? count($listed));
+
+        foreach ([$proof, $invoice] as $document) {
+            [$status] = $this->call($this->accountant, 'GET', '/documents/' . $document);
+            self::assertSame(200, $status);
+        }
+        foreach ([$id, $contract] as $document) {
+            [$status] = $this->call($this->accountant, 'GET', '/documents/' . $document);
+            self::assertSame(404, $status);
+            [$status] = $this->call($this->accountant, 'GET', '/documents/' . $document . '/download');
+            self::assertSame(404, $status);
+        }
+        [$status, $body] = $this->call($this->world->a->user('owner'), 'GET', '/documents');
+        self::assertSame(200, $status);
+        self::assertCount(4, $body['data']);
     }
 
     public function testOwnersInviteAccountantsAndMoveMembersToAndFromTheRole(): void
@@ -143,6 +174,21 @@ final class AccountantTest extends DatabaseTestCase
             $this->db->prefix . 'rm_memberships',
             $id
         ));
+    }
+
+    private function document(string $type): string
+    {
+        $publicId = '01DAC' . strtoupper(bin2hex(random_bytes(10))) . 'A';
+        $now = gmdate('Y-m-d H:i:s');
+        $inserted = $this->db->insert($this->db->prefix . 'rm_documents', [
+            'public_id' => $publicId, 'account_id' => $this->world->a->id, 'type' => $type,
+            'sensitivity' => 'normal', 'status' => 'attached', 'storage_key' => 'missing/' . $publicId,
+            'mime' => 'application/pdf', 'size_bytes' => 10, 'name' => $type, 'checksum' => str_repeat('0', 64),
+            'owner_type' => null, 'owner_id' => null, 'renter_id' => null, 'internal' => 0,
+            'created_at' => $now, 'attached_at' => $now, 'updated_at' => $now,
+        ]);
+        self::assertNotFalse($inserted, $this->db->last_error);
+        return $publicId;
     }
 
     /**

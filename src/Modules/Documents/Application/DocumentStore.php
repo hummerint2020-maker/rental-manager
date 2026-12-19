@@ -37,11 +37,12 @@ interface DocumentStore
 
     /**
      * Attached documents, newest first: every one for staff ($renterId null), or for a renter only theirs that are
-     * not internal (DOMAIN §15).
+     * not internal (DOMAIN §15). $types, when given, keeps only documents of those types.
      *
+     * @param list<string>|null $types
      * @return array{list<Document>, int}
      */
-    public function visible(?int $renterId, int $offset, int $limit): array;
+    public function visible(?int $renterId, int $offset, int $limit, ?array $types = null): array;
 
     /** @return list<Document> pending documents created before $before, oldest first */
     public function stalePending(DateTimeImmutable $before, int $limit): array;

@@ -7,7 +7,8 @@ namespace RentalManager\Modules\Identity\Domain;
 use InvalidArgumentException;
 
 /**
- * Static role × permission map from DOMAIN §2. Accountants read the money side and change nothing. Renter grants
+ * Static role × permission map from DOMAIN §2. Accountants read the money side and change nothing; of the
+ * documents they open only payment proofs and expense invoices. Renter grants
  * are Scope::Own: the resource policy and RenterScope queries still have to limit them to rows tied to the renter's
  * own renter_id.
  */
@@ -40,7 +41,8 @@ final class RolePermissions
         'maintenance.view' => [self::A, self::A, self::N, self::O],
         'maintenance.create' => [self::A, self::A, self::N, self::O],
         'maintenance.manage' => [self::A, self::A, self::N, self::N],
-        'documents.view' => [self::A, self::A, self::N, self::O],
+        // Accountants: payment proofs and expense invoices only (Documents\Application\DocumentAccess).
+        'documents.view' => [self::A, self::A, self::A, self::O],
         'documents.manage' => [self::A, self::A, self::N, self::N],
         'reports.view' => [self::A, self::A, self::A, self::N],
         'notifications.view' => [self::A, self::A, self::N, self::O],
