@@ -34,9 +34,13 @@ Re-run this pass before every release. An external review and penetration test i
 - [x] `/auth/login` and `/invitations/accept` are limited to 10 requests a minute per address (`RateLimit`).
 - [x] **Fixed in T11.1:** wrong passwords are now limited on WordPress's `authenticate` filter, so `wp-login.php`
   no longer bypasses the app's limit. Five failures for one login (email, mobile in any form, or user name) or
-  twenty from one address in 15 minutes lock sign-in until the window ends, even with the right password; the app
+  a hundred from one address in 15 minutes lock sign-in until the window ends, even with the right password; the app
   answers 429 with `Retry-After`. A success clears the login's count (`Identity\Infrastructure\LoginThrottle`).
-  Tests: `Integration/LoginThrottleTest`, `Api/SignInThrottleTest`.
+  The address limit was raised from twenty on 2026-12-19, because mobile networks often put many people behind
+  one address. Wrong sign-in codes keep a per-login count of their own, so a login locked by wrong passwords can
+  still sign in with an emailed code. The address is `REMOTE_ADDR`: behind a proxy or CDN that is the proxy's
+  address, so the host must pass the visitor's real address there (docs/HOSTING.md).
+  Tests: `Integration/LoginThrottleTest`, `Api/SignInThrottleTest`, `Api/SignInCodesTest`.
 - [x] Invitation tokens are stored only as SHA-256 hashes and expire; a token never sets an existing user's
   password. Test: `Api/InvitationsTest`.
 - [x] New passwords need at least 8 characters (`AcceptInvitation::MIN_PASSWORD`).

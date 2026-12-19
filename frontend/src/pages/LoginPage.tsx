@@ -119,7 +119,12 @@ export function LoginPage() {
             {t('rememberMe')}
           </label>
           {failed ? (
-            <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>
+            <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+              {error}
+              {mode === 'password' && failed instanceof ApiError && failed.status === 429 ? (
+                <span className="mt-1 block">{t('lockedUseCode')}</span>
+              ) : null}
+            </p>
           ) : null}
           <Button type="submit" disabled={pending}>
             {pending ? t('signingIn') : mode === 'code' && !codeSent ? t('sendCode') : t('signIn')}
