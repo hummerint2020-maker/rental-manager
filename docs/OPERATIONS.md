@@ -117,7 +117,10 @@ ask for the request id shown in the app and find it there. The page also shows, 
 
 When an owner asks for their account and its data to be erased, a site administrator removes it with WP-CLI:
 
-1. Suspend or close the account on **Rental Manager → Accounts**. An active account is refused.
+1. Suspend or close the account on **Rental Manager → Accounts**. An active account is refused, and so is one that
+   stopped less than 30 days ago (counted from its last suspension in the audit log). The suspended screen tells the
+   owner that the data may be deleted after 30 days and shows the data export right below, so they can take their
+   records out first; keeping the landlord's books is the owner's duty, not the platform's.
 2. Take a backup first, as for an upgrade. A purge cannot be undone except by restoring that backup.
 3. Run, as an administrator:
 
@@ -132,8 +135,9 @@ purge that stops halfway can be run again. The account's own audit log goes with
 `rm_account_purges` (who, when, why, and how many rows of each table went).
 
 Rows are removed from the live database only. Backups taken before the purge still hold the account until they age
-out under the retention in "Taking a backup". Whether financial records must be kept for a legal period before they
-can be erased is an open question in docs/QUESTIONS.md.
+out under the retention in "Taking a backup". The 30-day wait and the export are Ahmed's answer to the retention
+question in docs/QUESTIONS.md (T11.5); his lawyer still confirms it. The platform takes no payments yet, so it has no
+billing records of its own to keep; once it does, those records must stay out of the purge.
 
 ## Building a release (T11.7)
 
