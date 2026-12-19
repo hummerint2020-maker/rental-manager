@@ -57,3 +57,20 @@ test('a mobile login hears that text codes are not available yet', async ({ page
   await expect(page.getByLabel(ar.password)).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
+
+test('a locked password sign-in points to the emailed code', async ({ page }) => {
+  await mockApi(page, {
+    'GET me': () => unauthenticated,
+    'POST auth/login': () => ({
+      status: 429,
+      body: error('rate_limited', 'محاولات كثيرة. حاول لاحقًا.'),
+    }),
+  });
+  await page.goto('/app/login');
+  await page.getByLabel(ar.identifier).fill('owner@example.test');
+  await page.getByLabel(ar.password).fill('a long password');
+  await page.getByRole('button', { name: ar.signIn, exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText(ar.lockedUseCode);
+  await page.getByRole('button', { name: ar.useCodeInstead }).click();
+  await expect(page.getByText(ar.codeHint)).toBeVisible();
+});

@@ -15,7 +15,8 @@ use RentalManager\Modules\Identity\Domain\SignInCode;
 /**
  * Sign-in with a one-time code (PLAN T12.4). Asking for a code answers the same whether or not the login exists;
  * a code is six digits, lasts ten minutes, allows five tries and works once, and a new one replaces the old. Wrong
- * codes count against the same per-login and per-IP throttle as wrong passwords.
+ * codes have their own per-login count and share the per-IP count with wrong passwords, so a login that wrong
+ * passwords locked can still sign in with a code.
  */
 final class SignInCodes
 {

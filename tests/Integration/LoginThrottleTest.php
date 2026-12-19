@@ -75,13 +75,17 @@ final class LoginThrottleTest extends DatabaseTestCase
         self::assertSame(LoginThrottle::LOCKED, $locked->get_error_code());
     }
 
-    public function testOneAddressIsLockedAfterTwentyFailuresAcrossLogins(): void
+    public function testOneAddressIsLockedAfterAHundredFailuresAcrossLogins(): void
     {
         $_SERVER['REMOTE_ADDR'] = '203.0.113.9';
         $throttle = $this->throttle(self::START);
-        for ($i = 0; $i < 20; $i++) {
+        self::assertSame([100, 900], LoginThrottle::PER_IP);
+        for ($i = 0; $i < 99; $i++) {
             $throttle->authenticate($this->failure(), 'user' . $i . '@example.test', 'wrong');
         }
+        $allowed = $throttle->authenticate($this->success(), 'fresh@example.test', 'right');
+        self::assertInstanceOf(WP_User::class, $allowed);
+        $throttle->authenticate($this->failure(), 'last@example.test', 'wrong');
         $locked = $throttle->authenticate($this->success(), 'fresh@example.test', 'right');
         self::assertInstanceOf(WP_Error::class, $locked);
         self::assertSame(LoginThrottle::LOCKED, $locked->get_error_code());

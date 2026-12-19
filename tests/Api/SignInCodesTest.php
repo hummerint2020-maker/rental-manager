@@ -123,6 +123,27 @@ final class SignInCodesTest extends DatabaseTestCase
         self::assertSame(401, $status);
     }
 
+    public function testALoginLockedByWrongPasswordsCanStillSignInWithACode(): void
+    {
+        wp_set_password('a long password', $this->world->a->user('manager'));
+        for ($try = 0; $try < 5; ++$try) {
+            [$status] = $this->call('/auth/login', ['identifier' => $this->email, 'password' => 'wrong password']);
+            self::assertSame(401, $status);
+        }
+        [$status] = $this->call('/auth/login', ['identifier' => $this->email, 'password' => 'a long password']);
+        self::assertSame(429, $status);
+
+        $this->call('/auth/code', ['identifier' => $this->email]);
+        [$status] = $this->call('/auth/code/verify', ['identifier' => $this->email, 'code' => $this->code()]);
+        self::assertSame(200, $status);
+        self::assertSame($this->world->a->user('manager'), get_current_user_id());
+
+        // The code sign-in cleared the password count too.
+        wp_set_current_user(0);
+        [$status] = $this->call('/auth/login', ['identifier' => $this->email, 'password' => 'a long password']);
+        self::assertSame(200, $status);
+    }
+
     public function testUnknownLoginsGetTheSameAnswerAndMobilesNeedAProvider(): void
     {
         [$status, $body] = $this->call('/auth/code', ['identifier' => 'nobody@example.test']);

@@ -121,7 +121,11 @@ No Composer platform requirement is ignored or removed.
 3. Record the web-server software and WordPress informational rows, then confirm **Apache vs Nginx**,
    including any proxy, from the hosting configuration. Record private
    canary exposure or loopback failures and the required host action.
-4. Configure outgoing mail (an SMTP plugin or the host's mail service) so `wp_mail` delivers.
+4. If the site sits behind a proxy or CDN (for example Cloudflare), have the host pass the visitor's real
+   address to PHP as `REMOTE_ADDR` (Cloudflare's "restore original visitor IP" setting, or the web server's
+   real-IP module). Otherwise every visitor shares the proxy's address, and one sign-in lockout for an address
+   (100 failures in 15 minutes) would lock everyone out.
+5. Configure outgoing mail (an SMTP plugin or the host's mail service) so `wp_mail` delivers.
    Payment report emails retry up to five times and then stop; check the outbox dead rows if
    renters report missing emails.
 

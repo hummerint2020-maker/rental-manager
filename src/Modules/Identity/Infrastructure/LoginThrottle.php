@@ -15,16 +15,23 @@ use WP_User;
  * Failed sign-in throttle on WordPress's `authenticate` filter (T11.1), so it covers the app's /auth/login and
  * wp-login.php alike. Failures are counted per login (email, mobile or user name, normalized) and per IP. Once
  * either is full the attempt is refused until the window ends, even with the right password, so a lockout says
- * nothing about the password. A success clears the login's count. Sign-in codes (T12.4) count against the same
- * buckets, and a login gets at most three codes in 15 minutes.
+ * nothing about the password. A success clears the login's count.
+ *
+ * Wrong sign-in codes (T12.4) fill a count of their own for the login, so someone who locks a login with wrong
+ * passwords cannot keep its owner out: the owner can still sign in with a code sent to their email. Codes and
+ * passwords share the per-IP count. A login gets at most three codes in 15 minutes and five tries per code, so the
+ * code count adds little room to guess. A code sign-in clears both of the login's counts.
  */
 final class LoginThrottle implements SignInThrottle
 {
     public const LOCKED = 'rm_login_locked';
     /** Five wrong passwords for one login in 15 minutes. */
     public const PER_LOGIN = [5, 900];
-    /** Twenty wrong passwords from one address in 15 minutes, against any logins. */
-    public const PER_IP = [20, 900];
+    /**
+     * A hundred failures from one address in 15 minutes, against any logins. Mobile networks often put many people
+     * behind one address, so this stays well above what one person can do and still stops a spray of guesses.
+     */
+    public const PER_IP = [100, 900];
     /** Three codes sent to one login in 15 minutes. */
     public const CODES_PER_LOGIN = [3, 900];
 
@@ -85,6 +92,7 @@ final class LoginThrottle implements SignInThrottle
     public function succeeded(string $login): void
     {
         $this->limiter->clear($this->buckets($login, false)[0][0]);
+        $this->limiter->clear('login-fail:' . $login);
     }
 
     public function codeSent(string $login): void
@@ -93,13 +101,14 @@ final class LoginThrottle implements SignInThrottle
     }
 
     /**
-     * @param string $login as typed, or already normalized (`email:…`, `mobile:…`) when $raw is false
+     * @param string $login a password attempt's login as typed, or a code attempt's normalized login (`email:…`,
+     *     `mobile:…`) when $password is false
      * @return non-empty-list<array{0: string, 1: RateLimit}> the login's bucket first
      */
-    private function buckets(string $login, bool $raw = true): array
+    private function buckets(string $login, bool $password = true): array
     {
-        $key = $raw ? self::normalize($login) : $login;
-        $buckets = [['login-fail:' . $key, new RateLimit(...self::PER_LOGIN)]];
+        $key = $password ? 'login-fail:' . self::normalize($login) : 'login-code-fail:' . $login;
+        $buckets = [[$key, new RateLimit(...self::PER_LOGIN)]];
         $peer = $_SERVER['REMOTE_ADDR'] ?? null;
         if (is_string($peer) && filter_var($peer, FILTER_VALIDATE_IP)) {
             $buckets[] = ['login-fail-ip:' . $peer, new RateLimit(...self::PER_IP)];
