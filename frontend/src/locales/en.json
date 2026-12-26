@@ -822,5 +822,8 @@
   "zoneDoha": "Doha",
   "zoneKuwait": "Kuwait",
   "zoneAmman": "Amman",
-  "otherZones": "Other zones"
+  "otherZones": "Other zones",
+  "crashTitle": "This page could not be shown",
+  "crashHint": "What you saved before is not affected. Reload the page, and contact support if it happens again.",
+  "reload": "Reload"
 }

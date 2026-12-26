@@ -45,7 +45,12 @@ final class AppShellTest extends DatabaseTestCase
         foreach ($manifest['index.html']['css'] as $css) {
             self::assertStringContainsString('build/' . $css, $page['body']);
         }
-        self::assertStringContainsString('<div id="root"></div>', $page['body']);
+        foreach ($manifest['index.html']['imports'] ?? [] as $import) {
+            self::assertStringContainsString('build/' . $manifest[$import]['file'], $page['body']);
+        }
+        self::assertStringContainsString('<div id="root">', $page['body']);
+        self::assertStringContainsString('جارٍ التحميل', $page['body'], 'Something shows before the script arrives.');
+        self::assertStringContainsString('إعادة المحاولة', $page['body'], 'A script that fails leaves a way on.');
         self::assertStringContainsString('assets/fonts/IBMPlexSansArabic-Regular.ttf', $page['body']);
         self::assertStringContainsString('assets/fonts/IBMPlexSansArabic-Bold.ttf', $page['body']);
         self::assertStringContainsString('dir="rtl"', $page['body']);
