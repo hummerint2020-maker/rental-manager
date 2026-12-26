@@ -1,4 +1,6 @@
+import type { Tone } from './components/ui/page';
 import type { Locale, MessageKey } from './i18n';
+import { formatDay, intlLocale } from './lib/format';
 
 export type Money = { amount: number; currency: string };
 
@@ -81,16 +83,16 @@ export const stateLabels: Record<ContractState, MessageKey> = {
   expired: 'contractExpired',
 };
 
-export const stateTones: Record<ContractState, string> = {
-  draft: 'bg-slate-100 text-slate-700',
-  active: 'bg-teal-50 text-teal-800',
-  upcoming: 'bg-sky-50 text-sky-800',
-  current: 'bg-teal-50 text-teal-800',
-  expiring: 'bg-amber-50 text-amber-800',
-  expired: 'bg-red-50 text-red-800',
-  terminated: 'bg-slate-100 text-slate-700',
-  ended: 'bg-slate-100 text-slate-700',
-  discarded: 'bg-slate-100 text-slate-500',
+export const stateTones: Record<ContractState, Tone> = {
+  draft: 'neutral',
+  active: 'good',
+  upcoming: 'info',
+  current: 'good',
+  expiring: 'warn',
+  expired: 'bad',
+  terminated: 'neutral',
+  ended: 'neutral',
+  discarded: 'neutral',
 };
 
 export const frequencyLabels: Record<number, MessageKey> = {
@@ -138,17 +140,20 @@ export function toMajorText(minor: number): string {
 }
 
 export function formatMoney(money: Money, locale: Locale): string {
-  return new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', {
+  const whole = money.amount % 10 ** DIGITS === 0;
+  const parts = new Intl.NumberFormat(intlLocale(locale), {
     style: 'currency',
     currency: money.currency,
-    minimumFractionDigits: 0,
+    minimumFractionDigits: whole ? 0 : DIGITS,
     maximumFractionDigits: DIGITS,
-  }).format(money.amount / 10 ** DIGITS);
+  }).formatToParts(money.amount / 10 ** DIGITS);
+  if (locale !== 'ar') return parts.map((part) => part.value).join('');
+  const symbol = parts.find((part) => part.type === 'currency')?.value.replace(/[\u200e\u200f]/g, '') ?? '';
+  const figure = parts.filter((part) => ['integer', 'group', 'decimal', 'fraction'].includes(part.type)).map((part) => part.value).join('');
+  // Isolated left to right, so a minus stays in front of its number inside Arabic text.
+  return `\u2066${money.amount < 0 ? '-' : ''}${figure}\u2069\u00a0${symbol}`;
 }
 
 export function formatDate(value: string, locale: Locale): string {
-  const [year, month, day] = value.split('-').map(Number);
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(
-    new Date(Date.UTC(year, month - 1, day)),
-  );
+  return formatDay(value, locale);
 }

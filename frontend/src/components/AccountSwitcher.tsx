@@ -10,13 +10,13 @@ export function AccountSwitcher({ me }: { me: Me }) {
   const switchTo = useSwitchAccount();
   const current = me.memberships.find((membership) => membership.account.id === me.current?.account_id);
   if (me.memberships.length < 2) {
-    return <span className="truncate font-medium">{current?.account.name}</span>;
+    return <span className="truncate font-bold">{current?.account.name}</span>;
   }
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <Button variant="outline" aria-label={t('switchAccount')}>
-          <span className="max-w-48 truncate">{current?.account.name}</span>
+        <Button variant="ghost" className="-mx-2 min-w-0 px-2 font-bold" aria-label={t('switchAccount')}>
+          <span className="truncate">{current?.account.name}</span>
           <ChevronDown className="size-4" aria-hidden />
         </Button>
       </DropdownMenu.Trigger>
@@ -24,14 +24,14 @@ export function AccountSwitcher({ me }: { me: Me }) {
         <DropdownMenu.Content
           align="start"
           sideOffset={6}
-          className="z-40 min-w-56 rounded-md border border-slate-200 bg-white p-1 text-start shadow-lg"
+          className="z-40 min-w-60 rounded-xl border border-slate-200 bg-white p-1.5 text-start shadow-lg"
         >
-          <DropdownMenu.Label className="px-2 py-1 text-xs text-slate-500">{t('switchAccount')}</DropdownMenu.Label>
+          <DropdownMenu.Label className="px-3 py-2 text-xs text-slate-500">{t('switchAccount')}</DropdownMenu.Label>
           {me.memberships.map((membership) => (
             <DropdownMenu.Item
               key={membership.id}
               onSelect={() => switchTo(membership.account.id)}
-              className="flex cursor-pointer items-center gap-2 rounded px-2 py-2 text-sm outline-none data-[highlighted]:bg-slate-100"
+              className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm outline-none data-[highlighted]:bg-slate-100"
             >
               <span className="grow">{membership.account.name}</span>
               {membership.account.id === me.current?.account_id ? <Check className="size-4" aria-hidden /> : null}

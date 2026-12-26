@@ -1,3 +1,4 @@
+import { Brand } from '../components/Brand';
 import { Card } from '../components/ui/card';
 import { useI18n, type MessageKey } from '../i18n';
 import type { Me, MembershipRole } from '../me';
@@ -16,16 +17,17 @@ export function AccountPicker({ me }: { me: Me }) {
   const { t } = useI18n();
   const switchTo = useSwitchAccount();
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 text-start text-slate-900">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-canvas px-4 text-start text-slate-900">
+      <Brand className="text-xl" />
       <Card className="w-full max-w-md">
-        <h1 className="mb-2 text-2xl font-bold">{t('chooseAccount')}</h1>
+        <h1 className="text-xl font-bold sm:text-2xl">{t('chooseAccount')}</h1>
         <p className="mb-6 text-slate-600">{t('chooseAccountHint')}</p>
         <ul className="flex flex-col gap-2">
           {me.memberships.map((membership) => (
             <li key={membership.id}>
               <Button variant="outline" className="w-full justify-between" onClick={() => switchTo(membership.account.id)}>
                 <span>{membership.account.name}</span>
-                <span className="text-xs text-slate-500">{t(roleLabels[membership.role])}</span>
+                <span className="text-xs text-slate-600">{t(roleLabels[membership.role])}</span>
               </Button>
             </li>
           ))}
@@ -39,9 +41,10 @@ export function NoAccess() {
   const { t } = useI18n();
   const signOut = useSignOut();
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 text-start text-slate-900">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-canvas px-4 text-start text-slate-900">
+      <Brand className="text-xl" />
       <Card className="w-full max-w-md">
-        <h1 className="mb-2 text-2xl font-bold">{t('noAccess')}</h1>
+        <h1 className="text-xl font-bold sm:text-2xl">{t('noAccess')}</h1>
         <p className="mb-6 text-slate-600">{t('noAccessHint')}</p>
         <Button variant="outline" onClick={() => signOut.mutate()}>{t('signOut')}</Button>
       </Card>

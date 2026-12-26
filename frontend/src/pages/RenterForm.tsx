@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Save } from 'lucide-react';
 import { api } from '../api';
 import { Button } from '../components/ui/button';
+import { Problem } from '../components/ui/page';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Select } from '../components/ui/select';
@@ -167,7 +168,7 @@ export function RenterForm({ renter, onSaved, onCancel }: { renter?: Renter; onS
         {text('contact_mobile', 'emergency_contact.mobile', t('mobile'), { type: 'tel', dir: 'ltr', maxLength: 32 })}
         {text('contact_relation', 'emergency_contact.relation', t('emergencyRelation'), { maxLength: 64 })}
       </fieldset>
-      {problem ? <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{problem}</p> : null}
+      {problem ? <Problem>{problem}</Problem> : null}
       <div className="flex gap-2">
         <Button type="submit" disabled={save.isPending}>
           <Save className="size-4" aria-hidden />

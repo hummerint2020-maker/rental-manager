@@ -25,8 +25,8 @@ export function AccessBanner({ access }: { access: Access | undefined }) {
       role={warn ? 'alert' : 'status'}
       data-testid="access-banner"
       className={cn(
-        'flex items-start gap-2 border-b px-4 py-2 text-sm',
-        warn ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-sky-200 bg-sky-50 text-sky-900',
+        'flex items-start gap-2 border-b px-4 py-2 text-xs sm:px-6 sm:text-sm',
+        warn ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-brand-100 bg-brand-50 text-brand-900',
       )}
     >
       <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />

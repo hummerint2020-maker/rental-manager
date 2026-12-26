@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, MessageCircleQuestion, Pencil, Undo2 } from 'lucide-react';
+import { MessageCircleQuestion, Pencil, Undo2 } from 'lucide-react';
 import { api, apiOnce, ApiError, newKey } from '../../api';
 import { Button } from '../../components/ui/button';
 import { ConfirmDialog } from '../../components/ui/alert-dialog';
 import { Card } from '../../components/ui/card';
+import { BackLink } from '../../components/ui/page';
 import { chargeTypeLabels, formatDate, formatMoney } from '../../contracts';
 import { useI18n } from '../../i18n';
 import { messageOf } from '../../lib/errors';
@@ -50,12 +51,9 @@ export function RenterSubmissionPage() {
 
   return (
     <section className="mx-auto flex w-full max-w-md flex-col gap-4">
-      <Link to="/payments" className="flex items-center gap-1 text-sm text-teal-800 hover:underline">
-        <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden />
-        {t('paymentsAndReceipts')}
-      </Link>
+      <BackLink to="/payments" label={t('paymentsAndReceipts')} />
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold">{formatMoney(data.amount, locale)}</h1>
+        <h1 className="text-xl font-bold sm:text-2xl">{formatMoney(data.amount, locale)}</h1>
         <SubmissionBadge status={data.status} />
       </div>
 
@@ -79,16 +77,16 @@ export function RenterSubmissionPage() {
       <Card>
         <dl className="grid grid-cols-2 gap-3 text-sm">
           <div>
-            <dt className="text-slate-500">{t('paidOn')}</dt>
+            <dt className="text-xs text-slate-600">{t('paidOn')}</dt>
             <dd className="font-medium">{formatDate(data.paid_on, locale)}</dd>
           </div>
           <div>
-            <dt className="text-slate-500">{t('paymentMethod')}</dt>
+            <dt className="text-xs text-slate-600">{t('paymentMethod')}</dt>
             <dd className="font-medium">{t(methodLabels[data.method])}</dd>
           </div>
           {data.reference ? (
             <div className="col-span-2">
-              <dt className="text-slate-500">{t('paymentReference')}</dt>
+              <dt className="text-xs text-slate-600">{t('paymentReference')}</dt>
               <dd className="font-medium" dir="auto">
                 {data.reference}
               </dd>

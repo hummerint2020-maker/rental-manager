@@ -1,16 +1,18 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, MessageCircleQuestion, TriangleAlert, X } from 'lucide-react';
+import { Check, MessageCircleQuestion, TriangleAlert, X } from 'lucide-react';
 import { api, apiOnce, ApiError, apiPage, newKey } from '../api';
 import { ProofViewer } from '../components/ProofViewer';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
+import { BackLink } from '../components/ui/page';
 import { FormDialog } from '../components/ui/form-dialog';
-import { Input } from '../components/ui/input';
+import { Input, Textarea } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Select } from '../components/ui/select';
 import { chargeTypeLabels, formatDate, formatMoney, toMajorText, toMinor } from '../contracts';
+import { formatInstantTime } from '../lib/format';
 import { useI18n } from '../i18n';
 import { messageOf } from '../lib/errors';
 import { FieldError, fieldErrors } from '../lib/fields';
@@ -29,7 +31,7 @@ import { NotFound } from './Screens';
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <dt className="text-slate-500">{label}</dt>
+      <dt className="text-xs text-slate-600">{label}</dt>
       <dd className="font-medium">{children}</dd>
     </div>
   );
@@ -56,31 +58,28 @@ export function SubmissionDetailPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <Link to="/approvals" className="flex items-center gap-1 text-sm text-teal-800 hover:underline">
-        <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden />
-        {t('backToApprovals')}
-      </Link>
+      <BackLink to="/approvals" label={t('backToApprovals')} />
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold">
+        <h1 className="text-xl font-bold sm:text-2xl">
           {t('paymentReport')} {formatMoney(data.amount, locale)}
         </h1>
         <SubmissionBadge status={data.status} />
       </div>
 
       {data.duplicate ? (
-        <p role="status" className="flex items-start gap-2 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+        <p role="status" className="flex items-start gap-2 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           {t('duplicateWarning')}
         </p>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
           <Card>
-            <dl className="grid gap-4 text-sm sm:grid-cols-2">
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-4 text-sm sm:grid-cols-2">
               <Field label={t('contractRenter')}>
                 {data.renter && canSeeRenter ? (
-                  <Link to={`/renters/${data.renter.id}`} className="text-teal-800 hover:underline">
+                  <Link to={`/renters/${data.renter.id}`} className="text-brand-800 hover:underline">
                     {data.renter.name}
                   </Link>
                 ) : (
@@ -97,14 +96,14 @@ export function SubmissionDetailPage() {
               ) : null}
               {data.payment ? (
                 <Field label={t('payment')}>
-                  <Link to={`/payments/${data.payment.id}`} className="text-teal-800 hover:underline">
+                  <Link to={`/payments/${data.payment.id}`} className="text-brand-800 hover:underline">
                     {formatMoney(data.payment.amount, locale)} · {formatDate(data.payment.received_on, locale)}
                   </Link>
                 </Field>
               ) : null}
               {data.payment?.receipt ? (
                 <Field label={t('receipt')}>
-                  <Link to={`/receipts/${data.payment.receipt.id}`} className="text-teal-800 hover:underline" dir="ltr">
+                  <Link to={`/receipts/${data.payment.receipt.id}`} className="text-brand-800 hover:underline" dir="ltr">
                     {data.payment.receipt.number}
                   </Link>
                 </Field>
@@ -121,7 +120,7 @@ export function SubmissionDetailPage() {
           </Card>
 
           <Card className="flex flex-col gap-2">
-            <h2 className="text-lg font-bold">{t('chargesNamed')}</h2>
+            <h2 className="text-base font-bold">{t('chargesNamed')}</h2>
             {data.charges.length === 0 ? (
               <p className="text-sm text-slate-600">{t('noChargesNamed')}</p>
             ) : (
@@ -146,7 +145,7 @@ export function SubmissionDetailPage() {
 
         <div className="flex flex-col gap-4">
           <Card className="flex flex-col gap-4">
-            <h2 className="text-lg font-bold">{t('proof')}</h2>
+            <h2 className="text-base font-bold">{t('proof')}</h2>
             {data.documents.length === 0 ? <p className="text-sm text-slate-600">{t('noProof')}</p> : null}
             {data.documents.length > 0 && !canSeeFiles ? (
               <p className="text-sm text-slate-600">{t('filesNotForRole')}</p>
@@ -159,7 +158,7 @@ export function SubmissionDetailPage() {
           </Card>
 
           <Card className="flex flex-col gap-2">
-            <h2 className="text-lg font-bold">{t('history')}</h2>
+            <h2 className="text-base font-bold">{t('history')}</h2>
             <ol className="flex flex-col gap-3 text-sm">
               {data.events.map((event, index) => (
                 <li key={index} className="border-s-2 border-slate-200 ps-3">
@@ -167,8 +166,8 @@ export function SubmissionDetailPage() {
                     {t(eventLabels[event.action] ?? 'eventOther')}
                     {event.actor.name ? <span className="font-normal text-slate-600"> · {event.actor.name}</span> : null}
                   </p>
-                  <p className="text-xs text-slate-500" dir="ltr">
-                    {new Date(event.at).toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-GB')}
+                  <p className="text-xs text-slate-500">
+                    {formatInstantTime(event.at, locale)}
                   </p>
                   {event.reason_code && event.reason_code in rejectReasonLabels ? (
                     <p>{t(rejectReasonLabels[event.reason_code as RejectReason])}</p>
@@ -294,7 +293,7 @@ function Decision({ submission }: { submission: SubmissionDetail }) {
 
   return (
     <Card className="flex flex-col gap-4">
-      <h2 className="text-lg font-bold">{t('decision')}</h2>
+      <h2 className="text-base font-bold">{t('decision')}</h2>
       <form id="approve-form" onSubmit={submit} className="flex flex-col gap-4" noValidate aria-label={t('approvePayment')}>
         <p className="text-sm text-slate-600">{t('approveHint')}</p>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -335,7 +334,7 @@ function Decision({ submission }: { submission: SubmissionDetail }) {
                 value={value}
                 checked={mode === value}
                 onChange={() => chooseMode(value)}
-                className="size-4 accent-teal-700"
+                className="size-5 shrink-0 accent-brand-700"
               />
               {t(value === 'auto' ? 'allocationAuto' : 'allocationManual')}
             </label>
@@ -346,25 +345,25 @@ function Decision({ submission }: { submission: SubmissionDetail }) {
         ) : null}
         {mode === 'manual' && open.length > 0 ? (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-slate-500">
+<table className="rm-table">
+              <thead>
                 <tr>
-                  <th className="py-1 text-start font-medium">{t('chargeType')}</th>
-                  <th className="py-1 text-start font-medium">{t('dueDate')}</th>
-                  <th className="py-1 text-end font-medium">{t('remaining')}</th>
-                  <th className="py-1 text-end font-medium">{t('amountToApply')}</th>
+                  <th>{t('chargeType')}</th>
+                  <th>{t('dueDate')}</th>
+                  <th data-end>{t('remaining')}</th>
+                  <th data-end>{t('amountToApply')}</th>
                 </tr>
               </thead>
               <tbody>
                 {open.map((charge, index) => (
-                  <tr key={charge.id} className="border-t border-slate-100">
-                    <td className="py-2">
+                  <tr key={charge.id}>
+                    <td data-slot="title">
                       {charge.description ?? t(chargeTypeLabels[charge.type] ?? 'chargeOther')}
-                      {named.has(charge.id) ? <span className="ms-1 text-xs text-teal-800">({t('namedByRenter')})</span> : null}
+                      {named.has(charge.id) ? <span className="ms-1 text-xs text-brand-800">({t('namedByRenter')})</span> : null}
                     </td>
-                    <td className="py-2">{formatDate(charge.due_date, locale)}</td>
-                    <td className="py-2 text-end">{formatMoney(charge.remaining, locale)}</td>
-                    <td className="py-2">
+                    <td>{formatDate(charge.due_date, locale)}</td>
+                    <td data-end data-slot="value">{formatMoney(charge.remaining, locale)}</td>
+                    <td data-slot="wide">
                       <div className="flex justify-end">
                         <Input
                           aria-label={`${t('amountToApply')} ${formatDate(charge.due_date, locale)}`}
@@ -384,13 +383,13 @@ function Decision({ submission }: { submission: SubmissionDetail }) {
           </div>
         ) : null}
         {mode === 'manual' && minor !== null ? (
-          <dl className="grid gap-1 text-sm sm:grid-cols-2">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-slate-500">{t('splitTotal')}</dt>
+              <dt className="text-xs text-slate-600">{t('splitTotal')}</dt>
               <dd className={tooMuch ? 'font-medium text-red-700' : 'font-medium'}>{money(splitTotal)}</dd>
             </div>
             <div>
-              <dt className="text-slate-500">{t('leftAsCredit')}</dt>
+              <dt className="text-xs text-slate-600">{t('leftAsCredit')}</dt>
               <dd className="font-medium">{money(Math.max(minor - splitTotal, 0))}</dd>
             </div>
           </dl>
@@ -572,7 +571,7 @@ function NoteField(props: { id: string; label: string; value: string; error?: st
   return (
     <div>
       <Label htmlFor={props.id}>{props.label}</Label>
-      <textarea
+      <Textarea
         id={props.id}
         dir="auto"
         rows={3}
@@ -581,7 +580,7 @@ function NoteField(props: { id: string; label: string; value: string; error?: st
         aria-invalid={props.error ? true : undefined}
         aria-describedby={props.error ? `${props.id}-error` : undefined}
         onChange={(event) => props.onChange(event.target.value)}
-        className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-teal-700"
+        className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-brand-700"
       />
       <FieldError id={`${props.id}-error`} message={props.error} />
     </div>

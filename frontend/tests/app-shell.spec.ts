@@ -65,7 +65,9 @@ test('renter sees the renter home with bottom navigation', async ({ page }) => {
   const nav = page.getByRole('navigation', { name: ar.mainNav });
   await expect(nav.getByRole('link', { name: ar.renterHome })).toBeVisible();
   await expect(nav).toHaveCSS('position', 'fixed');
-  await expect(page.getByRole('link', { name: ar.dashboard })).toHaveCount(0);
+  // None of the owner's pages.
+  await expect(page.getByRole('link', { name: ar.renters })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: ar.reports })).toHaveCount(0);
 });
 
 test('several accounts: the user picks one, then switches with the account switcher', async ({ page }) => {
@@ -151,7 +153,8 @@ test('failed request shows the global error toast with its request id, and sign 
     },
   });
   await page.goto('/app/');
-  await page.getByRole('button', { name: ar.signOut }).click();
+  await page.getByRole('button', { name: ar.userMenu }).click();
+  await page.getByRole('menuitem', { name: ar.signOut }).click();
   // The toast itself, not Radix's visually hidden announcer that repeats its text.
   const toast = page.getByRole('listitem').filter({ hasText: 'حدث خطأ في الخادم.' });
   await expect(toast).toBeVisible();
@@ -160,9 +163,10 @@ test('failed request shows the global error toast with its request id, and sign 
   await expect(toast).toHaveCount(0);
 
   failLogout = false;
-  await page.getByRole('button', { name: ar.signOut }).click();
+  await page.getByRole('button', { name: ar.userMenu }).click();
+  await page.getByRole('menuitem', { name: ar.signOut }).click();
   await expect(page).toHaveURL(/\/app\/login$/);
-  await expect(page.getByRole('button', { name: ar.signOut })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: ar.userMenu })).toHaveCount(0);
 });
 
 test('account locale from /me sets the language, and the switch changes direction both ways', async ({ page }) => {
@@ -172,10 +176,12 @@ test('account locale from /me sets the language, and the switch changes directio
   await expect(page.getByRole('heading', { name: en.dashboard })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   await expect(page).toHaveTitle(en.appName);
-  await page.getByRole('combobox', { name: en.language }).selectOption('ar');
+  await page.getByRole('button', { name: en.userMenu }).click();
+  await page.getByRole('menuitem', { name: 'العربية' }).click();
   await expect(page.getByRole('heading', { name: ar.dashboard })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-  await page.getByRole('combobox', { name: ar.language }).selectOption('en');
+  await page.getByRole('button', { name: ar.userMenu }).click();
+  await page.getByRole('menuitem', { name: 'English' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });
 

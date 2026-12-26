@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Camera, FileUp, Send, Trash2 } from 'lucide-react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { Camera, FileUp, Send, Trash2 } from 'lucide-react';
 import { api, apiOnce, ApiError, apiPage, apiUpload, newKey } from '../../api';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
-import { Input } from '../../components/ui/input';
+import { BackLink } from '../../components/ui/page';
+import { Input, Textarea } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { chargeTypeLabels, formatDate, formatMoney, toMajorText, toMinor } from '../../contracts';
 import { useI18n } from '../../i18n';
@@ -149,11 +150,8 @@ export function RenterSubmitPage({ existing }: { existing?: SubmissionDetail }) 
 
   return (
     <section className="mx-auto flex w-full max-w-md flex-col gap-4">
-      <Link to={existing ? `/payments/${existing.id}` : '/'} className="flex items-center gap-1 text-sm text-teal-800 hover:underline">
-        <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden />
-        {t('back')}
-      </Link>
-      <h1 className="text-2xl font-bold">{existing ? t('editReport') : t('iPaid')}</h1>
+      <BackLink to={existing ? `/payments/${existing.id}` : '/'} label={t('back')} />
+      <h1 className="text-xl font-bold sm:text-2xl">{existing ? t('editReport') : t('iPaid')}</h1>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <Card className="flex flex-col gap-3">
           <fieldset aria-describedby={describe('charge_ids')}>
@@ -162,12 +160,12 @@ export function RenterSubmitPage({ existing }: { existing?: SubmissionDetail }) 
             <ul className="flex flex-col gap-2">
               {open.map((charge) => (
                 <li key={charge.id}>
-                  <label className="flex min-h-11 items-center gap-3 rounded-md border border-slate-200 px-3 py-2 text-sm has-[:checked]:border-teal-700 has-[:checked]:bg-teal-50">
+                  <label className="flex min-h-11 items-center gap-3 rounded-md border border-slate-200 px-3 py-2 text-sm has-[:checked]:border-brand-700 has-[:checked]:bg-brand-50">
                     <input
                       type="checkbox"
                       checked={picked.includes(charge.id)}
                       onChange={() => toggle(charge.id)}
-                      className="size-5 accent-teal-700"
+                      className="size-5 accent-brand-700"
                     />
                     <span className="flex grow flex-col">
                       <span className="font-medium">
@@ -224,7 +222,7 @@ export function RenterSubmitPage({ existing }: { existing?: SubmissionDetail }) 
               {PAYMENT_METHODS.map((value) => (
                 <label
                   key={value}
-                  className="flex min-h-10 cursor-pointer items-center rounded-full border border-slate-300 px-4 text-sm has-[:checked]:border-teal-700 has-[:checked]:bg-teal-700 has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-teal-700"
+                  className="flex min-h-10 cursor-pointer items-center rounded-full border border-slate-300 px-4 text-sm has-[:checked]:border-brand-700 has-[:checked]:bg-brand-700 has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-700"
                 >
                   <input
                     type="radio"
@@ -261,7 +259,7 @@ export function RenterSubmitPage({ existing }: { existing?: SubmissionDetail }) 
           </div>
           <div>
             <Label htmlFor="submit-note">{t('noteOptional')}</Label>
-            <textarea
+            <Textarea
               id="submit-note"
               dir="auto"
               rows={2}
@@ -271,14 +269,14 @@ export function RenterSubmitPage({ existing }: { existing?: SubmissionDetail }) 
                 changed();
                 setNote(event.target.value);
               }}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-teal-700"
+              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-brand-700"
             />
             <FieldError id="submit-note-error" message={errors.note} />
           </div>
         </Card>
 
         <Card className="flex flex-col gap-3">
-          <h2 className="font-bold">{t('proof')}</h2>
+          <h2 className="text-base font-bold">{t('proof')}</h2>
           <p className="text-sm text-slate-600">{method === 'cash' ? t('proofOptionalCash') : t('proofHint')}</p>
           {kept > 0 ? <p className="text-sm">{t('proofsKept').replace('{count}', String(kept))}</p> : null}
           {proofs.length > 0 ? (

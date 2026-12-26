@@ -1,9 +1,11 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Plus, Wrench } from 'lucide-react';
 import { apiPage } from '../api';
+import { ListBody } from '../components/ListBody';
 import { Button } from '../components/ui/button';
-import { Card } from '../components/ui/card';
+import { Filters } from '../components/ui/filters';
+import { Badge, ListRow, PageHeader } from '../components/ui/page';
 import { Label } from '../components/ui/label';
 import { Select } from '../components/ui/select';
 import { useI18n } from '../i18n';
@@ -17,17 +19,12 @@ import {
 } from '../maintenance';
 import { useMe } from '../me';
 import type { Unit } from '../units';
+import { useListParams } from '../lib/list';
 import { cn } from '../lib/utils';
-
-const PER_PAGE = 25;
 
 export function MaintenanceBadge({ status }: { status: MaintenanceStatus }) {
   const { t } = useI18n();
-  return (
-    <span className={cn('rounded px-2 py-0.5 text-xs font-medium whitespace-nowrap', maintenanceStatusTones[status])}>
-      {t(maintenanceStatusLabels[status])}
-    </span>
-  );
+  return <Badge tone={maintenanceStatusTones[status]}>{t(maintenanceStatusLabels[status])}</Badge>;
 }
 
 /**
@@ -39,59 +36,36 @@ export function MaintenancePage() {
   const current = useMe().data?.current;
   const renter = current?.role === 'renter';
   const canCreate = (current?.permissions ?? []).includes('maintenance.create');
-  const [params, setParams] = useSearchParams();
-  const page = Math.max(1, Number(params.get('page') ?? '1') || 1);
-  const status = params.get('status') ?? (renter ? '' : 'active');
-  const unit = params.get('unit_id') ?? '';
-  const query = new URLSearchParams();
-  if (status && status !== 'all') query.set('status', status);
-  if (unit) query.set('unit_id', unit);
-  query.set('page', String(page));
-  query.set('per_page', String(PER_PAGE));
+  const list = useListParams(['status', 'unit_id'], renter ? {} : { status: 'active' });
   const units = useQuery({
     queryKey: ['units', 'picker'],
     queryFn: () => apiPage<Unit>('units?per_page=100'),
     enabled: !renter,
   });
   const requests = useQuery({
-    queryKey: ['maintenance', query.toString()],
-    queryFn: () => apiPage<MaintenanceSummary>(`maintenance?${query.toString()}`),
+    queryKey: ['maintenance', list.query],
+    queryFn: () => apiPage<MaintenanceSummary>(`maintenance?${list.query}`),
     placeholderData: keepPreviousData,
   });
-  const total = requests.data?.meta.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
-  const filter = (name: 'status' | 'unit_id', value: string) => {
-    const next = new URLSearchParams(params);
-    next.delete('page');
-    if (value) next.set(name, value);
-    else next.delete(name);
-    setParams(next);
-  };
-  const goTo = (target: number) => {
-    const next = new URLSearchParams(params);
-    next.set('page', String(target));
-    setParams(next);
-  };
+  const add = canCreate ? (
+    <Button asChild>
+      <Link to="/maintenance/new">
+        <Plus className="size-4" aria-hidden />
+        {renter ? t('reportProblem') : t('newMaintenanceRequest')}
+      </Link>
+    </Button>
+  ) : null;
+  const empty = requests.data?.data.length === 0 && !list.filtered;
 
   return (
     <section className={cn('flex flex-col gap-4', renter && 'mx-auto w-full max-w-md')}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t('maintenance')}</h1>
-        {canCreate ? (
-          <Button asChild>
-            <Link to="/maintenance/new">
-              <Plus className="size-4" aria-hidden />
-              {renter ? t('reportProblem') : t('newMaintenanceRequest')}
-            </Link>
-          </Button>
-        ) : null}
-      </div>
+      <PageHeader title={t('maintenance')}>{empty ? null : add}</PageHeader>
 
       {renter ? null : (
-        <Card className="grid gap-4 p-4 sm:grid-cols-2">
+        <Filters active={list.active}>
           <div>
             <Label htmlFor="maintenance-status">{t('requestStatus')}</Label>
-            <Select id="maintenance-status" value={status} onChange={(event) => filter('status', event.target.value)}>
+            <Select id="maintenance-status" value={list.get('status')} onChange={(event) => list.set('status', event.target.value)}>
               <option value="active">{t('activeRequests')}</option>
               <option value="all">{t('allStatuses')}</option>
               {MAINTENANCE_STATUSES.map((value) => (
@@ -103,7 +77,7 @@ export function MaintenancePage() {
           </div>
           <div>
             <Label htmlFor="maintenance-unit">{t('unitLabel')}</Label>
-            <Select id="maintenance-unit" value={unit} onChange={(event) => filter('unit_id', event.target.value)}>
+            <Select id="maintenance-unit" value={list.get('unit_id')} onChange={(event) => list.set('unit_id', event.target.value)}>
               <option value="">{t('allUnits')}</option>
               {(units.data?.data ?? []).map((item) => (
                 <option key={item.id} value={item.id}>
@@ -112,55 +86,25 @@ export function MaintenancePage() {
               ))}
             </Select>
           </div>
-        </Card>
+        </Filters>
       )}
 
-      <Card className="p-0">
-        {requests.data && requests.data.data.length === 0 ? (
-          <p className="p-6 text-sm text-slate-600">{t('noMaintenanceRequests')}</p>
-        ) : (
-          <ul className="divide-y divide-slate-100">
-            {(requests.data?.data ?? []).map((request) => (
-              <li key={request.id}>
-                <Link
-                  to={`/maintenance/${request.id}`}
-                  className="flex items-center justify-between gap-2 px-4 py-3 hover:bg-slate-50"
-                >
-                  <span className="flex min-w-0 flex-col">
-                    <span className="truncate font-medium" dir="auto">
-                      {request.title}
-                    </span>
-                    <span className="text-xs text-slate-500">
-                      {request.unit?.name ?? '—'} · {formatMoment(request.created_at, locale)}
-                      {request.assignee ? ` · ${request.assignee}` : ''}
-                    </span>
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <MaintenanceBadge status={request.status} />
-                    <ChevronRight className="size-4 text-slate-400 rtl:-scale-x-100" aria-hidden />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+      <ListBody
+        result={requests.data}
+        failed={requests.isError}
+        list={list}
+        empty={{ icon: Wrench, title: t('noMaintenanceRequests'), hint: renter ? undefined : t('noMaintenanceHint'), action: add }}
+      >
+        {(request) => (
+          <ListRow
+            key={request.id}
+            to={`/maintenance/${request.id}`}
+            title={<bdi>{request.title}</bdi>}
+            meta={`${request.unit?.name ?? '—'} · ${formatMoment(request.created_at, locale)}${request.assignee ? ` · ${request.assignee}` : ''}`}
+            badge={<MaintenanceBadge status={request.status} />}
+          />
         )}
-      </Card>
-
-      {pages > 1 ? (
-        <nav aria-label={t('pagination')} className="flex items-center justify-between text-sm">
-          <Button variant="outline" disabled={page <= 1} onClick={() => goTo(page - 1)}>
-            <ChevronLeft className="size-4 rtl:-scale-x-100" aria-hidden />
-            {t('previous')}
-          </Button>
-          <span>
-            {page} / {pages}
-          </span>
-          <Button variant="outline" disabled={page >= pages} onClick={() => goTo(page + 1)}>
-            {t('next')}
-            <ChevronRight className="size-4 rtl:-scale-x-100" aria-hidden />
-          </Button>
-        </nav>
-      ) : null}
+      </ListBody>
     </section>
   );
 }

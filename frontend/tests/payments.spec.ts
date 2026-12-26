@@ -208,8 +208,9 @@ test('staff filter the receipt register and open a receipt drawn from its snapsh
   await page.getByRole('navigation', { name: ar.mainNav }).getByRole('link', { name: ar.receipts }).click();
   await expect(page.getByRole('heading', { name: ar.receipts })).toBeVisible();
   await page.getByLabel(ar.receiptStatus).selectOption('voided');
-  await expect(page.getByText(ar.noReceipts)).toBeVisible();
-  await page.getByLabel(ar.receiptStatus).selectOption('');
+  await expect(page.getByText(ar.noMatches)).toBeVisible();
+  await page.getByRole('button', { name: ar.clearFilters }).click();
+  await expect(page.getByLabel(ar.receiptStatus)).toHaveValue('');
   await page.getByLabel(ar.fromDate).fill('2026-12-01');
   await expect.poll(() => queries.at(-1)?.from).toBe('2026-12-01');
 
@@ -342,8 +343,7 @@ test('staff put credit towards a charge and pay the rest back', async ({ page })
   });
 
   await page.goto(`/app/renters/${RENTER}`);
-  const shown = new Intl.NumberFormat('ar-EG', { style: 'currency', currency: 'EGP', minimumFractionDigits: 0, maximumFractionDigits: 2 });
-  await expect(page.getByText(shown.format(2000), { exact: true })).toBeVisible();
+  await expect(page.getByText(/^\W*2,000\W+ج\.م\.$/)).toBeVisible();
   await page.getByRole('button', { name: ar.refundCredit }).click();
   const refund = page.getByRole('dialog', { name: ar.refundCredit });
   await expect(refund.getByLabel(ar.amount)).toHaveValue('2000');

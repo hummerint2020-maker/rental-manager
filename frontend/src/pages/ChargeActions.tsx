@@ -4,8 +4,9 @@ import { BadgeMinus, Plus } from 'lucide-react';
 import { apiOnce, newKey } from '../api';
 import { Button } from '../components/ui/button';
 import { FormDialog } from '../components/ui/form-dialog';
-import { Input } from '../components/ui/input';
+import { Input, Textarea } from '../components/ui/input';
 import { Label } from '../components/ui/label';
+import { Problem } from '../components/ui/page';
 import { Select } from '../components/ui/select';
 import { formatMoney, toMinor, type Charge, type Money } from '../contracts';
 import { useI18n, type MessageKey } from '../i18n';
@@ -59,14 +60,6 @@ function useDialog(send: (key: string) => Promise<unknown>, onDone: () => void) 
     },
     pending: mutation.isPending,
   };
-}
-
-function Problem({ message }: { message: string | null }) {
-  return message ? (
-    <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-      {message}
-    </p>
-  ) : null;
 }
 
 /** Adds a utility bill, a repair or another charge to a contract. */
@@ -171,7 +164,7 @@ export function AddChargeDialog({ contractId, currency, onDone }: { contractId: 
         <FieldError id="charge-description-error" message={dialog.errors.description} />
       </div>
       <FieldError id="charge-contract-error" message={dialog.errors.contract_id} />
-      <Problem message={dialog.problem} />
+      <Problem>{dialog.problem}</Problem>
     </FormDialog>
   );
 }
@@ -206,9 +199,8 @@ export function WaiveDialog({ charge, remaining, onDone }: { charge: Charge; rem
     >
       <div>
         <Label htmlFor={`waive-reason-${charge.id}`}>{t('voidReason')}</Label>
-        <textarea
+        <Textarea
           id={`waive-reason-${charge.id}`}
-          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
           rows={3}
           maxLength={500}
           value={reason}
@@ -221,7 +213,7 @@ export function WaiveDialog({ charge, remaining, onDone }: { charge: Charge; rem
         />
         <FieldError id={`waive-reason-${charge.id}-error`} message={dialog.errors.reason} />
       </div>
-      <Problem message={dialog.problem} />
+      <Problem>{dialog.problem}</Problem>
     </FormDialog>
   );
 }

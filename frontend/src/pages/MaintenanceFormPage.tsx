@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Send } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Send } from 'lucide-react';
 import { api, apiOnce, ApiError, apiPage, newKey } from '../api';
 import { PhotoPicker, type PickedPhoto } from '../components/MaintenancePhotos';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
-import { Input } from '../components/ui/input';
+import { BackLink } from '../components/ui/page';
+import { Input, Textarea } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Select } from '../components/ui/select';
 import { useI18n } from '../i18n';
@@ -95,7 +96,7 @@ export function MaintenanceFormPage() {
   if (renter && options.isSuccess && choices.length === 0) {
     return (
       <section className="mx-auto flex w-full max-w-md flex-col gap-4">
-        <h1 className="text-2xl font-bold">{t('reportProblem')}</h1>
+        <h1 className="text-xl font-bold sm:text-2xl">{t('reportProblem')}</h1>
         <Card className="p-4 text-sm text-slate-700">{t('noRentedUnit')}</Card>
       </section>
     );
@@ -103,11 +104,8 @@ export function MaintenanceFormPage() {
 
   return (
     <section className={cn('flex flex-col gap-4', renter ? 'mx-auto w-full max-w-md' : 'max-w-2xl')}>
-      <Link to="/maintenance" className="flex items-center gap-1 text-sm text-teal-800 hover:underline">
-        <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden />
-        {t('back')}
-      </Link>
-      <h1 className="text-2xl font-bold">{renter ? t('reportProblem') : t('newMaintenanceRequest')}</h1>
+      <BackLink to="/maintenance" label={t('back')} />
+      <h1 className="text-xl font-bold sm:text-2xl">{renter ? t('reportProblem') : t('newMaintenanceRequest')}</h1>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <Card className="flex flex-col gap-4 p-4">
           {only ? (
@@ -156,7 +154,7 @@ export function MaintenanceFormPage() {
           </div>
           <div>
             <Label htmlFor="maintenance-description">{t('maintenanceDescription')}</Label>
-            <textarea
+            <Textarea
               id="maintenance-description"
               dir="auto"
               rows={4}
@@ -166,13 +164,13 @@ export function MaintenanceFormPage() {
                 changed();
                 setDescription(event.target.value);
               }}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-teal-700"
+              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-brand-700"
             />
             <FieldError id="maintenance-description-error" message={errors.description} />
           </div>
         </Card>
         <Card className="flex flex-col gap-3 p-4">
-          <h2 className="font-bold">{t('maintenancePhotos')}</h2>
+          <h2 className="text-base font-bold">{t('maintenancePhotos')}</h2>
           <PhotoPicker
             idPrefix="maintenance-new"
             photos={photos}

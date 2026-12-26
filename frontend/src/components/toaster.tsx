@@ -20,7 +20,7 @@ export function Toaster() {
           key={item.key}
           type="foreground"
           onOpenChange={(open) => (open ? undefined : close(item.key))}
-          className="flex items-start gap-3 rounded-lg border border-red-200 bg-white p-4 text-start shadow-lg"
+          className="flex items-start gap-3 rounded-xl border border-red-200 bg-white p-4 text-start shadow-lg"
         >
           <div className="grow">
             <Toast.Title className="text-sm font-bold text-red-800">{item.message}</Toast.Title>
@@ -35,7 +35,7 @@ export function Toaster() {
           </Toast.Close>
         </Toast.Root>
       ))}
-      <Toast.Viewport className="fixed bottom-4 end-4 z-50 flex w-96 max-w-[calc(100vw-2rem)] flex-col gap-2 outline-none" />
+      <Toast.Viewport className="fixed end-4 bottom-20 z-50 md:bottom-4 flex w-96 max-w-[calc(100vw-2rem)] flex-col gap-2 outline-none" />
     </Toast.Provider>
   );
 }

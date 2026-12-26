@@ -8,7 +8,7 @@ export function RenterStatementPage() {
   const renter = useOwnRenter();
   return (
     <section className="mx-auto flex w-full max-w-md flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('statement')}</h1>
+      <h1 className="text-xl font-bold sm:text-2xl">{t('statement')}</h1>
       {renter.data ? <StatementCard renterId={renter.data.id} /> : null}
       {renter.isSuccess && renter.data === null ? <p className="text-sm text-slate-600">{t('noRenterRecord')}</p> : null}
     </section>

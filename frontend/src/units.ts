@@ -1,3 +1,4 @@
+import type { Tone } from './components/ui/page';
 import type { MessageKey } from './i18n';
 
 export const UNIT_TYPES = ['apartment', 'villa', 'chalet', 'shop', 'office', 'other'] as const;
@@ -40,10 +41,10 @@ export const statusLabels: Record<UnitStatus, MessageKey> = {
   inactive: 'unitStatusInactive',
 };
 
-export const statusTones: Record<UnitStatus, string> = {
-  available: 'bg-teal-50 text-teal-800',
-  rented: 'bg-sky-50 text-sky-800',
-  reserved: 'bg-indigo-50 text-indigo-800',
-  maintenance: 'bg-amber-50 text-amber-800',
-  inactive: 'bg-slate-100 text-slate-700',
+export const statusTones: Record<UnitStatus, Tone> = {
+  available: 'info',
+  rented: 'good',
+  reserved: 'info',
+  maintenance: 'warn',
+  inactive: 'neutral',
 };

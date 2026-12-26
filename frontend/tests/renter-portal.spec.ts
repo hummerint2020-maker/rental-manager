@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import en from '../src/locales/en.json' with { type: 'json' };
 import { me, membership, mockApi } from './support/api-mock';
 
 const renterRole = membership('renter');
@@ -107,8 +108,8 @@ test('a renter sees their home and reports a payment with a proof from a phone',
   await expect(page.getByText(/1 Nov 2026/)).toBeVisible();
   await expect(page.getByRole('status')).toHaveCount(0);
 
-  await page.getByRole('link', { name: 'I paid' }).click();
-  await expect(page.getByRole('heading', { name: 'I paid' })).toBeVisible();
+  await page.getByRole('link', { name: en.iPaid }).click();
+  await expect(page.getByRole('heading', { name: en.iPaid })).toBeVisible();
   await page.getByRole('checkbox', { name: /Nov 2026/ }).check();
   await expect(page.getByLabel('Amount paid')).toHaveValue('5000');
   await page.getByRole('checkbox', { name: /Dec 2026/ }).check();
@@ -237,7 +238,8 @@ test('a renter downloads their documents and reads their statement', async ({ pa
   await page.getByRole('button', { name: 'Download transfer.png' }).click();
   expect((await download).suggestedFilename()).toBe('transfer.png');
 
-  await page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: 'Statement' }).click();
+  await page.getByRole('navigation', { name: 'Main menu' }).getByRole('button', { name: en.more }).click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Statement' }).click();
   await expect(page.getByRole('heading', { name: 'Statement', level: 1 })).toBeVisible();
   await expect(page.getByText(/10,000/).first()).toBeVisible();
 });

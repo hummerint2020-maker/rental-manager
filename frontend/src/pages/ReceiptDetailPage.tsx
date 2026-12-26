@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Copy, FileDown, RotateCcw } from 'lucide-react';
+import { Copy, FileDown, RotateCcw } from 'lucide-react';
 import { api, apiDownload, ApiError } from '../api';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
+import { BackLink } from '../components/ui/page';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { chargeTypeLabels, formatDate, formatMoney } from '../contracts';
@@ -17,7 +18,7 @@ import { NotFound } from './Screens';
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-slate-500">{label}</dt>
+      <dt className="text-xs text-slate-600">{label}</dt>
       <dd className="font-medium">{children}</dd>
     </div>
   );
@@ -46,12 +47,9 @@ export function ReceiptDetailPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <Link to="/receipts" className="flex items-center gap-1 text-sm text-teal-800 hover:underline">
-        <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden />
-        {t('receipts')}
-      </Link>
+      <BackLink to="/receipts" label={t('receipts')} />
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold">
+        <h1 className="text-xl font-bold sm:text-2xl">
           {t('receipt')} <span dir="ltr">{snapshot.number}</span>
         </h1>
         <ReceiptBadge status={data.status} />
@@ -91,7 +89,7 @@ export function ReceiptDetailPage() {
           <p className="text-lg font-bold">{snapshot.issuer.name ?? ''}</p>
           <p className="text-3xl font-bold">{money(snapshot.amount)}</p>
         </div>
-        <dl className="grid gap-4 text-sm sm:grid-cols-2">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-4 text-sm sm:grid-cols-2">
           <Field label={t('receivedFrom')}>{snapshot.renter.name}</Field>
           <Field label={t('receivedOn')}>{formatDate(snapshot.payment.received_on, locale)}</Field>
           <Field label={t('paymentMethod')}>{snapshot.payment.method ? t(methodLabels[snapshot.payment.method]) : '—'}</Field>
@@ -110,43 +108,43 @@ export function ReceiptDetailPage() {
         </dl>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-slate-500">
+<table className="rm-table">
+            <thead>
               <tr>
-                <th className="py-1 text-start font-medium">{t('receiptFor')}</th>
-                <th className="py-1 text-start font-medium">{t('contractUnit')}</th>
-                <th className="py-1 text-end font-medium">{t('amount')}</th>
+                <th>{t('receiptFor')}</th>
+                <th>{t('contractUnit')}</th>
+                <th data-end>{t('amount')}</th>
               </tr>
             </thead>
             <tbody>
               {snapshot.lines.map((line) => (
-                <tr key={line.charge_id} className="border-t border-slate-100">
-                  <td className="py-1">
+                <tr key={line.charge_id}>
+                  <td data-slot="title">
                     {line.description ?? t(chargeTypeLabels[line.type] ?? 'chargeOther')}
                     {line.period_start ? (
-                      <span className="block text-xs text-slate-500">
+                      <span className="block text-xs font-normal text-slate-600">
                         {formatDate(line.period_start, locale)}
                         {line.period_end ? ` – ${formatDate(line.period_end, locale)}` : ''}
                       </span>
                     ) : null}
                   </td>
-                  <td className="py-1">{line.unit ?? '—'}</td>
-                  <td className="py-1 text-end">{money(line.amount)}</td>
+                  <td>{line.unit ?? '—'}</td>
+                  <td data-end data-slot="value">{money(line.amount)}</td>
                 </tr>
               ))}
               {snapshot.unallocated > 0 ? (
-                <tr className="border-t border-slate-100">
-                  <td className="py-1" colSpan={2}>
+                <tr>
+                  <td colSpan={2} data-slot="title">
                     {t('keptAsCredit')}
                   </td>
-                  <td className="py-1 text-end">{money(snapshot.unallocated)}</td>
+                  <td data-end data-slot="value">{money(snapshot.unallocated)}</td>
                 </tr>
               ) : null}
-              <tr className="border-t border-slate-300 font-bold">
-                <td className="py-1" colSpan={2}>
+              <tr data-total>
+                <td colSpan={2} data-slot="title">
                   {t('total')}
                 </td>
-                <td className="py-1 text-end">{money(snapshot.amount)}</td>
+                <td data-end data-slot="value">{money(snapshot.amount)}</td>
               </tr>
             </tbody>
           </table>

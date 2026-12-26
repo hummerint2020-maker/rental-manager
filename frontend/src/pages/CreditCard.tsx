@@ -7,6 +7,7 @@ import { Card } from '../components/ui/card';
 import { FormDialog } from '../components/ui/form-dialog';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
+import { Problem } from '../components/ui/page';
 import { Select } from '../components/ui/select';
 import { chargeTypeLabels, formatDate, formatMoney, toMajorText, toMinor, type Money } from '../contracts';
 import { useI18n } from '../i18n';
@@ -74,7 +75,7 @@ export function CreditCard({ renterId }: { renterId: string }) {
   return (
     <Card className="flex flex-wrap items-center gap-3">
       <div>
-        <h2 className="text-lg font-bold">{t('renterCredit')}</h2>
+        <h2 className="text-base font-bold">{t('renterCredit')}</h2>
         <p className="text-2xl font-bold">{amount ? formatMoney(amount, locale) : '—'}</p>
       </div>
       {amount && amount.amount > 0 ? (
@@ -121,14 +122,6 @@ function AmountField({
       <FieldError id={`${id}-error`} message={error} />
     </div>
   );
-}
-
-function Problem({ message }: { message: string | null }) {
-  return message ? (
-    <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-      {message}
-    </p>
-  ) : null;
 }
 
 function UseCreditDialog({ renterId, credit }: { renterId: string; credit: Money }) {
@@ -206,7 +199,7 @@ function UseCreditDialog({ renterId, credit }: { renterId: string; credit: Money
         error={action.errors.amount}
         hint={`${t('creditAvailable')}: ${formatMoney(credit, locale)}`}
       />
-      <Problem message={action.problem} />
+      <Problem>{action.problem}</Problem>
     </FormDialog>
   );
 }
@@ -303,7 +296,7 @@ function RefundCreditDialog({ renterId, credit }: { renterId: string; credit: Mo
         />
         <FieldError id="refund-reference-error" message={action.errors.reference} />
       </div>
-      <Problem message={action.problem} />
+      <Problem>{action.problem}</Problem>
     </FormDialog>
   );
 }

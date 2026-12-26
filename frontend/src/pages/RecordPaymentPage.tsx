@@ -1,10 +1,11 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Wallet } from 'lucide-react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Wallet } from 'lucide-react';
 import { api, apiOnce, ApiError, apiPage, newKey } from '../api';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
+import { BackLink } from '../components/ui/page';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Select } from '../components/ui/select';
@@ -123,12 +124,9 @@ export function RecordPaymentPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <Link to={`/renters/${id}`} className="flex items-center gap-1 text-sm text-teal-800 hover:underline">
-        <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden />
-        {t('backToRenter')}
-      </Link>
+      <BackLink to={`/renters/${id}`} label={t('backToRenter')} />
       <div>
-        <h1 className="text-2xl font-bold">{t('recordPayment')}</h1>
+        <h1 className="text-xl font-bold sm:text-2xl">{t('recordPayment')}</h1>
         <p className="text-sm text-slate-600">{renter.data.full_name}</p>
       </div>
 
@@ -136,7 +134,7 @@ export function RecordPaymentPage() {
         <Card className="flex flex-col gap-4">
           <p className="text-sm text-slate-600">{t('recordPaymentHint')}</p>
           {replaces ? (
-            <p role="status" className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+            <p role="status" className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
               {t('recordAgainNote')}
             </p>
           ) : null}
@@ -214,7 +212,7 @@ export function RecordPaymentPage() {
                   value={value}
                   checked={mode === value}
                   onChange={() => edit(setMode)(value)}
-                  className="size-4 accent-teal-700"
+                  className="size-5 shrink-0 accent-brand-700"
                 />
                 {t(value === 'auto' ? 'allocationAuto' : 'allocationManual')}
               </label>
@@ -223,23 +221,23 @@ export function RecordPaymentPage() {
           {open.length === 0 && charges.isSuccess ? <p className="text-sm text-slate-600">{t('noOpenCharges')}</p> : null}
           {open.length > 0 ? (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="text-slate-500">
+<table className="rm-table">
+                <thead>
                   <tr>
-                    <th className="py-1 text-start font-medium">{t('chargeType')}</th>
-                    <th className="py-1 text-start font-medium">{t('dueDate')}</th>
-                    <th className="py-1 text-end font-medium">{t('remaining')}</th>
-                    {mode === 'manual' ? <th className="py-1 text-end font-medium">{t('amountToApply')}</th> : null}
+                    <th>{t('chargeType')}</th>
+                    <th>{t('dueDate')}</th>
+                    <th data-end>{t('remaining')}</th>
+                    {mode === 'manual' ? <th data-end>{t('amountToApply')}</th> : null}
                   </tr>
                 </thead>
                 <tbody>
                   {open.map((charge, index) => (
-                    <tr key={charge.id} className="border-t border-slate-100">
-                      <td className="py-2">{charge.description ?? t(chargeTypeLabels[charge.type] ?? 'chargeOther')}</td>
-                      <td className="py-2">{formatDate(charge.due_date, locale)}</td>
-                      <td className="py-2 text-end">{formatMoney(charge.remaining, locale)}</td>
+                    <tr key={charge.id}>
+                      <td data-slot="title">{charge.description ?? t(chargeTypeLabels[charge.type] ?? 'chargeOther')}</td>
+                      <td>{formatDate(charge.due_date, locale)}</td>
+                      <td data-end data-slot="value">{formatMoney(charge.remaining, locale)}</td>
                       {mode === 'manual' ? (
-                        <td className="py-2">
+                        <td data-slot="wide">
                           <div className="flex items-center justify-end gap-2">
                             <Input
                               aria-label={`${t('amountToApply')} ${formatDate(charge.due_date, locale)}`}
@@ -269,13 +267,13 @@ export function RecordPaymentPage() {
             </div>
           ) : null}
           {mode === 'manual' && minor !== null ? (
-            <dl className="grid gap-1 text-sm sm:grid-cols-2">
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
               <div>
-                <dt className="text-slate-500">{t('splitTotal')}</dt>
+                <dt className="text-xs text-slate-600">{t('splitTotal')}</dt>
                 <dd className={tooMuch ? 'font-medium text-red-700' : 'font-medium'}>{money(splitTotal)}</dd>
               </div>
               <div>
-                <dt className="text-slate-500">{t('leftAsCredit')}</dt>
+                <dt className="text-xs text-slate-600">{t('leftAsCredit')}</dt>
                 <dd className="font-medium">{money(Math.max(minor - splitTotal, 0))}</dd>
               </div>
             </dl>

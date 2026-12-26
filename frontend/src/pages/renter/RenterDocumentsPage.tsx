@@ -3,6 +3,7 @@ import { FileDown } from 'lucide-react';
 import { apiDownload, apiPage } from '../../api';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
+import { formatInstantDay } from '../../lib/format';
 import { useI18n, type MessageKey } from '../../i18n';
 import type { DocumentItem } from '../../portal';
 
@@ -26,8 +27,8 @@ export function RenterDocumentsPage() {
 
   return (
     <section className="mx-auto flex w-full max-w-md flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('documents')}</h1>
-      <Card className="p-0">
+      <h1 className="text-xl font-bold sm:text-2xl">{t('documents')}</h1>
+      <Card className="overflow-hidden p-0 sm:p-0">
         {documents.data && documents.data.data.length === 0 ? (
           <p className="p-4 text-sm text-slate-600">{t('noDocuments')}</p>
         ) : (
@@ -35,12 +36,12 @@ export function RenterDocumentsPage() {
             {(documents.data?.data ?? []).map((document) => (
               <li key={document.id} className="flex items-center justify-between gap-2 px-4 py-3 text-sm">
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate font-medium" dir="auto">
-                    {document.name}
+                  <span className="truncate font-medium">
+                    <bdi>{document.name}</bdi>
                   </span>
                   <span className="text-xs text-slate-500">
                     {t(typeLabels[document.type] ?? 'docOther')} ·{' '}
-                    {new Date(document.attached_at ?? document.created_at).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-GB')}
+                    {formatInstantDay(document.attached_at ?? document.created_at, locale)}
                   </span>
                 </span>
                 <Button

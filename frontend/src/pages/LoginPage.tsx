@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link, Navigate, useLocation, useNavigate, type To } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, type To } from 'react-router-dom';
 import { ApiError, api, setNonce } from '../api';
 import { Button } from '../components/ui/button';
-import { Card } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
-import { LanguageSelect } from '../components/LanguageSelect';
+import { PasswordInput } from '../components/ui/password-input';
+import { PublicPage } from '../components/PublicPage';
 import { useI18n } from '../i18n';
 import { ME_KEY, useMe } from '../me';
 
@@ -70,9 +70,7 @@ export function LoginPage() {
   const pending = login.isPending || sendCode.isPending || verify.isPending;
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-slate-50 px-4 py-12 text-start text-slate-900">
-      <Card className="w-full max-w-sm">
-        <h1 className="mb-6 text-2xl font-bold">{t('signInTitle')}</h1>
+    <PublicPage title={t('signInTitle')} hint={t('signInHint')}>
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
           <div>
             <Label htmlFor="identifier">{t('identifier')}</Label>
@@ -88,9 +86,8 @@ export function LoginPage() {
           {mode === 'password' ? (
             <div>
               <Label htmlFor="password">{t('password')}</Label>
-              <Input
+              <PasswordInput
                 id="password"
-                type="password"
                 autoComplete="current-password"
                 required
                 value={password}
@@ -99,7 +96,7 @@ export function LoginPage() {
             </div>
           ) : codeSent ? (
             <div>
-              <p role="status" className="mb-3 rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-900">{t('codeSentHint')}</p>
+              <p role="status" className="mb-3 rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-900">{t('codeSentHint')}</p>
               <Label htmlFor="code">{t('signInCode')}</Label>
               <Input
                 id="code"
@@ -115,11 +112,12 @@ export function LoginPage() {
             <p className="text-sm text-slate-600">{t('codeHint')}</p>
           )}
           <label className="flex items-center gap-2 text-sm text-slate-700">
-            <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
+            <input type="checkbox"
+              className="size-5 shrink-0 accent-brand-700" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
             {t('rememberMe')}
           </label>
           {failed ? (
-            <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+            <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
               {error}
               {mode === 'password' && failed instanceof ApiError && failed.status === 429 ? (
                 <span className="mt-1 block">{t('lockedUseCode')}</span>
@@ -138,9 +136,6 @@ export function LoginPage() {
             {mode === 'password' ? t('useCodeInstead') : t('usePasswordInstead')}
           </Button>
         </form>
-      </Card>
-      <Link to="/privacy" className="text-sm text-slate-600 underline">{t('privacyLink')}</Link>
-      <LanguageSelect />
-    </main>
+    </PublicPage>
   );
 }

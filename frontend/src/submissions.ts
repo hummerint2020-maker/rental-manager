@@ -1,3 +1,4 @@
+import type { Tone } from './components/ui/page';
 import type { Money } from './contracts';
 import type { MessageKey } from './i18n';
 import type { PaymentMethod } from './payments';
@@ -13,12 +14,12 @@ export const submissionStatusLabels: Record<SubmissionStatus, MessageKey> = {
   withdrawn: 'submissionWithdrawn',
 };
 
-export const submissionStatusTones: Record<SubmissionStatus, string> = {
-  pending: 'bg-amber-50 text-amber-900',
-  clarification_requested: 'bg-sky-50 text-sky-900',
-  approved: 'bg-teal-50 text-teal-800',
-  rejected: 'bg-red-50 text-red-800',
-  withdrawn: 'bg-slate-100 text-slate-700',
+export const submissionStatusTones: Record<SubmissionStatus, Tone> = {
+  pending: 'warn',
+  clarification_requested: 'info',
+  approved: 'good',
+  rejected: 'bad',
+  withdrawn: 'neutral',
 };
 
 export const REJECT_REASONS = ['amount_mismatch', 'not_received', 'invalid_proof', 'wrong_period', 'duplicate', 'other'] as const;

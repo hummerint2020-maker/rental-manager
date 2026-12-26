@@ -1,9 +1,11 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Plus, Wallet } from 'lucide-react';
 import { apiPage, type PageMeta } from '../api';
+import { ListBody } from '../components/ListBody';
 import { Button } from '../components/ui/button';
-import { Card } from '../components/ui/card';
+import { FilterCheck, Filters } from '../components/ui/filters';
+import { Badge, ListRow, PageHeader } from '../components/ui/page';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Select } from '../components/ui/select';
@@ -16,10 +18,10 @@ import {
   type ExpenseSummary,
 } from '../expenses';
 import { useI18n } from '../i18n';
+import { useListParams } from '../lib/list';
 import { useMe } from '../me';
 import type { Unit } from '../units';
 
-const PER_PAGE = 25;
 const FILTERS = ['unit_id', 'category', 'responsibility', 'from', 'to', 'archived'] as const;
 
 type Board = { data: ExpenseSummary[]; meta: PageMeta & { sum: Money } };
@@ -28,57 +30,34 @@ type Board = { data: ExpenseSummary[]; meta: PageMeta & { sum: Money } };
 export function ExpensesPage() {
   const { t, locale } = useI18n();
   const canManage = (useMe().data?.current?.permissions ?? []).includes('expenses.manage');
-  const [params, setParams] = useSearchParams();
-  const page = Math.max(1, Number(params.get('page') ?? '1') || 1);
-  const query = new URLSearchParams();
-  for (const name of FILTERS) {
-    const value = params.get(name);
-    if (value) query.set(name, value);
-  }
-  query.set('page', String(page));
-  query.set('per_page', String(PER_PAGE));
+  const list = useListParams(FILTERS);
   const units = useQuery({ queryKey: ['units', 'picker'], queryFn: () => apiPage<Unit>('units?per_page=100') });
   const expenses = useQuery({
-    queryKey: ['expenses', query.toString()],
+    queryKey: ['expenses', list.query],
     queryFn: async (): Promise<Board> => {
-      const { data, meta } = await apiPage<ExpenseSummary>(`expenses?${query.toString()}`);
+      const { data, meta } = await apiPage<ExpenseSummary>(`expenses?${list.query}`);
       return { data, meta: meta as Board['meta'] };
     },
     placeholderData: keepPreviousData,
   });
-  const total = expenses.data?.meta.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
-  const filter = (name: (typeof FILTERS)[number], value: string) => {
-    const next = new URLSearchParams(params);
-    next.delete('page');
-    if (value) next.set(name, value);
-    else next.delete(name);
-    setParams(next);
-  };
-  const goTo = (target: number) => {
-    const next = new URLSearchParams(params);
-    next.set('page', String(target));
-    setParams(next);
-  };
+  const add = canManage ? (
+    <Button asChild>
+      <Link to="/expenses/new">
+        <Plus className="size-4" aria-hidden />
+        {t('newExpense')}
+      </Link>
+    </Button>
+  ) : null;
+  const empty = expenses.data?.data.length === 0 && !list.filtered;
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t('expenses')}</h1>
-        {canManage ? (
-          <Button asChild>
-            <Link to="/expenses/new">
-              <Plus className="size-4" aria-hidden />
-              {t('newExpense')}
-            </Link>
-          </Button>
-        ) : null}
-      </div>
+      <PageHeader title={t('expenses')}>{empty ? null : add}</PageHeader>
 
-      <Card className="grid gap-4 p-4 sm:grid-cols-3">
+      <Filters active={list.active}>
         <div>
           <Label htmlFor="expenses-unit">{t('unitLabel')}</Label>
-          <Select id="expenses-unit" value={params.get('unit_id') ?? ''} onChange={(event) => filter('unit_id', event.target.value)}>
+          <Select id="expenses-unit" value={list.get('unit_id')} onChange={(event) => list.set('unit_id', event.target.value)}>
             <option value="">{t('allUnits')}</option>
             {(units.data?.data ?? []).map((unit) => (
               <option key={unit.id} value={unit.id}>
@@ -91,8 +70,8 @@ export function ExpensesPage() {
           <Label htmlFor="expenses-category">{t('expenseCategory')}</Label>
           <Select
             id="expenses-category"
-            value={params.get('category') ?? ''}
-            onChange={(event) => filter('category', event.target.value)}
+            value={list.get('category')}
+            onChange={(event) => list.set('category', event.target.value)}
           >
             <option value="">{t('allCategories')}</option>
             {EXPENSE_CATEGORIES.map((value) => (
@@ -106,8 +85,8 @@ export function ExpensesPage() {
           <Label htmlFor="expenses-who">{t('whoPays')}</Label>
           <Select
             id="expenses-who"
-            value={params.get('responsibility') ?? ''}
-            onChange={(event) => filter('responsibility', event.target.value)}
+            value={list.get('responsibility')}
+            onChange={(event) => list.set('responsibility', event.target.value)}
           >
             <option value="">{t('anyone')}</option>
             {RESPONSIBILITIES.map((value) => (
@@ -119,73 +98,40 @@ export function ExpensesPage() {
         </div>
         <div>
           <Label htmlFor="expenses-from">{t('fromDate')}</Label>
-          <Input id="expenses-from" type="date" value={params.get('from') ?? ''} onChange={(event) => filter('from', event.target.value)} />
+          <Input id="expenses-from" type="date" value={list.get('from')} onChange={(event) => list.set('from', event.target.value)} />
         </div>
         <div>
           <Label htmlFor="expenses-to">{t('toDate')}</Label>
-          <Input id="expenses-to" type="date" value={params.get('to') ?? ''} onChange={(event) => filter('to', event.target.value)} />
+          <Input id="expenses-to" type="date" value={list.get('to')} onChange={(event) => list.set('to', event.target.value)} />
         </div>
-        <label className="flex items-center gap-2 self-end pb-2 text-sm">
-          <input
-            type="checkbox"
-            checked={params.get('archived') === '1'}
-            onChange={(event) => filter('archived', event.target.checked ? '1' : '')}
-          />
+        <FilterCheck checked={list.get('archived') === '1'} onChange={(on) => list.set('archived', on ? '1' : '')}>
           {t('showArchivedExpenses')}
-        </label>
-      </Card>
+        </FilterCheck>
+      </Filters>
 
-      {expenses.data ? (
+      {expenses.data && expenses.data.data.length > 0 ? (
         <p className="text-sm text-slate-700">
           {t('expensesTotal')}: <strong>{formatMoney(expenses.data.meta.sum, locale)}</strong>
         </p>
       ) : null}
 
-      <Card className="p-0">
-        {expenses.data && expenses.data.data.length === 0 ? (
-          <p className="p-6 text-sm text-slate-600">{t('noExpenses')}</p>
-        ) : (
-          <ul className="divide-y divide-slate-100">
-            {(expenses.data?.data ?? []).map((expense) => (
-              <li key={expense.id}>
-                <Link to={`/expenses/${expense.id}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-slate-50">
-                  <span className="flex flex-col">
-                    <span className="font-medium">
-                      {t(categoryLabels[expense.category])} · {expense.unit?.name ?? '—'}
-                    </span>
-                    <span className="text-xs text-slate-500">
-                      {formatDate(expense.spent_on, locale)}
-                      {expense.supplier ? ` · ${expense.supplier}` : ''}
-                    </span>
-                  </span>
-                  <span className="flex items-center gap-2">
-                    <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
-                      {t(responsibilityLabels[expense.responsibility])}
-                    </span>
-                    <span className="font-medium">{formatMoney(expense.amount, locale)}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+      <ListBody
+        result={expenses.data}
+        failed={expenses.isError}
+        list={list}
+        empty={{ icon: Wallet, title: t('noExpensesYet'), hint: t('noExpensesHint'), action: add }}
+      >
+        {(expense) => (
+          <ListRow
+            key={expense.id}
+            to={`/expenses/${expense.id}`}
+            title={`${t(categoryLabels[expense.category])} · ${expense.unit?.name ?? '—'}`}
+            meta={`${formatDate(expense.spent_on, locale)}${expense.supplier ? ` · ${expense.supplier}` : ''}`}
+            value={formatMoney(expense.amount, locale)}
+            badge={<Badge>{t(responsibilityLabels[expense.responsibility])}</Badge>}
+          />
         )}
-      </Card>
-
-      {pages > 1 ? (
-        <nav aria-label={t('pagination')} className="flex items-center justify-between text-sm">
-          <Button variant="outline" disabled={page <= 1} onClick={() => goTo(page - 1)}>
-            <ChevronLeft className="size-4 rtl:-scale-x-100" aria-hidden />
-            {t('previous')}
-          </Button>
-          <span>
-            {page} / {pages}
-          </span>
-          <Button variant="outline" disabled={page >= pages} onClick={() => goTo(page + 1)}>
-            {t('next')}
-            <ChevronRight className="size-4 rtl:-scale-x-100" aria-hidden />
-          </Button>
-        </nav>
-      ) : null}
+      </ListBody>
     </section>
   );
 }

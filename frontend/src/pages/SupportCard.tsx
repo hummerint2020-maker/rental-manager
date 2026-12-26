@@ -40,7 +40,7 @@ export function SupportCard() {
   return (
     <Card className="flex flex-col gap-4" data-testid="support-card">
       <div>
-        <h2 className="text-lg font-bold">{t('supportTitle')}</h2>
+        <h2 className="text-base font-bold">{t('supportTitle')}</h2>
         <p className="text-sm text-slate-600">{t('supportHint')}</p>
       </div>
       {grants.data?.length === 0 ? <p className="text-sm text-slate-600">{t('supportNone')}</p> : null}

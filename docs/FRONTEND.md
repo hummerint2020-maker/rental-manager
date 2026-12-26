@@ -30,19 +30,20 @@ is missing, it answers 503 with `Retry-After: 60` and a short Arabic notice. The
   nonce from `nonceUrl` and retries once.
 - The guard asks `GET /me`: 401 goes to `/app/login`; a remembered account that answers 404 is forgotten; no
   memberships shows "ask for an invitation"; several memberships and none chosen shows the account picker.
-  Owners and managers get a start-side sidebar with the dashboard; renters get a home page and a bottom
-  navigation bar. The header has the account switcher (when there is more than one account), the language
-  select and sign out.
+  Staff get a start-side sidebar grouped by property and money, or on a phone a bottom bar with a plus for adding
+  and More for every page (`components/navigation.ts` holds both lists); renters get a home page and a bottom bar.
+  The header has the account switcher (when there is more than one account), the add menu, the bell and a user
+  menu with the language and sign out.
 - Owners see Settings (`/settings`, needs `account.settings.manage` or `account.users.manage`). The account
   settings card edits the fields of `PUT /settings`, marks each rejected field next to its input, and
   refreshes `/me` after saving so a new account language applies at once. The users card lists members with their role
   (a select for other staff), remove with a confirm dialog, invite a manager by email or mobile (the link is
-  shown once, with Copy), and pending invitations with revoke. `/invite#<token>` accepts an invitation. On
-  small screens the owner sidebar is hidden and the same links sit under the header.
+  shown once, with Copy), and pending invitations with revoke. `/invite#<token>` accepts an invitation.
 - Owners and managers see Units (`/units`, needs `units.view`): search by name, type and status filters, a
   "show archived" switch and paging, all kept in the address so Back returns to the same list. `/units/new`
   (needs `units.manage`) adds a unit; `/units/<id>` shows the details card, edit in place, archive with a
-  confirm dialog or restore, and a contract card that stays empty until Phase 4.
+  confirm dialog or restore, and the contract card. Each rented unit in the list shows its renter and rent, read
+  from the active contracts (`lib/tenancies.ts`).
 - Owners and managers see Renters (`/renters`, needs `renters.view`): search by name, mobile or email, a party
   type filter, "show archived" and paging, kept in the address like Units. `/renters/new` (needs
   `renters.manage`) adds one; `/renters/<id>` shows the profile with the id number masked as `•••• 1234`.
@@ -83,13 +84,16 @@ is missing, it answers 503 with `Retry-After: 60` and a short Arabic notice. The
 - Renters get a phone-first portal (360–430px) with a bottom bar: Home (what they owe, next payment, a banner for
   open reports, the latest receipt and the contract), Pay (`/pay`: charges checklist, method pills, proof by camera
   or file through `POST /documents/payment-proofs`), Payments (`/payments`: reports with their status, edit and
-  send again after a question, withdraw, receipt PDFs), Statement and Documents.
-- The account's `locale` from `/me` sets the language; the language select overrides it for the visit.
+  send again after a question, withdraw, receipt PDFs) and Maintenance, with Statement and Documents under More.
+  The trial and late-subscription notices are the owner's, so renters do not see them.
+- The account's `locale` from `/me` sets the language; the language choice in the user menu overrides it for the visit.
   Copy lives in `src/locales/ar.json` and `en.json`, which must keep the same keys.
 - Query and mutation failures that a screen does not handle itself show the global error toast with the
   server's message and `request_id`.
 
 ### Components
+
+The look, the shared pieces and the wording rules are in docs/DESIGN.md.
 
 UI components follow the shadcn/ui approach: small components written in this repo (`src/components/ui`) on
 top of Radix primitives (`radix-ui`: dropdown menu, toast, label, slot, direction provider), with `clsx` and

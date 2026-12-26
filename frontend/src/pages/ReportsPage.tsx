@@ -5,6 +5,7 @@ import { FileDown, FileSpreadsheet } from 'lucide-react';
 import { api, apiDownload, apiPage } from '../api';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
+import { Problem } from '../components/ui/page';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Select } from '../components/ui/select';
@@ -57,8 +58,8 @@ export function ReportsPage({ canSeeStatements }: { canSeeStatements: boolean })
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('reports')}</h1>
-      <div role="tablist" aria-label={t('reports')} className="flex flex-wrap gap-1 border-b border-slate-200">
+      <h1 className="text-xl font-bold sm:text-2xl">{t('reports')}</h1>
+      <div role="tablist" aria-label={t('reports')} className="-mx-4 flex gap-1 overflow-x-auto border-b border-slate-200 px-4 sm:mx-0 sm:px-0">
         {shown.map((name) => (
           <button
             key={name}
@@ -67,9 +68,9 @@ export function ReportsPage({ canSeeStatements }: { canSeeStatements: boolean })
             aria-selected={name === report}
             onClick={() => open(name)}
             className={cn(
-              '-mb-px border-b-2 px-3 py-2 text-sm font-medium',
+              'min-h-11 shrink-0 border-b-2 px-3 text-sm whitespace-nowrap',
               name === report
-                ? 'border-teal-700 text-teal-800'
+                ? 'border-brand-700 font-bold text-brand-800'
                 : 'border-transparent text-slate-600 hover:text-slate-900',
             )}
           >
@@ -127,7 +128,7 @@ function Toolbar({ name, query, ready, children }: ToolbarProps) {
     <Card className="flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-end gap-3">
         {children}
-        <div className="ms-auto flex flex-wrap gap-2">
+        <div className="flex w-full gap-2 *:grow sm:ms-auto sm:w-auto sm:*:grow-0">
           <Button variant="outline" onClick={() => download.mutate('csv')} disabled={!ready || download.isPending}>
             <FileSpreadsheet className="size-4" aria-hidden />
             {t('downloadCsv')}
@@ -139,9 +140,7 @@ function Toolbar({ name, query, ready, children }: ToolbarProps) {
         </div>
       </div>
       {download.error ? (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-          {messageOf(download.error, t('somethingWrong'))}
-        </p>
+        <Problem>{messageOf(download.error, t('somethingWrong'))}</Problem>
       ) : null}
     </Card>
   );
@@ -149,7 +148,7 @@ function Toolbar({ name, query, ready, children }: ToolbarProps) {
 
 function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) {
   return (
-    <div className="min-w-40">
+    <div className="w-full sm:w-auto sm:min-w-44">
       <Label htmlFor={id}>{label}</Label>
       {children}
       <FieldError id={`${id}-error`} message={error} />
@@ -180,9 +179,7 @@ function Body<T>({ report, children }: { report: ReturnType<typeof useReport<T>>
   if (report.data) return <>{children(report.data)}</>;
   if (report.isError && !fieldErrors(report.error, t)) {
     return (
-      <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-        {messageOf(report.error, t('somethingWrong'))}
-      </p>
+      <Problem>{messageOf(report.error, t('somethingWrong'))}</Problem>
     );
   }
   return report.isPending ? <p className="text-sm text-slate-600">{t('loading')}</p> : null;
@@ -192,18 +189,18 @@ type TableProps = { head: { label: string; end?: boolean }[]; children: ReactNod
 
 function Table({ head, children, testId }: TableProps) {
   return (
-    <Card className="overflow-x-auto p-4">
-      <table className="w-full text-sm" data-testid={testId}>
-        <thead className="text-slate-500">
+    <Card className="overflow-x-auto">
+      <table className="rm-table" data-testid={testId}>
+        <thead>
           <tr>
             {head.map((column) => (
-              <th key={column.label} className={cn('py-1 font-medium', column.end ? 'text-end' : 'text-start')}>
+              <th key={column.label} data-end={column.end || undefined}>
                 {column.label}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">{children}</tbody>
+        <tbody>{children}</tbody>
       </table>
     </Card>
   );
@@ -213,7 +210,7 @@ function Empty({ columns }: { columns: number }) {
   const { t } = useI18n();
   return (
     <tr>
-      <td colSpan={columns} className="py-2 text-slate-600">
+      <td colSpan={columns} data-slot="wide">
         {t('noReportRows')}
       </td>
     </tr>
@@ -255,14 +252,14 @@ function Overdue() {
       <Body report={report}>
         {(data) => (
           <>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5" data-testid="overdue-buckets">
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-5" data-testid="overdue-buckets">
               {OVERDUE_BUCKETS.map((bucket) => (
-                <Card key={bucket} className="p-4">
+                <Card key={bucket} className="p-4 sm:p-4">
                   <p className="text-xs text-slate-500">{t(bucketLabels[bucket])}</p>
                   <p className="text-lg font-bold">{money(data.buckets[bucket])}</p>
                 </Card>
               ))}
-              <Card className="border-red-200 bg-red-50 p-4">
+              <Card className="order-first col-span-2 border-red-200 bg-red-50 p-4 sm:p-4 xl:order-none xl:col-span-1">
                 <p className="text-xs text-red-800">{t('total')}</p>
                 <p className="text-lg font-bold text-red-900" data-testid="overdue-total">
                   {money(data.total)}
@@ -285,18 +282,18 @@ function Overdue() {
               ) : (
                 data.rows.map((row) => (
                   <tr key={row.charge.id}>
-                    <td className="py-1">
-                      <Link to={`/renters/${row.renter.id}`} className="text-teal-800 hover:underline">
+                    <td data-slot="title">
+                      <Link to={`/renters/${row.renter.id}`} className="text-brand-800 hover:underline">
                         {row.renter.name}
                       </Link>
                     </td>
-                    <td className="py-1">{row.unit?.name ?? '—'}</td>
-                    <td className="py-1">
+                    <td>{row.unit?.name ?? '—'}</td>
+                    <td>
                       {row.charge.description ?? t(chargeTypeLabels[row.charge.type] ?? 'chargeOther')}
                     </td>
-                    <td className="py-1 whitespace-nowrap">{formatDate(row.charge.due_date, locale)}</td>
-                    <td className="py-1 text-end">{row.days_overdue}</td>
-                    <td className="py-1 text-end font-medium">{money(row.remaining)}</td>
+                    <td className="whitespace-nowrap">{formatDate(row.charge.due_date, locale)}</td>
+                    <td data-end data-slot="sub" data-label={t('daysOverdue')}>{row.days_overdue}</td>
+                    <td data-end data-slot="value" className="font-bold">{money(row.remaining)}</td>
                   </tr>
                 ))
               )}
@@ -314,7 +311,7 @@ function Income() {
   const report = useReport<IncomeReport>('income', filters.query);
   const errors = (report.error && fieldErrors(report.error, t)) || {};
   const money = (value: Money) => formatMoney(value, locale);
-  const tone = (value: Money) => (value.amount < 0 ? 'text-red-700' : value.amount > 0 ? 'text-teal-800' : '');
+  const tone = (value: Money) => (value.amount < 0 ? 'text-red-700' : value.amount > 0 ? 'text-brand-800' : '');
   return (
     <div className="flex flex-col gap-4">
       <Toolbar name="income" query={filters.query} ready={!!report.data && !report.isError}>
@@ -352,19 +349,19 @@ function Income() {
             >
               {data.rows.map((row) => (
                 <tr key={row.month}>
-                  <td className="py-1">{formatMonth(row.month, locale)}</td>
-                  <td className="py-1 text-end">{money(row.expected)}</td>
-                  <td className="py-1 text-end">{money(row.collected)}</td>
-                  <td className={cn('py-1 text-end', tone(row.difference))}>{money(row.difference)}</td>
+                  <td data-slot="title">{formatMonth(row.month, locale)}</td>
+                  <td data-end data-label={t('expected')}>{money(row.expected)}</td>
+                  <td data-end data-slot="value">{money(row.collected)}</td>
+                  <td data-end data-slot="sub" data-label={t('difference')} className={cn(tone(row.difference))}>{money(row.difference)}</td>
                 </tr>
               ))}
-              <tr className="font-bold">
-                <td className="py-1">{t('total')}</td>
-                <td className="py-1 text-end">{money(data.total.expected)}</td>
-                <td className="py-1 text-end" data-testid="income-collected">
+              <tr data-total>
+                <td data-slot="title">{t('total')}</td>
+                <td data-end data-label={t('expected')}>{money(data.total.expected)}</td>
+                <td data-end data-slot="value" data-testid="income-collected">
                   {money(data.total.collected)}
                 </td>
-                <td className={cn('py-1 text-end', tone(data.total.difference))}>{money(data.total.difference)}</td>
+                <td data-end data-slot="sub" data-label={t('difference')} className={cn(tone(data.total.difference))}>{money(data.total.difference)}</td>
               </tr>
             </Table>
             <p className="text-xs text-slate-500">{t('incomeNote')}</p>
@@ -471,18 +468,18 @@ function Receipts() {
               ) : (
                 data.rows.map((row) => (
                   <tr key={row.id}>
-                    <td className="py-1" dir="ltr">
-                      <Link to={`/receipts/${row.id}`} className="text-teal-800 hover:underline">
+                    <td dir="ltr">
+                      <Link to={`/receipts/${row.id}`} className="text-brand-800 hover:underline">
                         {row.number}
                       </Link>
                     </td>
-                    <td className="py-1 whitespace-nowrap">{formatDate(row.received_on, locale)}</td>
-                    <td className="py-1">{row.renter.name}</td>
-                    <td className="py-1">
+                    <td className="whitespace-nowrap">{formatDate(row.received_on, locale)}</td>
+                    <td data-slot="title">{row.renter.name}</td>
+                    <td data-slot="sub">
                       <ReceiptBadge status={row.status} />
                       {row.void_reason ? <span className="ms-2 text-xs text-slate-500">{row.void_reason}</span> : null}
                     </td>
-                    <td className={cn('py-1 text-end', row.status === 'voided' && 'text-slate-400 line-through')}>
+                    <td data-end data-slot="value" className={cn(row.status === 'voided' && 'text-slate-400 line-through')}>
                       {money(row.amount)}
                     </td>
                   </tr>
@@ -522,31 +519,31 @@ function Deposits() {
             ) : (
               data.rows.map((row) => (
                 <tr key={row.contract.id}>
-                  <td className="py-1">
-                    <Link to={`/contracts/${row.contract.id}`} className="text-teal-800 hover:underline">
+                  <td data-slot="title">
+                    <Link to={`/contracts/${row.contract.id}`} className="text-brand-800 hover:underline">
                       {row.unit.name}
                     </Link>
                   </td>
-                  <td className="py-1">{row.renter.name}</td>
-                  <td className="py-1 whitespace-nowrap">{formatDate(row.contract.end_date, locale)}</td>
-                  <td className="py-1">
+                  <td>{row.renter.name}</td>
+                  <td className="whitespace-nowrap">{formatDate(row.contract.end_date, locale)}</td>
+                  <td data-slot={row.settlement ? 'sub' : 'skip'}>
                     {row.settlement ? (
-                      <Link to={`/deposit-settlements/${row.settlement.id}`} className="text-teal-800 hover:underline">
+                      <Link to={`/deposit-settlements/${row.settlement.id}`} className="text-brand-800 hover:underline">
                         {t(settlementStatusLabels[row.settlement.status])}
                       </Link>
                     ) : (
                       '—'
                     )}
                   </td>
-                  <td className="py-1 text-end font-medium">{money(row.held)}</td>
+                  <td data-end data-slot="value" className="font-bold">{money(row.held)}</td>
                 </tr>
               ))
             )}
-            <tr className="font-bold">
-              <td className="py-1" colSpan={4}>
+            <tr data-total>
+              <td colSpan={4} data-slot="title">
                 {t('total')}
               </td>
-              <td className="py-1 text-end" data-testid="deposits-total">
+              <td data-end data-slot="value" data-testid="deposits-total">
                 {money(data.total)}
               </td>
             </tr>

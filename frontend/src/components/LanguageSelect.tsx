@@ -8,7 +8,7 @@ export function LanguageSelect() {
       <select
         value={locale}
         onChange={(event) => setLocale(event.target.value as Locale)}
-        className="min-h-9 rounded-md border border-slate-300 bg-white ps-3 pe-8"
+        className="rm-select min-h-10 rounded-lg border border-slate-300 bg-white ps-3 pe-9"
       >
         <option value="ar">{t('arabic')}</option>
         <option value="en">{t('english')}</option>

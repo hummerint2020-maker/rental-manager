@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { CircleCheck } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api';
-import { LanguageSelect } from '../components/LanguageSelect';
+import { PasswordInput } from '../components/ui/password-input';
+import { PublicPage } from '../components/PublicPage';
 import { Button } from '../components/ui/button';
-import { Card } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { useI18n } from '../i18n';
@@ -48,16 +49,19 @@ export function AcceptInvitePage() {
   const from = { pathname: '/invite', hash: location.hash };
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-slate-50 px-4 py-12 text-start text-slate-900">
-      <Card className="w-full max-w-sm">
-        <h1 className="mb-2 text-2xl font-bold">{t('acceptTitle')}</h1>
+    <PublicPage title={t('acceptTitle')}>
         {token === '' ? (
           <p role="alert" className="text-red-800">{t('inviteMissing')}</p>
         ) : accept.isSuccess && !signedIn ? (
-          <p className="text-slate-700">
-            {t('joined')}{' '}
-            <Link to="/login" className="text-teal-800 underline">{t('signIn')}</Link>
-          </p>
+          <div className="flex flex-col gap-4">
+            <p role="status" className="flex items-start gap-2 text-slate-700">
+              <CircleCheck className="mt-0.5 size-5 shrink-0 text-emerald-600" aria-hidden />
+              {t('joined')}
+            </p>
+            <Button asChild>
+              <Link to="/login">{t('signIn')}</Link>
+            </Button>
+          </div>
         ) : (
           <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
             <p className="text-slate-600">{signedIn ? t('acceptSignedIn') : t('acceptGuest')}</p>
@@ -69,9 +73,8 @@ export function AcceptInvitePage() {
                 </div>
                 <div>
                   <Label htmlFor="new-password">{t('newPassword')}</Label>
-                  <Input
+                  <PasswordInput
                     id="new-password"
-                    type="password"
                     autoComplete="new-password"
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
@@ -80,7 +83,7 @@ export function AcceptInvitePage() {
               </>
             )}
             {accept.isError ? (
-              <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+              <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
                 {messageOf(accept.error, t('somethingWrong'))}{' '}
                 {signInFirst ? (
                   <Link to="/login" state={{ from }} className="font-medium underline">{t('signIn')}</Link>
@@ -90,8 +93,6 @@ export function AcceptInvitePage() {
             <Button type="submit" disabled={accept.isPending}>{t('join')}</Button>
           </form>
         )}
-      </Card>
-      <LanguageSelect />
-    </main>
+    </PublicPage>
   );
 }

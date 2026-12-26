@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CheckCheck, Plus, Save, Trash2, Undo2 } from 'lucide-react';
+import { useParams } from 'react-router-dom';
+import { CheckCheck, Plus, Save, Trash2, Undo2 } from 'lucide-react';
 import { api, apiOnce, ApiError, newKey } from '../api';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { FormDialog } from '../components/ui/form-dialog';
-import { Input } from '../components/ui/input';
+import { Input, Textarea } from '../components/ui/input';
 import { Label } from '../components/ui/label';
+import { PageHeader, Problem } from '../components/ui/page';
 import { Select } from '../components/ui/select';
 import { chargeTypeLabels, formatDate, formatMoney, toMajorText, toMinor, type Money } from '../contracts';
 import { lineTypeLabels, SETTLEMENT_LINE_TYPES, type Settlement, type SettlementLineType } from '../deposits';
@@ -65,18 +66,10 @@ function chargeLabel(charge: ChargeItem, t: (key: MessageKey) => string, locale:
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-slate-500">{label}</dt>
+      <dt className="text-xs text-slate-600">{label}</dt>
       <dd className="font-medium">{children}</dd>
     </div>
   );
-}
-
-function Problem({ message }: { message: string | null }) {
-  return message ? (
-    <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-      {message}
-    </p>
-  ) : null;
 }
 
 /** One contract's deposit settlement (DOMAIN §12): edited as a draft, then finalized once and never changed. */
@@ -103,18 +96,12 @@ export function DepositSettlementPage() {
 function Heading({ settlement }: { settlement: Settlement }) {
   const { t } = useI18n();
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      {settlement.contract ? (
-        <Link to={`/contracts/${settlement.contract.id}`} className="text-teal-800" aria-label={t('back')}>
-          <ArrowLeft className="size-5 rtl:-scale-x-100" aria-hidden />
-        </Link>
-      ) : null}
-      <h1 className="text-2xl font-bold">{t('depositSettlement')}</h1>
-      <SettlementBadge status={settlement.status} />
-      <span className="text-sm text-slate-600">
-        {settlement.contract?.unit_name ?? '—'} · {settlement.renter?.name ?? '—'}
-      </span>
-    </div>
+    <PageHeader
+      title={t('depositSettlement')}
+      back={settlement.contract ? { to: `/contracts/${settlement.contract.id}`, label: t('back') } : undefined}
+      badge={<SettlementBadge status={settlement.status} />}
+      hint={`${settlement.contract?.unit_name ?? '—'} · ${settlement.renter?.name ?? '—'}`}
+    />
   );
 }
 
@@ -122,7 +109,7 @@ function Totals({ settlement }: { settlement: Settlement }) {
   const { t, locale } = useI18n();
   return (
     <Card>
-      <dl className="grid gap-4 text-sm sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-4 text-sm sm:grid-cols-4">
         <Fact label={t('depositHeld')}>{formatMoney(settlement.held, locale)}</Fact>
         <Fact label={t('deductions')}>{formatMoney(settlement.deductions, locale)}</Fact>
         <Fact label={t('depositRefund')}>{formatMoney(settlement.refund, locale)}</Fact>
@@ -197,13 +184,13 @@ function DraftSettlement({ settlement }: { settlement: Settlement }) {
     <section className="flex flex-col gap-4">
       <Heading settlement={settlement} />
       {settlement.warnings.includes('contract_current') ? (
-        <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">{t('settlementContractCurrent')}</p>
+        <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">{t('settlementContractCurrent')}</p>
       ) : null}
       <Totals settlement={settlement} />
       {dirty ? <p className="text-sm text-slate-600">{t('settlementUnsaved')}</p> : null}
 
       <Card className="flex flex-col gap-4">
-        <h2 className="text-lg font-bold">{t('settlementLines')}</h2>
+        <h2 className="text-base font-bold">{t('settlementLines')}</h2>
         {draft.lines.length === 0 ? <p className="text-sm text-slate-600">{t('noSettlementLines')}</p> : null}
         <ol className="flex flex-col gap-4">
           {draft.lines.map((line, index) => {
@@ -372,9 +359,8 @@ function DraftSettlement({ settlement }: { settlement: Settlement }) {
         </div>
         <div>
           <Label htmlFor="settlement-note">{t('settlementNote')}</Label>
-          <textarea
+          <Textarea
             id="settlement-note"
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
             rows={2}
             maxLength={1000}
             value={draft.note}
@@ -386,7 +372,7 @@ function DraftSettlement({ settlement }: { settlement: Settlement }) {
         </div>
       </Card>
 
-      <Problem message={problem} />
+      <Problem>{problem}</Problem>
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="outline" disabled={pending || !dirty} onClick={() => save.mutate()}>
           <Save className="size-4" aria-hidden />
@@ -426,7 +412,7 @@ function ClosedSettlement({ settlement }: { settlement: Settlement }) {
       </div>
       <Totals settlement={settlement} />
       <Card>
-        <h2 className="mb-4 text-lg font-bold">{t('settlementLines')}</h2>
+        <h2 className="mb-4 text-base font-bold">{t('settlementLines')}</h2>
         {settlement.lines.length === 0 ? (
           <p className="text-sm text-slate-600">{t('noSettlementLines')}</p>
         ) : (
@@ -448,7 +434,7 @@ function ClosedSettlement({ settlement }: { settlement: Settlement }) {
         )}
       </Card>
       <Card>
-        <dl className="grid gap-4 text-sm sm:grid-cols-3">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-4 text-sm sm:grid-cols-3">
           <Fact label={t('settledOn')}>{settlement.settled_on ? formatDate(settlement.settled_on, locale) : '—'}</Fact>
           <Fact label={t('refundMethod')}>{settlement.refund_method ? t(methodLabels[settlement.refund_method as PaymentMethod]) : '—'}</Fact>
           <Fact label={t('paymentReference')}>{settlement.refund_reference ?? '—'}</Fact>
@@ -528,9 +514,8 @@ function ReverseSettlementDialog({ settlement }: { settlement: Settlement }) {
     >
       <div>
         <Label htmlFor="settlement-reverse-reason">{t('voidReason')}</Label>
-        <textarea
+        <Textarea
           id="settlement-reverse-reason"
-          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
           rows={3}
           maxLength={500}
           value={reason}
@@ -554,7 +539,7 @@ function ReverseSettlementDialog({ settlement }: { settlement: Settlement }) {
         />
         <FieldError id="settlement-reverse-password-error" message={errors.password} />
       </div>
-      <Problem message={problem} />
+      <Problem>{problem}</Problem>
     </FormDialog>
   );
 }

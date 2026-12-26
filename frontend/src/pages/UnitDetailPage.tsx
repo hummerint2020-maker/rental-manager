@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { Archive, ArchiveRestore, ArrowLeft, Pencil, Plus } from 'lucide-react';
+import { Archive, ArchiveRestore, Pencil, Plus } from 'lucide-react';
 import { activityDetail, activityLabels, activityLink, type ActivityEntry } from '../activity';
 import { api, apiPage, ApiError } from '../api';
 import { formatDate, formatMoney, type Contract } from '../contracts';
@@ -9,6 +9,8 @@ import { ContractStateBadge } from './ContractsPage';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
+import { BackLink, Badge } from '../components/ui/page';
+import { formatInstantDay } from '../lib/format';
 import { useI18n } from '../i18n';
 import { formatMoment } from '../maintenance';
 import { useMe } from '../me';
@@ -44,19 +46,15 @@ export function UnitDetailPage() {
   if (unit.error instanceof ApiError && unit.error.status === 404) return <NotFound />;
   if (!unit.data) return <p className="text-sm text-slate-600">{t('loading')}</p>;
   const data = unit.data;
-  const date = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium' });
 
   return (
     <section className="flex flex-col gap-4">
-      <Link to="/units" className="flex items-center gap-1 text-sm text-teal-800 hover:underline">
-        <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden />
-        {t('backToUnits')}
-      </Link>
+      <BackLink to="/units" label={t('backToUnits')} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold">{data.name}</h1>
+          <h1 className="text-xl font-bold sm:text-2xl">{data.name}</h1>
           {data.archived_at ? (
-            <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{t('archived')}</span>
+            <Badge>{t('archived')}</Badge>
           ) : (
             <StatusBadge status={data.status} />
           )}
@@ -96,32 +94,32 @@ export function UnitDetailPage() {
           <UnitForm unit={data} onSaved={saved} onCancel={() => setEditing(false)} />
         ) : (
           <>
-            <h2 className="mb-4 text-lg font-bold">{t('unitDetails')}</h2>
-            <dl className="grid gap-4 text-sm sm:grid-cols-2">
+            <h2 className="mb-4 text-base font-bold">{t('unitDetails')}</h2>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-4 text-sm sm:grid-cols-2">
               <div>
-                <dt className="text-slate-500">{t('unitType')}</dt>
+                <dt className="text-xs text-slate-600">{t('unitType')}</dt>
                 <dd className="font-medium">{t(typeLabels[data.type])}</dd>
               </div>
               <div>
-                <dt className="text-slate-500">{t('unitAvailability')}</dt>
+                <dt className="text-xs text-slate-600">{t('unitAvailability')}</dt>
                 <dd className="font-medium">{t(statusLabels[data.availability_flag])}</dd>
               </div>
-              <div className="sm:col-span-2">
-                <dt className="text-slate-500">{t('unitAddress')}</dt>
+              <div className="col-span-2">
+                <dt className="text-xs text-slate-600">{t('unitAddress')}</dt>
                 <dd className="font-medium">{data.address ?? '—'}</dd>
               </div>
-              <div className="sm:col-span-2">
-                <dt className="text-slate-500">{t('unitNotes')}</dt>
+              <div className="col-span-2">
+                <dt className="text-xs text-slate-600">{t('unitNotes')}</dt>
                 <dd className="whitespace-pre-line">{data.notes ?? '—'}</dd>
               </div>
               <div>
-                <dt className="text-slate-500">{t('addedOn')}</dt>
-                <dd>{date.format(new Date(data.created_at))}</dd>
+                <dt className="text-xs text-slate-600">{t('addedOn')}</dt>
+                <dd>{formatInstantDay(data.created_at, locale)}</dd>
               </div>
               {data.archived_at ? (
                 <div>
-                  <dt className="text-slate-500">{t('archivedOn')}</dt>
-                  <dd>{date.format(new Date(data.archived_at))}</dd>
+                  <dt className="text-xs text-slate-600">{t('archivedOn')}</dt>
+                  <dd>{formatInstantDay(data.archived_at, locale)}</dd>
                 </div>
               ) : null}
             </dl>
@@ -156,7 +154,7 @@ function UnitTimeline({ unitId }: { unitId: string }) {
   const total = timeline.data?.meta.total ?? 0;
   return (
     <Card>
-      <h2 className="mb-2 text-lg font-bold">{t('unitTimeline')}</h2>
+      <h2 className="mb-2 text-base font-bold">{t('unitTimeline')}</h2>
       {timeline.isPending ? (
         <p className="text-sm text-slate-600">{t('loading')}</p>
       ) : entries.length === 0 ? (
@@ -223,7 +221,7 @@ function CurrentContract({ unitId, archived }: { unitId: string; archived: boole
   return (
     <Card>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-bold">{t('currentContract')}</h2>
+        <h2 className="text-base font-bold">{t('currentContract')}</h2>
         {canManage && !archived ? (
           <Button variant="outline" asChild>
             <Link to={`/contracts/new?unit=${unitId}`}>
