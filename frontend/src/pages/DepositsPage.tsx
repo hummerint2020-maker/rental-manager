@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, PiggyBank } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { PiggyBank } from 'lucide-react';
 import { api, apiOnce, apiPage, ApiError } from '../api';
+import { ListBody } from '../components/ListBody';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
+import { Badge, ListRow, PageHeader, Problem } from '../components/ui/page';
 import { formatMoney, stateLabels } from '../contracts';
 import {
   settlementStatusLabels,
@@ -16,81 +18,41 @@ import {
 import { useI18n } from '../i18n';
 import { useMe } from '../me';
 import { messageOf } from '../lib/errors';
-
-const PER_PAGE = 25;
+import { useListParams } from '../lib/list';
 
 export function SettlementBadge({ status }: { status: SettlementStatus }) {
   const { t } = useI18n();
-  const tone =
-    status === 'finalized'
-      ? 'bg-teal-50 text-teal-800'
-      : status === 'draft'
-        ? 'bg-amber-50 text-amber-800'
-        : 'bg-slate-100 text-slate-700';
-  return <span className={`rounded px-2 py-0.5 text-xs font-medium ${tone}`}>{t(settlementStatusLabels[status])}</span>;
+  const tone = status === 'finalized' ? 'good' : status === 'draft' ? 'warn' : 'neutral';
+  return <Badge tone={tone}>{t(settlementStatusLabels[status])}</Badge>;
 }
 
 /** Deposits the account still holds, largest first (PLAN T7.1); each opens its contract's settlement. */
 export function DepositsPage() {
   const { t, locale } = useI18n();
-  const [params, setParams] = useSearchParams();
-  const page = Math.max(1, Number(params.get('page') ?? '1') || 1);
+  const list = useListParams([]);
   const deposits = useQuery({
-    queryKey: ['deposits', page],
-    queryFn: () => apiPage<HeldDeposit>(`deposits?page=${page}&per_page=${PER_PAGE}`),
+    queryKey: ['deposits', list.query],
+    queryFn: () => apiPage<HeldDeposit>(`deposits?${list.query}`),
     placeholderData: keepPreviousData,
   });
-  const total = deposits.data?.meta.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
-  const goTo = (target: number) => setParams(new URLSearchParams({ page: String(target) }));
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('deposits')}</h1>
-      <p className="text-sm text-slate-600">{t('depositsHint')}</p>
-      <Card className="p-0">
-        {deposits.data && deposits.data.data.length === 0 ? (
-          <p className="p-6 text-sm text-slate-600">{t('noDeposits')}</p>
-        ) : (
-          <ul className="divide-y divide-slate-100">
-            {(deposits.data?.data ?? []).map((row) =>
-              row.contract ? (
-                <li key={row.contract.id}>
-                  <Link
-                    to={row.settlement ? `/deposit-settlements/${row.settlement.id}` : `/contracts/${row.contract.id}`}
-                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-slate-50"
-                  >
-                    <span className="flex flex-col">
-                      <span className="font-medium">
-                        {row.contract.unit_name ?? '—'} · {row.renter?.name ?? '—'}
-                      </span>
-                      <span className="text-xs text-slate-500">
-                        {t(stateLabels[row.contract.status])} · {formatMoney(row.held, locale)}
-                      </span>
-                    </span>
-                    {row.settlement ? <SettlementBadge status={row.settlement.status} /> : null}
-                  </Link>
-                </li>
-              ) : null,
-            )}
-          </ul>
-        )}
-      </Card>
-      {pages > 1 ? (
-        <nav aria-label={t('pagination')} className="flex items-center justify-between text-sm">
-          <Button variant="outline" disabled={page <= 1} onClick={() => goTo(page - 1)}>
-            <ChevronLeft className="size-4 rtl:-scale-x-100" aria-hidden />
-            {t('previous')}
-          </Button>
-          <span>
-            {page} / {pages}
-          </span>
-          <Button variant="outline" disabled={page >= pages} onClick={() => goTo(page + 1)}>
-            {t('next')}
-            <ChevronRight className="size-4 rtl:-scale-x-100" aria-hidden />
-          </Button>
-        </nav>
-      ) : null}
+      <PageHeader title={t('deposits')} hint={t('depositsHint')} />
+      <ListBody result={deposits.data} failed={deposits.isError} list={list} empty={{ icon: PiggyBank, title: t('noDeposits') }}>
+        {(row) =>
+          row.contract ? (
+            <ListRow
+              key={row.contract.id}
+              to={row.settlement ? `/deposit-settlements/${row.settlement.id}` : `/contracts/${row.contract.id}`}
+              title={`${row.contract.unit_name ?? '—'} · ${row.renter?.name ?? '—'}`}
+              meta={t(stateLabels[row.contract.status])}
+              value={formatMoney(row.held, locale)}
+              badge={row.settlement ? <SettlementBadge status={row.settlement.status} /> : undefined}
+            />
+          ) : null
+        }
+      </ListBody>
     </section>
   );
 }
@@ -123,7 +85,7 @@ export function DepositCard({ contractId }: { contractId: string }) {
     <Card className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <div>
-          <h2 className="text-lg font-bold">{t('depositHeld')}</h2>
+          <h2 className="text-base font-bold">{t('depositHeld')}</h2>
           <p className="text-2xl font-bold">{formatMoney(data.held, locale)}</p>
         </div>
         <div className="ms-auto flex flex-wrap items-center gap-2">
@@ -143,18 +105,16 @@ export function DepositCard({ contractId }: { contractId: string }) {
       {data.moved_to ? (
         <p className="text-sm text-slate-600">
           {t('depositMoved')}{' '}
-          <Link className="text-teal-800 hover:underline" to={`/contracts/${data.moved_to.id}`}>
+          <Link className="text-brand-800 hover:underline" to={`/contracts/${data.moved_to.id}`}>
             {t('openRenewedContract')}
           </Link>
         </p>
       ) : null}
       {data.warnings.includes('contract_current') && !settled ? (
-        <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">{t('settlementContractCurrent')}</p>
+        <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">{t('settlementContractCurrent')}</p>
       ) : null}
       {problem ? (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-          {problem}
-        </p>
+        <Problem>{problem}</Problem>
       ) : null}
     </Card>
   );

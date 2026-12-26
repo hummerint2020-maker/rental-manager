@@ -20,13 +20,13 @@ export function NotificationBell() {
       to="/notifications"
       aria-label={label}
       title={label}
-      className="relative inline-flex size-10 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100"
+      className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100"
     >
       <Bell className="size-5" aria-hidden />
       {count > 0 ? (
         <span
           aria-hidden
-          className="absolute -top-0.5 -end-0.5 min-w-5 rounded-full bg-red-600 px-1 text-center text-xs leading-5 font-medium text-white"
+          className="absolute top-0.5 end-0.5 min-w-5 rounded-full bg-red-600 px-1 text-center text-xs leading-5 font-medium text-white"
         >
           {count > 99 ? '99+' : count}
         </span>

@@ -4,6 +4,7 @@ import { Save } from 'lucide-react';
 import { api } from '../api';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
+import { Problem } from '../components/ui/page';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Select } from '../components/ui/select';
@@ -39,7 +40,7 @@ export function AccountSettingsCard() {
   return (
     <Card className="flex flex-col gap-6">
       <div>
-        <h2 className="text-lg font-bold">{t('accountSettingsTitle')}</h2>
+        <h2 className="text-base font-bold">{t('accountSettingsTitle')}</h2>
         <p className="text-sm text-slate-600">{t('accountSettingsHint')}</p>
       </div>
       {settings.data ? <SettingsForm initial={settings.data} /> : <p className="text-sm text-slate-600">{t('loading')}</p>}
@@ -222,14 +223,14 @@ function SettingsForm({ initial }: { initial: AccountSettings }) {
           {error('default_grace_days')}
         </div>
       </div>
-      {problem ? <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{problem}</p> : null}
+      {problem ? <Problem>{problem}</Problem> : null}
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={save.isPending}>
           <Save className="size-4" aria-hidden />
           {t('save')}
         </Button>
         {saved ? (
-          <p role="status" className="text-sm text-teal-700">
+          <p role="status" className="text-sm text-brand-700">
             {t('settingsSaved')}
           </p>
         ) : null}

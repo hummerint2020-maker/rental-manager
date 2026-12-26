@@ -25,8 +25,8 @@ export function FormDialog({ trigger, title, description, submit, cancel, open, 
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-slate-900/40" />
-        <Dialog.Content className="fixed inset-0 z-50 m-auto h-fit w-[min(30rem,calc(100vw-2rem))] rounded-xl bg-white p-6 text-start shadow-xl">
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-slate-950/50" />
+        <Dialog.Content className="fixed inset-0 z-50 m-auto h-fit w-[min(30rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white p-5 text-start shadow-xl sm:p-6">
           <Dialog.Title className="mb-2 text-lg font-bold">{title}</Dialog.Title>
           {description ? (
             <Dialog.Description className="mb-4 text-sm text-slate-600">{description}</Dialog.Description>

@@ -1,14 +1,163 @@
 @import "tailwindcss" source("./");
 
-/* IBM Plex Sans Arabic (the PDF face) is declared by templates/app.php from assets/fonts, so the package
-   ships one copy of the font. */
+/*
+ * The app's design system (docs/DESIGN.md): every color, size and corner on screen comes from these tokens, so a
+ * change here reaches every page. IBM Plex Sans Arabic (the PDF face) is declared by templates/app.php from
+ * assets/fonts, so the package ships one copy of the font, in Regular and Bold only.
+ */
 @theme {
   --font-sans: "IBM Plex Sans Arabic", Tahoma, Arial, sans-serif;
+  /* The font has no Medium file; at 500 browsers fall back to Regular and emphasis disappears, so medium is Bold. */
+  --font-weight-medium: 700;
+  --font-weight-semibold: 700;
+
+  --color-brand-50: #eef7f5;
+  --color-brand-100: #d6ebe7;
+  --color-brand-200: #afd7d0;
+  --color-brand-300: #7dbcb2;
+  --color-brand-400: #4a9b91;
+  --color-brand-500: #2a7f76;
+  --color-brand-600: #1b6b63;
+  --color-brand-700: #125951;
+  --color-brand-800: #0f4842;
+  --color-brand-900: #0d3b37;
+  --color-brand-950: #062422;
+  --color-canvas: #f4f6f6;
+
+  /* Arabic letters need a little more height than Latin ones at the same size. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.35rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.6rem;
 }
 
 @layer base {
   body {
     margin: 0;
     font-family: var(--font-sans);
+    background: var(--color-canvas);
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  /* Amounts and dates line up in columns. */
+  table,
+  dd {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  /* One arrow for every select, on the end side in both directions (browsers draw their own differently). */
+  .rm-select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: calc(100% - 0.75rem) center;
+  }
+  [dir="rtl"] .rm-select:not([dir="ltr"]) {
+    background-position: 0.75rem center;
+  }
+
+  /* Figures in rows. On a phone each row becomes a compact two-sided entry: what it is on the start side, how much on
+     the end side, and the rest in small text under them (data-slot on each cell says where it goes). */
+  .rm-table {
+    width: 100%;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+  }
+  .rm-table caption {
+    margin-bottom: 0.5rem;
+    text-align: start;
+    font-weight: 700;
+  }
+  .rm-table :is(th, td) {
+    padding: 0.625rem 0.75rem;
+    vertical-align: top;
+  }
+  .rm-table :is(th, td):first-child {
+    padding-inline-start: 0;
+  }
+  .rm-table :is(th, td):last-child {
+    padding-inline-end: 0;
+  }
+  .rm-table thead th {
+    color: var(--color-slate-500);
+    font-size: var(--text-xs);
+    font-weight: 400;
+    text-align: start;
+    white-space: nowrap;
+  }
+  .rm-table thead th[data-end] {
+    text-align: end;
+  }
+  .rm-table tbody tr {
+    border-top: 1px solid var(--color-slate-100);
+  }
+  .rm-table td[data-end] {
+    text-align: end;
+    white-space: nowrap;
+  }
+  .rm-table tr[data-total] {
+    border-top-color: var(--color-slate-300);
+    font-weight: 700;
+  }
+
+  @media (max-width: 39.99rem) {
+    .rm-table,
+    .rm-table tbody {
+      display: block;
+    }
+    .rm-table caption {
+      display: block;
+    }
+    .rm-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .rm-table tbody tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-auto-flow: row dense;
+      column-gap: 1rem;
+      padding-block: 0.75rem;
+    }
+    .rm-table tbody tr:first-child {
+      border-top: 0;
+    }
+    .rm-table tbody td {
+      display: block;
+      grid-column: 1;
+      padding: 0;
+      color: var(--color-slate-500);
+      font-size: var(--text-xs);
+      line-height: var(--text-xs--line-height);
+      text-align: start;
+    }
+    .rm-table tbody td:is([data-slot="title"], [data-slot="value"]) {
+      grid-row: 1;
+      color: var(--color-slate-900);
+      font-size: var(--text-sm);
+      font-weight: 700;
+    }
+    .rm-table tbody td:is([data-slot="value"], [data-slot="sub"]) {
+      grid-column: 2;
+      text-align: end;
+    }
+    .rm-table tbody td[data-slot="wide"] {
+      grid-column: 1 / -1;
+    }
+    .rm-table tbody td:is([data-slot="skip"], :empty) {
+      display: none;
+    }
+    .rm-table tbody td[data-label]::before {
+      content: attr(data-label) ": ";
+    }
   }
 }

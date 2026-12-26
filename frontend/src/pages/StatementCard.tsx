@@ -4,6 +4,7 @@ import { FileDown, FileSpreadsheet } from 'lucide-react';
 import { api, apiDownload } from '../api';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
+import { Problem } from '../components/ui/page';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { chargeTypeLabels, formatDate, formatMoney, type Money } from '../contracts';
@@ -64,10 +65,10 @@ export function StatementCard({ renterId }: { renterId: string }) {
     <Card className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <h2 className="text-lg font-bold">{t('statement')}</h2>
-          <p className="text-xs text-slate-500">{t('statementHint')}</p>
+          <h2 className="text-base font-bold">{t('statement')}</h2>
+          <p className="max-w-md text-xs text-slate-600">{t('statementHint')}</p>
         </div>
-        <div className="ms-auto flex flex-wrap items-end gap-2">
+        <div className="grid w-full grid-cols-2 items-end gap-2 sm:ms-auto sm:flex sm:w-auto sm:flex-wrap">
           <DateField id="statement-from" label={t('statementFrom')} value={from} onChange={setFrom} error={errors.from} />
           <DateField id="statement-to" label={t('statementTo')} value={to} onChange={setTo} error={errors.to} />
           <Button variant="outline" onClick={() => download.mutate('csv')} disabled={!data || download.isPending}>
@@ -81,53 +82,51 @@ export function StatementCard({ renterId }: { renterId: string }) {
         </div>
       </div>
       {problem || download.error ? (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-          {problem ?? messageOf(download.error, t('somethingWrong'))}
-        </p>
+        <Problem>{problem ?? messageOf(download.error, t('somethingWrong'))}</Problem>
       ) : null}
       {data ? (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-slate-500">
+<table className="rm-table">
+            <thead>
               <tr>
-                <th className="py-1 text-start font-medium">{t('statementDate')}</th>
-                <th className="py-1 text-start font-medium">{t('statementDetails')}</th>
-                <th className="py-1 text-end font-medium">{t('debit')}</th>
-                <th className="py-1 text-end font-medium">{t('creditSide')}</th>
-                <th className="py-1 text-end font-medium">{t('runningBalance')}</th>
+                <th>{t('statementDate')}</th>
+                <th>{t('statementDetails')}</th>
+                <th data-end>{t('debit')}</th>
+                <th data-end>{t('creditSide')}</th>
+                <th data-end>{t('runningBalance')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               <tr>
-                <td className="py-1" />
-                <td className="py-1 font-medium">{t('statementOpening')}</td>
+                <td />
+                <td data-slot="title">{t('statementOpening')}</td>
                 <td />
                 <td />
-                <td className="py-1 text-end">{money(data.opening_balance)}</td>
+                <td data-end data-slot="value">{money(data.opening_balance)}</td>
               </tr>
               {data.lines.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-2 text-slate-600">
+                  <td colSpan={5} data-slot="wide">
                     {t('noStatementLines')}
                   </td>
                 </tr>
               ) : (
                 data.lines.map((line, index) => (
                   <tr key={`${line.kind}-${line.date}-${index}`}>
-                    <td className="py-1 whitespace-nowrap">{formatDate(line.date, locale)}</td>
-                    <td className="py-1">{describe(line)}</td>
-                    <td className="py-1 text-end">{money(line.debit)}</td>
-                    <td className="py-1 text-end">{money(line.credit)}</td>
-                    <td className="py-1 text-end">{money(line.balance)}</td>
+                    <td className="whitespace-nowrap">{formatDate(line.date, locale)}</td>
+                    <td data-slot="title">{describe(line)}</td>
+                    <td data-end data-slot="value">{money(line.debit)}</td>
+                    <td data-end data-slot="value" className="text-emerald-800">{money(line.credit)}</td>
+                    <td data-end data-slot="sub" data-label={t('runningBalance')}>{money(line.balance)}</td>
                   </tr>
                 ))
               )}
-              <tr className="font-bold">
-                <td className="py-1" />
-                <td className="py-1">{t('statementClosing')}</td>
-                <td className="py-1 text-end">{money(data.total_debit)}</td>
-                <td className="py-1 text-end">{money(data.total_credit)}</td>
-                <td className="py-1 text-end" data-testid="statement-closing">
+              <tr data-total>
+                <td />
+                <td data-slot="title">{t('statementClosing')}</td>
+                <td data-end data-label={t('debit')}>{money(data.total_debit)}</td>
+                <td data-end data-label={t('creditSide')}>{money(data.total_credit)}</td>
+                <td data-end data-slot="value" data-testid="statement-closing">
                   {money(data.closing_balance)}
                 </td>
               </tr>

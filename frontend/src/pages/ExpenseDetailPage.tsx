@@ -7,6 +7,7 @@ import { ProofViewer } from '../components/ProofViewer';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
+import { Badge, PageHeader, Problem } from '../components/ui/page';
 import { chargeTypeLabels, formatDate, formatMoney } from '../contracts';
 import { categoryLabels, responsibilityLabels, type ExpenseDetail } from '../expenses';
 import { useI18n, type MessageKey } from '../i18n';
@@ -78,15 +79,13 @@ export function ExpenseDetailPage() {
 
   return (
     <section className="flex max-w-3xl flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">
-          {t(categoryLabels[item.category])}
-          {item.archived_at ? (
-            <span className="ms-2 rounded bg-slate-100 px-2 py-0.5 align-middle text-xs font-medium text-slate-600">{t('archived')}</span>
-          ) : null}
-        </h1>
+      <PageHeader
+        title={`${t(categoryLabels[item.category])} · ${formatMoney(item.amount, locale)}`}
+        back={{ to: '/expenses', label: t('expenses') }}
+        badge={item.archived_at ? <Badge>{t('archived')}</Badge> : null}
+      >
         {canManage ? (
-          <div className="flex flex-wrap gap-2">
+          <>
             <Button variant="outline" asChild>
               <Link to={`/expenses/${item.id}/edit`}>
                 <Pencil className="size-4" aria-hidden />
@@ -117,18 +116,16 @@ export function ExpenseDetailPage() {
               cancel={t('cancel')}
               onConfirm={() => remove.mutate()}
             />
-          </div>
+          </>
         ) : null}
-      </div>
+      </PageHeader>
 
       {problem ? (
-        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">
-          {problem}
-        </p>
+        <Problem>{problem}</Problem>
       ) : null}
 
       <Card className="p-4">
-        <dl className="grid gap-3 sm:grid-cols-2">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
           {facts.map(([label, value]) => (
             <div key={label}>
               <dt className="text-xs text-slate-500">{label}</dt>
@@ -141,7 +138,7 @@ export function ExpenseDetailPage() {
 
       {item.charge ? (
         <Card className="p-4">
-          <h2 className="mb-2 font-semibold">{t('renterCharge')}</h2>
+          <h2 className="mb-2 text-base font-bold">{t('renterCharge')}</h2>
           <p className="text-sm">
             {t(chargeTypeLabels[item.charge.type] ?? 'chargeMaintenance')} · {formatMoney(item.charge.amount, locale)} ·{' '}
             {t('dueDate')} {formatDate(item.charge.due_date, locale)}
@@ -154,7 +151,7 @@ export function ExpenseDetailPage() {
 
       {item.documents.length > 0 ? (
         <Card className="flex flex-col gap-3 p-4">
-          <h2 className="font-semibold">{t('invoice')}</h2>
+          <h2 className="text-base font-bold">{t('invoice')}</h2>
           {canSeeFiles ? (
             item.documents.map((document, index) => (
               <ProofViewer key={document.id} documentId={document.id} index={index} name={t('invoice')} />

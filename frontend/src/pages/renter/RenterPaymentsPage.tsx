@@ -48,9 +48,9 @@ export function RenterPaymentsPage() {
 
   return (
     <section className="mx-auto flex w-full max-w-md flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('paymentsAndReceipts')}</h1>
+      <h1 className="text-xl font-bold sm:text-2xl">{t('paymentsAndReceipts')}</h1>
 
-      <Card className="flex flex-col gap-2 p-0">
+      <Card className="flex flex-col gap-2 overflow-hidden p-0 sm:p-0">
         <h2 className="px-4 pt-4 text-lg font-bold">{t('yourReports')}</h2>
         {submissions.data && submissions.data.data.length === 0 ? (
           <p className="px-4 pb-4 text-sm text-slate-600">{t('noReportsYet')}</p>
@@ -79,7 +79,7 @@ export function RenterPaymentsPage() {
         )}
       </Card>
 
-      <Card className="flex flex-col gap-2 p-0">
+      <Card className="flex flex-col gap-2 overflow-hidden p-0 sm:p-0">
         <h2 className="px-4 pt-4 text-lg font-bold">{t('receipts')}</h2>
         {receipts.data && receipts.data.data.length === 0 ? (
           <p className="px-4 pb-4 text-sm text-slate-600">{t('noReceiptsYet')}</p>
@@ -88,8 +88,8 @@ export function RenterPaymentsPage() {
             {(receipts.data?.data ?? []).map((receipt) => (
               <li key={receipt.id} className="flex items-center justify-between gap-2 px-4 py-3">
                 <span className="flex flex-col text-sm">
-                  <span className="font-medium" dir="ltr">
-                    {receipt.number}
+                  <span className="font-medium">
+                    <bdi dir="ltr">{receipt.number}</bdi>
                   </span>
                   <span className="text-xs text-slate-500">
                     {formatDate(receipt.received_on, locale)} · {formatMoney(receipt.amount, locale)}

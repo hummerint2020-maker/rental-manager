@@ -1,22 +1,32 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, BadgeCheck, CalendarClock, FileWarning, Wrench } from 'lucide-react';
+import {
+  AlertTriangle,
+  BadgeCheck,
+  CalendarClock,
+  CheckCircle2,
+  ChevronLeft,
+  FileWarning,
+  Wrench,
+} from 'lucide-react';
+import type { ReactNode } from 'react';
 import { api } from '../api';
 import { Card } from '../components/ui/card';
-import { chargeTypeLabels, formatDate, formatMoney, type Money } from '../contracts';
+import { Badge, PageHeader } from '../components/ui/page';
+import { formatMoney, type Money } from '../contracts';
 import { useI18n, type MessageKey } from '../i18n';
-import { maintenanceStatusLabels } from '../maintenance';
+import { cn } from '../lib/utils';
+import { maintenanceStatusLabels, maintenanceStatusTones } from '../maintenance';
+import { useOverdue } from './RentersPage';
 import { formatMonth, type DashboardData } from '../reports';
 
-const attentionItems: Record<
-  DashboardData['attention'][number]['kind'],
-  { label: MessageKey; to: string | null; icon: typeof AlertTriangle }
-> = {
-  approvals: { label: 'attentionApprovals', to: '/approvals', icon: BadgeCheck },
-  overdue: { label: 'attentionOverdue', to: '/reports?report=overdue', icon: AlertTriangle },
-  expired: { label: 'attentionExpired', to: '/contracts', icon: FileWarning },
-  expiring: { label: 'attentionExpiring', to: '/contracts', icon: CalendarClock },
-  maintenance: { label: 'attentionMaintenance', to: '/maintenance', icon: Wrench },
+type Attention = DashboardData['attention'][number]['kind'];
+const attentionItems: Record<Attention, { label: MessageKey; to: string; icon: typeof AlertTriangle; tone: string }> = {
+  approvals: { label: 'attentionApprovals', to: '/approvals', icon: BadgeCheck, tone: 'bg-sky-50 text-sky-700' },
+  overdue: { label: 'attentionOverdue', to: '/reports?report=overdue', icon: AlertTriangle, tone: 'bg-red-50 text-red-700' },
+  expired: { label: 'attentionExpired', to: '/contracts?status=active', icon: FileWarning, tone: 'bg-amber-50 text-amber-700' },
+  expiring: { label: 'attentionExpiring', to: '/contracts?status=active', icon: CalendarClock, tone: 'bg-amber-50 text-amber-700' },
+  maintenance: { label: 'attentionMaintenance', to: '/maintenance', icon: Wrench, tone: 'bg-slate-100 text-slate-700' },
 };
 
 /** The owner's and manager's landing page (PLAN T10.1); others see a short welcome. */
@@ -24,10 +34,10 @@ export function DashboardPage({ canView }: { canView: boolean }) {
   const { t } = useI18n();
   if (!canView) {
     return (
-      <section>
-        <h1 className="mb-4 text-2xl font-bold">{t('dashboard')}</h1>
+      <section className="flex flex-col gap-4">
+        <PageHeader title={t('dashboard')} />
         <Card>
-          <p className="leading-8 text-slate-600">{t('dashboardEmpty')}</p>
+          <p className="text-slate-600">{t('dashboardEmpty')}</p>
         </Card>
       </section>
     );
@@ -38,198 +48,285 @@ export function DashboardPage({ canView }: { canView: boolean }) {
 function Figures() {
   const { t, locale } = useI18n();
   const dashboard = useQuery({ queryKey: ['dashboard'], queryFn: () => api<DashboardData>('GET', 'dashboard') });
+  const report = useOverdue(true);
   const money = (value: Money) => formatMoney(value, locale);
   const data = dashboard.data;
-
-  return (
-    <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('dashboard')}</h1>
-      {!data ? (
+  if (!data) {
+    return (
+      <section className="flex flex-col gap-4">
+        <PageHeader title={t('dashboard')} />
         <Card>
           <p className="text-slate-600">{dashboard.isError ? t('somethingWrong') : t('loading')}</p>
         </Card>
-      ) : (
-        <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Kpi
-              label={t('kpiCollected')}
-              value={money(data.kpis.collected_this_month)}
-              hint={t('kpiOfExpected').replace('{amount}', money(data.kpis.expected_this_month))}
-              testId="kpi-collected"
-            />
-            <Kpi label={t('kpiOverdue')} value={money(data.kpis.overdue)} testId="kpi-overdue" />
-            <Kpi
-              label={t('kpiUnits')}
-              value={`${data.kpis.units_rented} / ${data.kpis.units_total}`}
-              hint={t('kpiVacant').replace('{count}', String(data.kpis.units_vacant))}
-              testId="kpi-units"
-            />
-            <Kpi label={t('kpiDeposits')} value={money(data.kpis.held_deposits)} testId="kpi-deposits" />
-          </div>
-          {data.kpis.units_total === 0 ? (
-            <Card>
-              <p className="leading-8 text-slate-600">{t('dashboardEmpty')}</p>
-            </Card>
-          ) : null}
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card className="flex flex-col gap-3">
-              <h2 className="text-lg font-bold">{t('needsAttention')}</h2>
-              {data.attention.length === 0 ? (
-                <p className="text-sm text-slate-600">{t('nothingNeedsAttention')}</p>
-              ) : (
-                <ul className="flex flex-col gap-2" data-testid="attention">
-                  {data.attention.map((item) => {
-                    const meta = attentionItems[item.kind];
-                    const Icon = meta.icon;
-                    const text = t(meta.label).replace('{count}', String(item.count));
-                    const label = item.amount ? `${text} (${money(item.amount)})` : text;
-                    return (
-                      <li key={item.kind} className="flex items-center gap-2 text-sm">
-                        <Icon className="size-4 shrink-0 text-amber-600" aria-hidden />
-                        {meta.to ? (
-                          <Link to={meta.to} className="text-teal-800 underline">
-                            {label}
-                          </Link>
-                        ) : (
-                          <span>{label}</span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </Card>
-            <Card className="flex flex-col gap-3">
-              <h2 className="text-lg font-bold">{t('collectedVsExpected')}</h2>
-              <MonthsChart months={data.months} />
-            </Card>
-          </div>
-          <Card className="flex flex-col gap-3">
-            <h2 className="text-lg font-bold">{t('overdueCharges')}</h2>
-            {data.overdue.length === 0 ? (
-              <p className="text-sm text-slate-600">{t('noOverdue')}</p>
+      </section>
+    );
+  }
+  const { kpis } = data;
+  // The dashboard answer holds only the five largest charges; the report has them all, so a renter's sum is whole.
+  const overdue = report?.rows ?? data.overdue;
+  return (
+    <section className="flex flex-col gap-5">
+      <PageHeader title={t('dashboard')} />
+      {kpis.units_total === 0 ? (
+        <Card>
+          <p className="text-slate-600">{t('dashboardEmpty')}</p>
+        </Card>
+      ) : null}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+        <Collected collected={kpis.collected_this_month} expected={kpis.expected_this_month} />
+        <Kpi
+          label={t('kpiOverdue')}
+          value={money(kpis.overdue)}
+          alarm={kpis.overdue.amount > 0}
+          to="/reports?report=overdue"
+          testId="kpi-overdue"
+        />
+        <Kpi
+          label={t('kpiUnits')}
+          value={`${kpis.units_rented} / ${kpis.units_total}`}
+          hint={t('kpiVacant').replace('{count}', String(kpis.units_vacant))}
+          to="/units"
+          testId="kpi-units"
+        />
+        <Kpi className="hidden lg:block" label={t('kpiDeposits')} value={money(kpis.held_deposits)} to="/deposits" testId="kpi-deposits" />
+      </div>
+
+      <div className="grid items-start gap-5 lg:grid-cols-5">
+        <div className="flex flex-col gap-5 lg:col-span-3">
+          <Section title={t('needsAttention')}>
+            {data.attention.length === 0 ? (
+              <p className="flex items-center gap-2 px-4 pb-5 text-sm text-slate-600 sm:px-6">
+                <CheckCircle2 className="size-5 text-emerald-600" aria-hidden />
+                {t('nothingNeedsAttention')}
+              </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm" data-testid="dashboard-overdue">
-                  <thead className="text-slate-500">
-                    <tr>
-                      <th className="py-1 text-start font-medium">{t('reportRenter')}</th>
-                      <th className="py-1 text-start font-medium">{t('unitLabel')}</th>
-                      <th className="py-1 text-start font-medium">{t('reportCharge')}</th>
-                      <th className="py-1 text-end font-medium">{t('daysOverdue')}</th>
-                      <th className="py-1 text-end font-medium">{t('remaining')}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {data.overdue.map((row) => (
-                      <tr key={row.charge.id}>
-                        <td className="py-1">
-                          <Link to={`/renters/${row.renter.id}`} className="text-teal-800 underline">
-                            {row.renter.name}
-                          </Link>
-                        </td>
-                        <td className="py-1">{row.unit?.name ?? '—'}</td>
-                        <td className="py-1">
-                          {row.charge.description ?? t(chargeTypeLabels[row.charge.type] ?? 'chargeOther')}{' '}
-                          <span className="text-slate-500">{formatDate(row.charge.due_date, locale)}</span>
-                        </td>
-                        <td className="py-1 text-end">{row.days_overdue}</td>
-                        <td className="py-1 text-end font-medium">{money(row.remaining)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Card>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card className="flex flex-col gap-3">
-              <h2 className="text-lg font-bold">{t('expiringContracts')}</h2>
-              {data.expiring.length === 0 ? (
-                <p className="text-sm text-slate-600">{t('noExpiring')}</p>
-              ) : (
-                <ul className="flex flex-col divide-y divide-slate-100 text-sm" data-testid="dashboard-expiring">
-                  {data.expiring.map((row) => (
-                    <li key={row.contract.id} className="flex flex-wrap items-center gap-2 py-2">
-                      <Link to={`/contracts/${row.contract.id}`} className="text-teal-800 underline">
-                        {row.unit.name} · {row.renter.name}
-                      </Link>
-                      <span className="ms-auto text-slate-600">
-                        {formatDate(row.contract.end_date, locale)} ·{' '}
-                        {t('daysLeft').replace('{count}', String(row.days_left))}
+              <ul className="divide-y divide-slate-100" data-testid="attention">
+                {data.attention.map((item) => {
+                  const { label, to, icon: Icon, tone } = attentionItems[item.kind];
+                  return (
+                    <Row key={item.kind} to={to}>
+                      <span className={cn('grid size-10 shrink-0 place-items-center rounded-full', tone)}>
+                        <Icon className="size-5" aria-hidden />
                       </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-            <Card className="flex flex-col gap-3">
-              <h2 className="text-lg font-bold">{t('openMaintenance')}</h2>
-              {data.maintenance.length === 0 ? (
-                <p className="text-sm text-slate-600">{t('noOpenMaintenance')}</p>
-              ) : (
-                <ul className="flex flex-col divide-y divide-slate-100 text-sm" data-testid="dashboard-maintenance">
-                  {data.maintenance.map((row) => (
-                    <li key={row.id} className="flex flex-wrap items-center gap-2 py-2">
-                      <Link to={`/maintenance/${row.id}`} className="text-teal-800 underline">
-                        {row.title}
-                      </Link>
-                      <span className="text-slate-500">{row.unit.name}</span>
-                      <span className="ms-auto text-slate-600">{t(maintenanceStatusLabels[row.status])}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          </div>
-        </>
-      )}
+                      <span className="grow">{t(label)}</span>
+                      <span className="font-bold tabular-nums">{item.amount ? money(item.amount) : item.count}</span>
+                    </Row>
+                  );
+                })}
+              </ul>
+            )}
+          </Section>
+
+          <Section title={t('overdueCharges')} link={{ to: '/reports?report=overdue', label: t('viewAll') }}>
+            {overdue.length === 0 ? (
+              <Nothing>{t('noOverdue')}</Nothing>
+            ) : (
+              <ul className="divide-y divide-slate-100" data-testid="dashboard-overdue">
+                {lateRenters(overdue).slice(0, 5).map((row) => (
+                  <Row key={row.id} to={`/renters/${row.id}`}>
+                    <span className="flex min-w-0 grow flex-col">
+                      <span className="font-bold">{row.name}</span>
+                      <span className="text-xs text-slate-600">
+                        {row.units.length > 0 ? <bdi>{row.units.join('، ')}</bdi> : null}
+                        {row.units.length > 0 ? ' · ' : ''}
+                        {t('lateDays').replace('{count}', String(row.days))}
+                      </span>
+                    </span>
+                    <span className="font-bold whitespace-nowrap text-red-800 tabular-nums">{money(row.remaining)}</span>
+                  </Row>
+                ))}
+              </ul>
+            )}
+          </Section>
+        </div>
+
+        <div className="flex flex-col gap-5 lg:col-span-2">
+          <Section title={t('collectedVsExpected')}>
+            <MonthsChart months={data.months} />
+          </Section>
+          <Section title={t('expiringContracts')}>
+            {data.expiring.length === 0 ? (
+              <Nothing>{t('noExpiring')}</Nothing>
+            ) : (
+              <ul className="divide-y divide-slate-100" data-testid="dashboard-expiring">
+                {data.expiring.map((row) => (
+                  <Row key={row.contract.id} to={`/contracts/${row.contract.id}`}>
+                    <span className="flex min-w-0 grow flex-col">
+                      <span className="font-bold">{row.unit.name}</span>
+                      <span className="text-xs text-slate-600">{row.renter.name}</span>
+                    </span>
+                    <Badge tone="warn">{t('daysLeft').replace('{count}', String(row.days_left))}</Badge>
+                  </Row>
+                ))}
+              </ul>
+            )}
+          </Section>
+          <Section title={t('openMaintenance')}>
+            {data.maintenance.length === 0 ? (
+              <Nothing>{t('noOpenMaintenance')}</Nothing>
+            ) : (
+              <ul className="divide-y divide-slate-100" data-testid="dashboard-maintenance">
+                {data.maintenance.map((row) => (
+                  <Row key={row.id} to={`/maintenance/${row.id}`}>
+                    <span className="flex min-w-0 grow flex-col">
+                      <span className="font-bold"><bdi>{row.title}</bdi></span>
+                      <span className="text-xs text-slate-600">{row.unit.name}</span>
+                    </span>
+                    <Badge tone={maintenanceStatusTones[row.status]}>{t(maintenanceStatusLabels[row.status])}</Badge>
+                  </Row>
+                ))}
+              </ul>
+            )}
+          </Section>
+        </div>
+      </div>
     </section>
   );
 }
 
-function Kpi({ label, value, hint, testId }: { label: string; value: string; hint?: string; testId: string }) {
+/** One line per late renter: a person who missed three months is one call, not three rows. */
+type Late = Pick<DashboardData['overdue'][number], 'renter' | 'unit' | 'days_overdue' | 'remaining'>;
+
+function lateRenters(rows: Late[]) {
+  const renters = new Map<string, { id: string; name: string; units: string[]; days: number; remaining: Money }>();
+  for (const row of rows) {
+    const seen = renters.get(row.renter.id);
+    if (!seen) {
+      renters.set(row.renter.id, {
+        id: row.renter.id,
+        name: row.renter.name,
+        units: row.unit ? [row.unit.name] : [],
+        days: row.days_overdue,
+        remaining: row.remaining,
+      });
+      continue;
+    }
+    if (row.unit && !seen.units.includes(row.unit.name)) seen.units.push(row.unit.name);
+    seen.days = Math.max(seen.days, row.days_overdue);
+    seen.remaining = { ...seen.remaining, amount: seen.remaining.amount + row.remaining.amount };
+  }
+  return [...renters.values()].sort((a, b) => b.remaining.amount - a.remaining.amount);
+}
+
+function Section({ title, link, children }: { title: string; link?: { to: string; label: string }; children: ReactNode }) {
   return (
-    <Card className="flex flex-col gap-1 p-4" data-testid={testId}>
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="text-2xl font-bold">{value}</p>
-      {hint ? <p className="text-xs text-slate-500">{hint}</p> : null}
+    <Card className="overflow-hidden p-0 sm:p-0">
+      <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-2 sm:px-6 sm:pt-5">
+        <h2 className="text-base font-bold">{title}</h2>
+        {link ? (
+          <Link to={link.to} className="text-sm text-brand-700 hover:underline">
+            {link.label}
+          </Link>
+        ) : null}
+      </div>
+      {children}
     </Card>
   );
 }
 
-/** Six months of collected against expected as paired bars, the larger of the two filling the row. */
+function Row({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <li>
+      <Link to={to} className="flex min-h-14 items-center gap-3 px-4 py-2.5 text-sm hover:bg-slate-50 sm:px-6">
+        {children}
+        <ChevronLeft className="size-4 shrink-0 text-slate-400 ltr:-scale-x-100" aria-hidden />
+      </Link>
+    </li>
+  );
+}
+
+function Nothing({ children }: { children: ReactNode }) {
+  return <p className="px-4 pb-5 text-sm text-slate-600 sm:px-6">{children}</p>;
+}
+
+/** The month's rent: how much is in, out of how much. */
+function Collected({ collected, expected }: { collected: Money; expected: Money }) {
+  const { t, locale } = useI18n();
+  const percent = expected.amount > 0 ? Math.min(100, Math.round((collected.amount / expected.amount) * 100)) : 0;
+  return (
+    <Link
+      to="/reports?report=income"
+      data-testid="kpi-collected"
+      className="col-span-2 flex flex-col gap-1 rounded-2xl bg-brand-800 p-4 text-white hover:bg-brand-900 sm:p-5 lg:col-span-1"
+    >
+      <span className="text-sm text-brand-100">{t('kpiCollected')}</span>
+      <span className="text-2xl font-bold tabular-nums">{formatMoney(collected, locale)}</span>
+      <span className="my-1 block h-1.5 overflow-hidden rounded-full bg-brand-950/50" aria-hidden>
+        <span className="block h-full rounded-full bg-amber-400" style={{ width: `${percent}%` }} />
+      </span>
+      <span className="text-xs text-brand-100">
+        {t('kpiOfExpected').replace('{amount}', formatMoney(expected, locale))} · {percent}%
+      </span>
+    </Link>
+  );
+}
+
+function Kpi({
+  label,
+  value,
+  hint,
+  to,
+  alarm = false,
+  className,
+  testId,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  to: string;
+  alarm?: boolean;
+  className?: string;
+  testId: string;
+}) {
+  return (
+    <Link
+      to={to}
+      data-testid={testId}
+      className={cn('flex flex-col gap-1 rounded-2xl border border-slate-200 bg-white p-4 hover:border-slate-300 sm:p-5', className)}
+    >
+      <span className="block text-sm text-slate-600">{label}</span>
+      <span className={cn('block text-xl font-bold tabular-nums sm:text-2xl', alarm && 'text-red-800')}>{value}</span>
+      {hint ? <span className="block text-xs text-slate-600">{hint}</span> : null}
+    </Link>
+  );
+}
+
+/** Six months of rent: the pale column is what was due, the solid part is what came in. */
 function MonthsChart({ months }: { months: DashboardData['months'] }) {
   const { t, locale } = useI18n();
-  const top = Math.max(1, ...months.flatMap((m) => [m.expected.amount, m.collected.amount]));
-  const width = (amount: number) => `${Math.round((amount / top) * 100)}%`;
+  const top = Math.max(1, ...months.flatMap((month) => [month.expected.amount, month.collected.amount]));
+  const height = (amount: number) => `${Math.round((amount / top) * 100)}%`;
   return (
-    <div className="flex flex-col gap-2" data-testid="months-chart">
-      <div className="flex gap-4 text-xs text-slate-600">
-        <span className="flex items-center gap-1">
-          <span className="inline-block size-3 rounded-sm bg-slate-300" aria-hidden />
-          {t('expected')}
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="inline-block size-3 rounded-sm bg-teal-600" aria-hidden />
+    <figure className="px-4 pb-5 sm:px-6" data-testid="months-chart">
+      <div className="flex h-36 items-end gap-3">
+        {months.map((month) => {
+          const label = `${formatMonth(month.month, locale)}: ${formatMoney(month.collected, locale)} / ${formatMoney(month.expected, locale)}`;
+          return (
+            <div key={month.month} role="img" aria-label={label} title={label} className="relative flex h-full flex-1 items-end">
+              <span className="absolute inset-x-0 bottom-0 rounded-t-md bg-slate-200" style={{ height: height(month.expected.amount) }} />
+              <span className="absolute inset-x-0 bottom-0 rounded-t-md bg-brand-600" style={{ height: height(month.collected.amount) }} />
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-2 flex gap-1 text-center text-xs text-slate-600" aria-hidden>
+        {months.map((month) => (
+          <span key={month.month} className="min-w-0 flex-1 truncate">
+            {formatMonth(month.month, locale, false)}
+          </span>
+        ))}
+      </div>
+      <figcaption className="mt-3 flex gap-4 text-xs text-slate-600">
+        <span className="flex items-center gap-1.5">
+          <span className="size-3 rounded-sm bg-brand-600" aria-hidden />
           {t('collected')}
         </span>
-      </div>
-      {months.map((month) => (
-        <div key={month.month} className="grid grid-cols-[5.5rem_1fr] items-center gap-2 text-xs">
-          <span className="text-slate-600">{formatMonth(month.month, locale)}</span>
-          <div
-            className="flex flex-col gap-0.5"
-            title={`${t('expected')}: ${formatMoney(month.expected, locale)} · ${t('collected')}: ${formatMoney(
-              month.collected,
-              locale,
-            )}`}
-          >
-            <span className="block h-2 rounded-e-sm bg-slate-300" style={{ width: width(month.expected.amount) }} />
-            <span className="block h-2 rounded-e-sm bg-teal-600" style={{ width: width(month.collected.amount) }} />
-          </div>
-        </div>
-      ))}
-    </div>
+        <span className="flex items-center gap-1.5">
+          <span className="size-3 rounded-sm bg-slate-200" aria-hidden />
+          {t('expected')}
+        </span>
+      </figcaption>
+    </figure>
   );
 }

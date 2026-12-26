@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarCheck, CalendarX, FilePen, Pencil, Repeat, Trash2, XCircle } from 'lucide-react';
+import { CalendarCheck, CalendarX, FilePen, Pencil, Repeat, Trash2, XCircle } from 'lucide-react';
 import { api, apiOnce, ApiError } from '../api';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
+import { BackLink, Badge, Problem } from '../components/ui/page';
 import { FormDialog } from '../components/ui/form-dialog';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
@@ -16,13 +17,16 @@ import {
   frequencyLabels,
   toMajorText,
   toMinor,
+  type Charge,
   type ChargeLine,
   type ContractDetail,
 } from '../contracts';
 import { useI18n } from '../i18n';
 import { messageOf } from '../lib/errors';
 import { FieldError, fieldErrors } from '../lib/fields';
+import { daysBetween } from '../lib/format';
 import { useMe } from '../me';
+import { today } from '../payments';
 import { AddChargeDialog, WaiveDialog } from './ChargeActions';
 import { ContractStateBadge } from './ContractsPage';
 import { DepositCard } from './DepositsPage';
@@ -103,13 +107,10 @@ export function ContractDetailPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <Link to="/contracts" className="flex items-center gap-1 text-sm text-teal-800 hover:underline">
-        <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden />
-        {t('backToContracts')}
-      </Link>
+      <BackLink to="/contracts" label={t('backToContracts')} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold">
+          <h1 className="text-xl font-bold sm:text-2xl">
             {data.unit?.name ?? '—'} · {data.renter?.name ?? '—'}
           </h1>
           <ContractStateBadge state={data.state} />
@@ -168,13 +169,13 @@ export function ContractDetailPage() {
           </div>
         ) : null}
       </div>
-      {problem ? <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{problem}</p> : null}
+      {problem ? <Problem>{problem}</Problem> : null}
 
       <Card>
-        <h2 className="mb-4 text-lg font-bold">{t('contractTerms')}</h2>
-        <dl className="grid gap-4 text-sm sm:grid-cols-3">
-          <Fact label={t('contractUnit')} value={data.unit ? <Link className="text-teal-800 hover:underline" to={`/units/${data.unit.id}`}>{data.unit.name}</Link> : '—'} />
-          <Fact label={t('contractRenter')} value={data.renter ? <Link className="text-teal-800 hover:underline" to={`/renters/${data.renter.id}`}>{data.renter.name}</Link> : '—'} />
+        <h2 className="mb-4 text-base font-bold">{t('contractTerms')}</h2>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-4 text-sm sm:grid-cols-3">
+          <Fact label={t('contractUnit')} value={data.unit ? <Link className="text-brand-800 hover:underline" to={`/units/${data.unit.id}`}>{data.unit.name}</Link> : '—'} />
+          <Fact label={t('contractRenter')} value={data.renter ? <Link className="text-brand-800 hover:underline" to={`/renters/${data.renter.id}`}>{data.renter.name}</Link> : '—'} />
           <Fact label={t('contractPeriod')} value={`${formatDate(data.start_date, locale)} – ${formatDate(data.end_date, locale)}`} />
           <Fact label={t('contractRent')} value={`${formatMoney(data.rent, locale)} · ${t(frequencyLabels[data.frequency] ?? 'frequencyMonthly')}`} />
           <Fact label={t('contractDeposit')} value={formatMoney(data.deposit, locale)} />
@@ -185,7 +186,7 @@ export function ContractDetailPage() {
           {data.tracking_start_date ? <Fact label={t('contractTrackingStart')} value={formatDate(data.tracking_start_date, locale)} /> : null}
           {data.termination_date ? <Fact label={t('terminationDate')} value={formatDate(data.termination_date, locale)} /> : null}
           {data.renews_contract_id ? (
-            <Fact label={t('renews')} value={<Link className="text-teal-800 hover:underline" to={`/contracts/${data.renews_contract_id}`}>{t('previousContract')}</Link>} />
+            <Fact label={t('renews')} value={<Link className="text-brand-800 hover:underline" to={`/contracts/${data.renews_contract_id}`}>{t('previousContract')}</Link>} />
           ) : null}
         </dl>
         {data.terms ? <p className="mt-4 whitespace-pre-line text-sm">{data.terms}</p> : null}
@@ -193,7 +194,7 @@ export function ContractDetailPage() {
 
       {data.opening_balance ? (
         <Card>
-          <h2 className="mb-4 text-lg font-bold">{t('openingBalance')}</h2>
+          <h2 className="mb-4 text-base font-bold">{t('openingBalance')}</h2>
           <ul className="flex flex-col gap-1 text-sm">
             {data.opening_balance.arrears.map((line, index) => (
               <li key={index}>
@@ -216,7 +217,7 @@ export function ContractDetailPage() {
 
       {data.amendments.length > 0 ? (
         <Card>
-          <h2 className="mb-4 text-lg font-bold">{t('amendments')}</h2>
+          <h2 className="mb-4 text-base font-bold">{t('amendments')}</h2>
           <ul className="flex flex-col gap-1 text-sm">
             {data.amendments.map((amendment) => (
               <li key={amendment.id}>
@@ -235,7 +236,7 @@ export function ContractDetailPage() {
         ) : (
           <>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-bold">{t('charges')}</h2>
+              <h2 className="text-base font-bold">{t('charges')}</h2>
               {canCharge && data.status !== 'discarded' ? (
                 <AddChargeDialog contractId={data.id} currency={data.rent.currency} onDone={chargesChanged} />
               ) : null}
@@ -243,45 +244,7 @@ export function ContractDetailPage() {
             {data.charges.length === 0 ? (
               <p className="text-sm text-slate-600">{t('noCharges')}</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="text-slate-500">
-                    <tr>
-                      <th className="py-1 text-start font-medium">{t('chargeType')}</th>
-                      <th className="py-1 text-start font-medium">{t('dueDate')}</th>
-                      <th className="py-1 text-end font-medium">{t('amount')}</th>
-                      <th className="py-1 text-end font-medium">{t('paid')}</th>
-                      {canCharge ? <th className="py-1"><span className="sr-only">{t('actions')}</span></th> : null}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {data.charges.map((charge) => (
-                      <tr key={charge.id} className={charge.status === 'cancelled' ? 'text-slate-400 line-through' : undefined}>
-                        <td className="py-1">
-                          {charge.description ?? t(chargeTypeLabels[charge.type] ?? 'chargeOther')}
-                          {charge.status === 'waived' ? (
-                            <span className="ms-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">{t('chargeWaived')}</span>
-                          ) : null}
-                        </td>
-                        <td className="py-1">{formatDate(charge.due_date, locale)}</td>
-                        <td className="py-1 text-end">{formatMoney(charge.amount, locale)}</td>
-                        <td className="py-1 text-end">{formatMoney(charge.paid, locale)}</td>
-                        {canCharge ? (
-                          <td className="py-1 text-end">
-                            {charge.status === 'open' && charge.type !== 'deposit' && charge.paid.amount < charge.amount.amount ? (
-                              <WaiveDialog
-                                charge={charge}
-                                remaining={{ amount: charge.amount.amount - charge.paid.amount, currency: charge.amount.currency }}
-                                onDone={chargesChanged}
-                              />
-                            ) : null}
-                          </td>
-                        ) : null}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <ChargesTable charges={data.charges} graceDays={data.grace_days} canWaive={canCharge} onChanged={chargesChanged} />
             )}
           </>
         )}
@@ -293,10 +256,88 @@ export function ContractDetailPage() {
 function Fact({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div>
-      <dt className="text-slate-500">{label}</dt>
+      <dt className="text-xs text-slate-600">{label}</dt>
       <dd className="font-medium">{value}</dd>
     </div>
   );
+}
+
+const FEW = 6;
+
+/** The contract's charges with where each one stands. A long contract opens on what is still unpaid. */
+function ChargesTable({
+  charges,
+  graceDays,
+  canWaive,
+  onChanged,
+}: {
+  charges: Charge[];
+  graceDays: number;
+  canWaive: boolean;
+  onChanged: () => void;
+}) {
+  const { t, locale } = useI18n();
+  const [all, setAll] = useState(false);
+  const unpaid = charges.filter((charge) => charge.status === 'open' && charge.paid.amount < charge.amount.amount);
+  const short = charges.length > FEW && unpaid.length > 0 && unpaid.length < charges.length;
+  const shown = short && !all ? unpaid : charges;
+  return (
+    <>
+      <div className="overflow-x-auto">
+        <table className="rm-table">
+          <thead>
+            <tr>
+              <th>{t('chargeType')}</th>
+              <th>{t('dueDate')}</th>
+              <th data-end>{t('amount')}</th>
+              <th data-end>{t('paid')}</th>
+              <th>{t('contractStatus')}</th>
+              {canWaive ? <th><span className="sr-only">{t('actions')}</span></th> : null}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((charge) => {
+              const remaining = { amount: charge.amount.amount - charge.paid.amount, currency: charge.amount.currency };
+              const open = charge.status === 'open' && remaining.amount > 0;
+              return (
+                <tr key={charge.id} className={charge.status === 'cancelled' ? 'text-slate-500 line-through' : undefined}>
+                  <td data-slot="title">{charge.description ?? t(chargeTypeLabels[charge.type] ?? 'chargeOther')}</td>
+                  <td>{formatDate(charge.due_date, locale)}</td>
+                  <td data-end data-slot="value">{formatMoney(charge.amount, locale)}</td>
+                  <td data-end data-slot={charge.paid.amount > 0 && open ? 'sub' : 'skip'} data-label={t('paid')}>
+                    {formatMoney(charge.paid, locale)}
+                  </td>
+                  <td data-slot="sub">
+                    <ChargeBadge charge={charge} graceDays={graceDays} />
+                  </td>
+                  {canWaive ? (
+                    <td data-end data-slot="sub">
+                      {open && charge.type !== 'deposit' ? <WaiveDialog charge={charge} remaining={remaining} onDone={onChanged} /> : null}
+                    </td>
+                  ) : null}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {short ? (
+        <Button variant="outline" className="mt-3" onClick={() => setAll(!all)}>
+          {all ? t('showUnpaidOnly') : t('showAllCharges').replace('{count}', String(charges.length))}
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
+function ChargeBadge({ charge, graceDays }: { charge: Charge; graceDays: number }) {
+  const { t } = useI18n();
+  if (charge.status === 'waived') return <Badge>{t('chargeWaived')}</Badge>;
+  if (charge.status === 'cancelled') return <Badge>{t('chargeCancelledStatus')}</Badge>;
+  if (charge.paid.amount >= charge.amount.amount) return <Badge tone="good">{t('chargeSettledStatus')}</Badge>;
+  const late = daysBetween(charge.due_date, today()) > graceDays;
+  if (late) return <Badge tone="bad">{t('late')}</Badge>;
+  return charge.due_date <= today() ? <Badge tone="warn">{t('chargeDueNow')}</Badge> : <Badge>{t('chargeUpcoming')}</Badge>;
 }
 
 function useAction(onDone: (contract: ContractDetail) => void) {
@@ -344,10 +385,6 @@ function MoneyField({ id, label, value, onChange, error }: { id: string; label: 
   );
 }
 
-function Problem({ message }: { message: string | null }) {
-  return message ? <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{message}</p> : null;
-}
-
 function TerminateDialog({ contract, onDone }: { contract: ContractDetail; onDone: (c: ContractDetail) => void }) {
   const { t } = useI18n();
   const action = useAction(onDone);
@@ -374,7 +411,7 @@ function TerminateDialog({ contract, onDone }: { contract: ContractDetail; onDon
       pending={terminate.isPending}
     >
       <DateField id="terminate-date" label={t('terminationDate')} value={day} onChange={setDay} error={action.errors.termination_date} />
-      <Problem message={action.problem} />
+      <Problem>{action.problem}</Problem>
     </FormDialog>
   );
 }
@@ -418,7 +455,7 @@ function AmendDialog({ contract, onDone }: { contract: ContractDetail; onDone: (
     >
       <DateField id="amend-date" label={t('effectiveDate')} value={day} onChange={setDay} error={action.errors.effective_date} />
       <MoneyField id="amend-rent" label={`${t('newRent')} (${contract.rent.currency})`} value={rent} onChange={setRent} error={action.errors.rent} />
-      <Problem message={action.problem} />
+      <Problem>{action.problem}</Problem>
     </FormDialog>
   );
 }
@@ -476,10 +513,10 @@ function RenewDialog({ contract, onDone }: { contract: ContractDetail; onDone: (
       <DateField id="renew-end" label={t('contractEnd')} value={end} onChange={setEnd} error={action.errors.end_date} />
       <MoneyField id="renew-rent" label={`${t('contractRent')} (${contract.rent.currency})`} value={rent} onChange={setRent} error={action.errors.rent} />
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} className="size-4 accent-teal-700" />
+        <input type="checkbox" className="size-5 shrink-0 accent-brand-700" checked={keep} onChange={(e) => setKeep(e.target.checked)} />
         {t('keepDeposit')}
       </label>
-      <Problem message={action.problem} />
+      <Problem>{action.problem}</Problem>
     </FormDialog>
   );
 }

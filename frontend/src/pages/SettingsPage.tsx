@@ -6,8 +6,11 @@ import { boot } from '../boot';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
+import { Badge, Problem } from '../components/ui/page';
+import { Select } from '../components/ui/select';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
+import { formatInstantDay } from '../lib/format';
 import { useI18n } from '../i18n';
 import { messageOf } from '../lib/errors';
 import { useMe, type Role } from '../me';
@@ -24,7 +27,7 @@ export function SettingsPage() {
   const permissions = useMe().data?.current?.permissions ?? [];
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold">{t('settings')}</h1>
+      <h1 className="text-xl font-bold sm:text-2xl">{t('settings')}</h1>
       {permissions.includes('account.settings.manage') ? <AccountSettingsCard /> : null}
       {permissions.includes('account.users.manage') ? <UsersCard /> : null}
       {permissions.includes('account.support.approve') ? <SupportCard /> : null}
@@ -48,55 +51,54 @@ function UsersCard() {
     mutationFn: (id: string) => api<void>('DELETE', `invitations/${id}`),
     onSuccess: () => client.invalidateQueries({ queryKey: ['invitations'] }),
   });
-  const date = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium' });
 
   return (
     <Card className="flex flex-col gap-6">
       <div>
-        <h2 className="text-lg font-bold">{t('usersTitle')}</h2>
+        <h2 className="text-base font-bold">{t('usersTitle')}</h2>
         <p className="text-sm text-slate-600">{t('usersHint')}</p>
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-start text-sm">
-          <thead className="border-b border-slate-200 text-slate-500">
+        <table className="rm-table">
+          <thead>
             <tr>
-              <th scope="col" className="py-2 pe-3 text-start font-medium">{t('name')}</th>
-              <th scope="col" className="py-2 pe-3 text-start font-medium">{t('contact')}</th>
-              <th scope="col" className="py-2 pe-3 text-start font-medium">{t('role')}</th>
-              <th scope="col" className="py-2"><span className="sr-only">{t('remove')}</span></th>
+              <th scope="col">{t('name')}</th>
+              <th scope="col">{t('contact')}</th>
+              <th scope="col">{t('role')}</th>
+              <th scope="col"><span className="sr-only">{t('remove')}</span></th>
             </tr>
           </thead>
           <tbody>
             {(members.data ?? []).map((member) => (
-              <tr key={member.id} className="border-b border-slate-100 last:border-0">
-                <td className="py-3 pe-3 font-medium">
+              <tr key={member.id}>
+                <td data-slot="title" className="font-bold">
                   {member.display_name}
                   {member.is_me ? (
-                    <span className="ms-2 rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{t('you')}</span>
+                    <Badge className="ms-2 font-normal">{t('you')}</Badge>
                   ) : null}
                 </td>
-                <td className="py-3 pe-3 text-slate-600">
+                <td>
                   <span dir="ltr">{member.email ?? member.mobile}</span>
                 </td>
-                <td className="py-3 pe-3">
+                <td data-slot={member.is_me || member.role === 'renter' ? undefined : 'wide'}>
                   {member.is_me || member.role === 'renter' ? (
                     t(roleLabels[member.role])
                   ) : (
-                    <select
+                    <Select
                       aria-label={`${t('roleFor')} ${member.display_name}`}
                       value={member.role}
                       disabled={changeRole.isPending}
                       onChange={(event) => changeRole.mutate({ id: member.id, role: event.target.value as Role })}
-                      className="min-h-9 rounded-md border border-slate-300 bg-white ps-2 pe-7"
+                      className="sm:w-40"
                     >
                       <option value="owner">{t('roleOwner')}</option>
                       <option value="manager">{t('roleManager')}</option>
                       <option value="accountant">{t('roleAccountant')}</option>
-                    </select>
+                    </Select>
                   )}
                 </td>
-                <td className="py-3 text-end">
+                <td data-end data-slot="value">
                   {member.is_me ? null : (
                     <ConfirmDialog
                       trigger={
@@ -128,7 +130,7 @@ function UsersCard() {
             <li key={invitation.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-slate-50 px-3 py-2 text-sm">
               <span dir="ltr">{invitation.email ?? invitation.mobile}</span>
               <span className="text-slate-500">
-                {t('expires')}: {date.format(new Date(invitation.expires_at))}
+                {t('expires')}: {formatInstantDay(invitation.expires_at, locale)}
               </span>
               <Button variant="ghost" onClick={() => revoke.mutate(invitation.id)} disabled={revoke.isPending}>
                 {t('revoke')}
@@ -187,16 +189,16 @@ function InviteForm() {
       </div>
       <div>
         <Label htmlFor="invite-role">{t('role')}</Label>
-        <select
+        <Select
           id="invite-role"
           value={role}
           onChange={(event) => setRole(event.target.value as Role)}
           aria-describedby="invite-role-hint"
-          className="mt-1 min-h-10 w-full rounded-md border border-slate-300 bg-white ps-2 pe-7 sm:w-64"
+          className="sm:w-64"
         >
           <option value="manager">{t('roleManager')}</option>
           <option value="accountant">{t('roleAccountant')}</option>
-        </select>
+        </Select>
         <p id="invite-role-hint" className="mt-1 text-xs text-slate-500">
           {t(role === 'accountant' ? 'roleAccountantHint' : 'roleManagerHint')}
         </p>
@@ -211,7 +213,7 @@ function InviteForm() {
           <Input id="invite-mobile" type="tel" dir="ltr" value={mobile} onChange={(event) => setMobile(event.target.value)} />
         </div>
       </div>
-      {problem ? <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{problem}</p> : null}
+      {problem ? <Problem>{problem}</Problem> : null}
       <div>
         <Button type="submit" disabled={invite.isPending}>
           <UserPlus className="size-4" aria-hidden />
@@ -219,7 +221,7 @@ function InviteForm() {
         </Button>
       </div>
       {link ? (
-        <div className="rounded-md border border-teal-200 bg-teal-50 p-3">
+        <div className="rounded-md border border-brand-200 bg-brand-50 p-3">
           <Label htmlFor="invite-link">{t('inviteLink')}</Label>
           <div className="flex gap-2">
             <Input id="invite-link" readOnly dir="ltr" value={link} onFocus={(event) => event.target.select()} />

@@ -1,4 +1,5 @@
 import type { Money } from './contracts';
+import { intlLocale } from './lib/format';
 
 /** GET /dashboard (PLAN T10.1). */
 export interface DashboardData {
@@ -42,12 +43,12 @@ export interface DashboardData {
   months: { month: string; expected: Money; collected: Money }[];
 }
 
-/** A month (YYYY-MM) as its short name and year in the reader's language. */
-export function formatMonth(value: string, locale: 'ar' | 'en'): string {
+/** A month (YYYY-MM) as its name, with its year unless the rows around it make that plain. */
+export function formatMonth(value: string, locale: 'ar' | 'en', withYear = true): string {
   const [year, month] = value.split('-').map(Number);
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
     month: 'short',
-    year: 'numeric',
+    ...(withYear ? { year: 'numeric' } : {}),
     timeZone: 'UTC',
   }).format(new Date(Date.UTC(year, month - 1, 1)));
 }

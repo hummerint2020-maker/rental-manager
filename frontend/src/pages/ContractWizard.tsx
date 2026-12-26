@@ -5,7 +5,8 @@ import { ArrowLeft, ArrowRight, CalendarCheck, Plus, Save, Trash2 } from 'lucide
 import { api, apiOnce, apiPage, ApiError } from '../api';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
-import { Input } from '../components/ui/input';
+import { PageHeader, Problem } from '../components/ui/page';
+import { Input, Textarea } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Select } from '../components/ui/select';
 import {
@@ -310,13 +311,16 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">{contract ? t('editContract') : t('newContract')}</h1>
+      <PageHeader
+        title={contract ? t('editContract') : t('newContract')}
+        back={contract ? { to: `/contracts/${contract.id}`, label: t('back') } : { to: '/contracts', label: t('contracts') }}
+      />
       <ol className="flex flex-wrap gap-2 text-sm" aria-label={t('contractSteps')}>
         {STEPS.map((key, index) => (
           <li
             key={key}
             aria-current={index === step ? 'step' : undefined}
-            className={`rounded-full px-3 py-1 ${index === step ? 'bg-teal-700 text-white' : index < step ? 'bg-teal-50 text-teal-800' : 'bg-slate-100 text-slate-600'}`}
+            className={`rounded-full px-3 py-1 ${index === step ? 'bg-brand-700 text-white' : index < step ? 'bg-brand-50 text-brand-800' : 'bg-slate-100 text-slate-600'}`}
           >
             {index + 1}. {t(key)}
           </li>
@@ -324,7 +328,7 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
       </ol>
 
       <Card className="flex flex-col gap-4">
-        <h2 className="text-lg font-bold">{t(STEPS[step])}</h2>
+        <h2 className="text-base font-bold">{t(STEPS[step])}</h2>
 
         {step === 0 ? (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -430,12 +434,11 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
                 {field(
                   'terms',
                   t('contractTermsText'),
-                  <textarea
+                  <Textarea
                     rows={3}
                     maxLength={10000}
                     value={values.terms}
                     onChange={(event) => set('terms', event.target.value)}
-                    className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
                     {...aria('terms')}
                   />,
                 )}
@@ -526,7 +529,7 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
         {step === 3 ? <p className="text-sm text-slate-600">{t('contractDocumentsLater')}</p> : null}
 
         {step === 4 ? (
-          <dl className="grid gap-4 text-sm sm:grid-cols-2">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-4 text-sm sm:grid-cols-2">
             <Fact label={t('contractUnit')} value={unitName} />
             <Fact label={t('contractRenter')} value={renterName} />
             <Fact
@@ -545,7 +548,7 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
           </dl>
         ) : null}
 
-        {problem ? <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{problem}</p> : null}
+        {problem ? <Problem>{problem}</Problem> : null}
 
         <div className="flex flex-wrap gap-2">
           {step > 0 ? (
@@ -584,7 +587,7 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-slate-500">{label}</dt>
+      <dt className="text-xs text-slate-600">{label}</dt>
       <dd className="font-medium">{value}</dd>
     </div>
   );
@@ -595,27 +598,27 @@ export function SchedulePreview({ lines }: { lines: ChargeLine[] }) {
   const { t, locale } = useI18n();
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <caption className="mb-2 text-start font-bold">{t('schedulePreview')}</caption>
-        <thead className="text-slate-500">
+<table className="rm-table">
+        <caption>{t('schedulePreview')}</caption>
+        <thead>
           <tr>
-            <th className="py-1 text-start font-medium">{t('chargeType')}</th>
-            <th className="py-1 text-start font-medium">{t('period')}</th>
-            <th className="py-1 text-start font-medium">{t('dueDate')}</th>
-            <th className="py-1 text-end font-medium">{t('amount')}</th>
+            <th>{t('chargeType')}</th>
+            <th>{t('period')}</th>
+            <th>{t('dueDate')}</th>
+            <th data-end>{t('amount')}</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody>
           {lines.map((line, index) => (
             <tr key={index}>
-              <td className="py-1">{t(chargeTypeLabels[line.type] ?? 'chargeOther')}</td>
-              <td className="py-1">
+              <td data-slot="title">{t(chargeTypeLabels[line.type] ?? 'chargeOther')}</td>
+              <td data-slot="skip">
                 {line.period_start && line.period_end
                   ? `${formatDate(line.period_start, locale)} – ${formatDate(line.period_end, locale)}`
                   : '—'}
               </td>
-              <td className="py-1">{formatDate(line.due_date, locale)}</td>
-              <td className="py-1 text-end">{formatMoney(line.amount, locale)}</td>
+              <td>{formatDate(line.due_date, locale)}</td>
+              <td data-end data-slot="value">{formatMoney(line.amount, locale)}</td>
             </tr>
           ))}
         </tbody>

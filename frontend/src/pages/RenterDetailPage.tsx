@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { Archive, ArchiveRestore, ArrowLeft, Eye, EyeOff, Pencil, Send, Wallet } from 'lucide-react';
+import { Archive, ArchiveRestore, Eye, EyeOff, Pencil, Send, Wallet } from 'lucide-react';
 import { api, ApiError } from '../api';
 import { boot } from '../boot';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
+import { BackLink, Badge } from '../components/ui/page';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
+import { formatInstantDay } from '../lib/format';
 import { useI18n } from '../i18n';
 import { useMe } from '../me';
 import { maskedId, partyLabels, portalLabels, type Renter } from '../renters';
@@ -19,8 +21,8 @@ import { RenterForm } from './RenterForm';
 
 function Field({ label, children, wide = false }: { label: string; children: React.ReactNode; wide?: boolean }) {
   return (
-    <div className={wide ? 'sm:col-span-2' : undefined}>
-      <dt className="text-slate-500">{label}</dt>
+    <div className={wide ? 'col-span-2' : undefined}>
+      <dt className="text-xs text-slate-600">{label}</dt>
       <dd className="font-medium">{children}</dd>
     </div>
   );
@@ -87,7 +89,7 @@ function PortalCard({ renter, onInvited }: { renter: Renter; onInvited: () => vo
 
   return (
     <Card className="flex flex-col gap-3">
-      <h2 className="text-lg font-bold">{t('portalAccess')}</h2>
+      <h2 className="text-base font-bold">{t('portalAccess')}</h2>
       <p className="text-sm">{t(portalLabels[renter.portal])}</p>
       {canInvite ? (
         hasContact ? (
@@ -152,22 +154,18 @@ export function RenterDetailPage() {
   if (renter.error instanceof ApiError && renter.error.status === 404) return <NotFound />;
   if (!renter.data) return <p className="text-sm text-slate-600">{t('loading')}</p>;
   const data = renter.data;
-  const date = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium' });
   const contact = data.emergency_contact;
 
   return (
     <section className="flex flex-col gap-4">
       {canManage ? (
-        <Link to="/renters" className="flex items-center gap-1 text-sm text-teal-800 hover:underline">
-          <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden />
-          {t('backToRenters')}
-        </Link>
+        <BackLink to="/renters" label={t('backToRenters')} />
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold">{data.full_name}</h1>
+          <h1 className="text-xl font-bold sm:text-2xl">{data.full_name}</h1>
           {data.archived_at ? (
-            <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{t('archived')}</span>
+            <Badge>{t('archived')}</Badge>
           ) : null}
         </div>
         {(canManage || canRecord) && !editing ? (
@@ -217,8 +215,8 @@ export function RenterDetailPage() {
           <RenterForm renter={data} onSaved={saved} onCancel={() => setEditing(false)} />
         ) : (
           <>
-            <h2 className="mb-4 text-lg font-bold">{t('renterProfile')}</h2>
-            <dl className="grid gap-4 text-sm sm:grid-cols-2">
+            <h2 className="mb-4 text-base font-bold">{t('renterProfile')}</h2>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-4 text-sm sm:grid-cols-2">
               <Field label={t('partyType')}>{t(partyLabels[data.party_type])}</Field>
               <IdNumber renter={data} />
               <Field label={t('mobile')}>
@@ -245,8 +243,8 @@ export function RenterDetailPage() {
                   '—'
                 )}
               </Field>
-              {data.created_at ? <Field label={t('addedOn')}>{date.format(new Date(data.created_at))}</Field> : null}
-              {data.archived_at ? <Field label={t('archivedOn')}>{date.format(new Date(data.archived_at))}</Field> : null}
+              {data.created_at ? <Field label={t('addedOn')}>{formatInstantDay(data.created_at, locale)}</Field> : null}
+              {data.archived_at ? <Field label={t('archivedOn')}>{formatInstantDay(data.archived_at, locale)}</Field> : null}
             </dl>
           </>
         )}

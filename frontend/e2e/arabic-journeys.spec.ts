@@ -87,7 +87,7 @@ test('unit, renter and contract, then a manual payment with its receipt PDF', as
   await page.getByRole('button', { name: ar.previewSchedule }).click();
   await expect(page.getByRole('table', { name: ar.schedulePreview })).toBeVisible();
   await page.getByRole('button', { name: ar.next }).click();
-  await expect(page.getByRole('heading', { name: ar.contractStepOpening })).toBeVisible();
+  await expect(page.getByRole('heading', { name: ar.contractStepOpening, exact: true })).toBeVisible();
   await page.getByRole('button', { name: ar.next }).click();
   await page.getByRole('button', { name: ar.next }).click();
   await expect(page.getByRole('heading', { name: ar.contractStepReview })).toBeVisible();

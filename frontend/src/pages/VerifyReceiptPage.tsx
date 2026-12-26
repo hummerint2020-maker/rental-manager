@@ -2,8 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import { CircleCheck, CircleX } from 'lucide-react';
 import { api, ApiError } from '../api';
-import { Card } from '../components/ui/card';
-import { LanguageSelect } from '../components/LanguageSelect';
+import { PublicPage } from '../components/PublicPage';
 import { formatDate, formatMoney, type Money } from '../contracts';
 import { useI18n } from '../i18n';
 
@@ -24,7 +23,7 @@ export interface VerifiedReceipt {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-slate-500">{label}</dt>
+      <dt className="text-xs text-slate-600">{label}</dt>
       <dd className="font-medium">{children}</dd>
     </div>
   );
@@ -44,9 +43,7 @@ export function VerifyReceiptPage() {
   const data = check.data;
 
   return (
-    <main className="flex min-h-screen flex-col items-center gap-6 bg-slate-50 px-4 py-12 text-start text-slate-900">
-      <Card className="w-full max-w-md">
-        <h1 className="mb-4 text-2xl font-bold">{t('verifyTitle')}</h1>
+    <PublicPage title={t('verifyTitle')}>
         {check.isPending ? (
           <p className="text-sm text-slate-600">{t('loading')}</p>
         ) : !data ? (
@@ -54,12 +51,12 @@ export function VerifyReceiptPage() {
         ) : (
           <>
             {data.status === 'issued' ? (
-              <p role="status" className="mb-5 flex items-center gap-2 rounded-md bg-emerald-50 px-3 py-2 text-emerald-900">
+              <p role="status" className="mb-5 flex items-center gap-2 rounded-lg bg-emerald-50 px-4 py-3 text-emerald-900">
                 <CircleCheck aria-hidden className="size-5 shrink-0" />
                 {t('verifyValid')}
               </p>
             ) : (
-              <p role="status" className="mb-5 flex items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-red-900">
+              <p role="status" className="mb-5 flex items-center gap-2 rounded-lg bg-red-50 px-4 py-3 text-red-900">
                 <CircleX aria-hidden className="size-5 shrink-0" />
                 <span>
                   {t('verifyVoided')}
@@ -73,7 +70,7 @@ export function VerifyReceiptPage() {
                 </span>
               </p>
             )}
-            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
               {data.issuer ? <Field label={t('verifyIssuer')}>{data.issuer}</Field> : null}
               <Field label={t('receiptNumber')}>
                 <bdi dir="ltr">{data.number}</bdi>
@@ -86,8 +83,6 @@ export function VerifyReceiptPage() {
             <p className="mt-5 text-xs text-slate-500">{t('verifyNote')}</p>
           </>
         )}
-      </Card>
-      <LanguageSelect />
-    </main>
+    </PublicPage>
   );
 }

@@ -1,12 +1,13 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Paperclip, X } from 'lucide-react';
+import { Paperclip, Save, X } from 'lucide-react';
 import { api, apiOnce, ApiError, apiPage, apiUpload, newKey } from '../api';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
-import { Input } from '../components/ui/input';
+import { Input, Textarea } from '../components/ui/input';
 import { Label } from '../components/ui/label';
+import { PageHeader } from '../components/ui/page';
 import { Select } from '../components/ui/select';
 import { toMajorText, toMinor } from '../contracts';
 import {
@@ -144,7 +145,10 @@ function ExpenseForm({ existing }: { existing: ExpenseDetail | null }) {
 
   return (
     <section className="flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{existing ? t('editExpense') : t('newExpense')}</h1>
+      <PageHeader
+        title={existing ? t('editExpense') : t('newExpense')}
+        back={existing ? { to: `/expenses/${existing.id}`, label: t('back') } : { to: '/expenses', label: t('expenses') }}
+      />
       <Card className="p-4">
         <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -255,9 +259,8 @@ function ExpenseForm({ existing }: { existing: ExpenseDetail | null }) {
           </div>
           <div className="sm:col-span-2">
             <Label htmlFor="expense-note">{t('expenseNote')}</Label>
-            <textarea
+            <Textarea
               id="expense-note"
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
               rows={3}
               maxLength={1000}
               value={note}
@@ -309,12 +312,13 @@ function ExpenseForm({ existing }: { existing: ExpenseDetail | null }) {
               {problem}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2 sm:col-span-2">
+          <div className="flex gap-2 sm:col-span-2">
+            <Button type="submit" disabled={save.isPending || uploading}>
+              <Save className="size-4" aria-hidden />
+              {t('save')}
+            </Button>
             <Button type="button" variant="outline" asChild>
               <Link to={existing ? `/expenses/${existing.id}` : '/expenses'}>{t('cancel')}</Link>
-            </Button>
-            <Button type="submit" disabled={save.isPending || uploading}>
-              {t('save')}
             </Button>
           </div>
         </form>

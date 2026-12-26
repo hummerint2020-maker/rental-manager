@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api';
+import { formatInstantTime } from './lib/format';
 
 export type Role = 'owner' | 'manager' | 'accountant' | 'renter';
 /** A System Admin's live support grant shows as a `support` entry (DOMAIN §17). */
@@ -45,5 +46,5 @@ export function canOpenSettings(permissions: string[] | undefined): boolean {
 /** A UTC `Y-m-d H:i:s` time as a local date and time. */
 export function formatInstant(value: string, locale: string): string {
   const instant = new Date(value.includes('T') ? value : `${value.replace(' ', 'T')}Z`);
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(instant);
+  return formatInstantTime(instant.toISOString(), locale);
 }

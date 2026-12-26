@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import ar from '../src/locales/ar.json' with { type: 'json' };
+import en from '../src/locales/en.json' with { type: 'json' };
 import { error, me, membership, mockApi } from './support/api-mock';
 
 const owner = membership('owner');
@@ -110,8 +111,8 @@ test('staff work the approvals queue and approve a report with a split of their 
   await serveProof(page);
 
   await page.goto('/app/');
-  await page.getByRole('navigation', { name: 'Main menu' }).first().getByRole('link', { name: 'Approvals' }).click();
-  await expect(page.getByRole('heading', { name: 'Approvals' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Main menu' }).first().getByRole('link', { name: en.approvals }).click();
+  await expect(page.getByRole('heading', { name: en.approvals })).toBeVisible();
   expect(lists[0]).toBe('pending');
   const row = page.getByRole('link', { name: /Mona Hassan/ });
   await expect(row.getByText('Possible duplicate')).toBeVisible();

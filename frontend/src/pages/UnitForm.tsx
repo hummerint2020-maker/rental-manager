@@ -3,7 +3,8 @@ import { useMutation } from '@tanstack/react-query';
 import { Save } from 'lucide-react';
 import { api } from '../api';
 import { Button } from '../components/ui/button';
-import { Input } from '../components/ui/input';
+import { Problem } from '../components/ui/page';
+import { Input, Textarea } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Select } from '../components/ui/select';
 import { useI18n } from '../i18n';
@@ -103,19 +104,18 @@ export function UnitForm({ unit, onSaved, onCancel }: { unit?: Unit; onSaved: (u
         </div>
         <div className="sm:col-span-2">
           <Label htmlFor="unit-notes">{t('unitNotes')}</Label>
-          <textarea
+          <Textarea
             id="unit-notes"
             rows={3}
             maxLength={2000}
             value={values.notes ?? ''}
             onChange={(e) => set('notes', e.target.value)}
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
             {...aria('notes')}
           />
           <FieldError id="unit-notes-error" message={errors.notes} />
         </div>
       </div>
-      {problem ? <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{problem}</p> : null}
+      {problem ? <Problem>{problem}</Problem> : null}
       <div className="flex gap-2">
         <Button type="submit" disabled={save.isPending}>
           <Save className="size-4" aria-hidden />

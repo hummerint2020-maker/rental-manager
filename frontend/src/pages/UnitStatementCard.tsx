@@ -4,6 +4,7 @@ import { FileDown, FileSpreadsheet } from 'lucide-react';
 import { api, apiDownload } from '../api';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
+import { Problem } from '../components/ui/page';
 import { Label } from '../components/ui/label';
 import { Select } from '../components/ui/select';
 import { formatMoney, type Money } from '../contracts';
@@ -37,11 +38,11 @@ export function UnitStatementCard({ unitId }: { unitId: string }) {
     <Card className="flex flex-col gap-3" data-testid="unit-statement">
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <h2 className="text-lg font-bold">{t('unitStatement')}</h2>
-          <p className="text-xs text-slate-500">{t('unitStatementHint')}</p>
+          <h2 className="text-base font-bold">{t('unitStatement')}</h2>
+          <p className="max-w-md text-xs text-slate-600">{t('unitStatementHint')}</p>
         </div>
-        <div className="ms-auto flex flex-wrap items-end gap-2">
-          <div>
+        <div className="grid w-full grid-cols-2 items-end gap-2 sm:ms-auto sm:flex sm:w-auto sm:flex-wrap">
+          <div className="col-span-2">
             <Label htmlFor="unit-statement-year">{t('statementYear')}</Label>
             <Select id="unit-statement-year" value={year} onChange={(event) => setYear(Number(event.target.value))}>
               {Array.from({ length: YEARS_BACK + 1 }, (_, index) => thisYear - index).map((value) => (
@@ -62,13 +63,11 @@ export function UnitStatementCard({ unitId }: { unitId: string }) {
         </div>
       </div>
       {statement.isError || download.error ? (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-          {messageOf(statement.error ?? download.error, t('somethingWrong'))}
-        </p>
+        <Problem>{messageOf(statement.error ?? download.error, t('somethingWrong'))}</Problem>
       ) : null}
       {data ? (
         <>
-          <dl className="grid gap-3 text-sm sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
             <Figure label={t('collected')} value={money(data.total.collected)} />
             <Figure label={t('unitExpenses')} value={money(data.total.expenses)} />
             <Figure label={t('unitNet')} value={money(data.total.net)} testId="unit-net" />
@@ -82,35 +81,35 @@ export function UnitStatementCard({ unitId }: { unitId: string }) {
             />
           </dl>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-slate-500">
+<table className="rm-table">
+              <thead>
                 <tr>
-                  <th className="py-1 text-start font-medium">{t('reportMonth')}</th>
-                  <th className="py-1 text-end font-medium">{t('expected')}</th>
-                  <th className="py-1 text-end font-medium">{t('collected')}</th>
-                  <th className="py-1 text-end font-medium">{t('unitExpenses')}</th>
-                  <th className="py-1 text-end font-medium">{t('unitNet')}</th>
-                  <th className="py-1 text-end font-medium">{t('daysLet')}</th>
+                  <th>{t('reportMonth')}</th>
+                  <th data-end>{t('expected')}</th>
+                  <th data-end>{t('collected')}</th>
+                  <th data-end>{t('unitExpenses')}</th>
+                  <th data-end>{t('unitNet')}</th>
+                  <th data-end>{t('daysLet')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {data.rows.map((row) => (
                   <tr key={row.month}>
-                    <td className="py-1">{formatMonth(row.month, locale)}</td>
-                    <td className="py-1 text-end">{money(row.expected)}</td>
-                    <td className="py-1 text-end">{money(row.collected)}</td>
-                    <td className="py-1 text-end">{money(row.expenses)}</td>
-                    <td className={cn('py-1 text-end', tone(row.net))}>{money(row.net)}</td>
-                    <td className="py-1 text-end">{row.days === 0 ? '—' : `${row.occupied_days} / ${row.days}`}</td>
+                    <td data-slot="title">{formatMonth(row.month, locale)}</td>
+                    <td data-end data-label={t('expected')}>{money(row.expected)}</td>
+                    <td data-end data-label={t('collected')}>{money(row.collected)}</td>
+                    <td data-end data-slot="sub" data-label={t('unitExpenses')}>{money(row.expenses)}</td>
+                    <td data-end data-slot="value" className={cn(tone(row.net))}>{money(row.net)}</td>
+                    <td data-end data-slot="sub" data-label={t('daysLet')}>{row.days === 0 ? '—' : `${row.occupied_days} / ${row.days}`}</td>
                   </tr>
                 ))}
-                <tr className="font-bold">
-                  <td className="py-1">{t('total')}</td>
-                  <td className="py-1 text-end">{money(data.total.expected)}</td>
-                  <td className="py-1 text-end">{money(data.total.collected)}</td>
-                  <td className="py-1 text-end">{money(data.total.expenses)}</td>
-                  <td className={cn('py-1 text-end', tone(data.total.net))}>{money(data.total.net)}</td>
-                  <td className="py-1 text-end">
+                <tr data-total>
+                  <td data-slot="title">{t('total')}</td>
+                  <td data-end data-label={t('expected')}>{money(data.total.expected)}</td>
+                  <td data-end data-label={t('collected')}>{money(data.total.collected)}</td>
+                  <td data-end data-slot="sub" data-label={t('unitExpenses')}>{money(data.total.expenses)}</td>
+                  <td data-end data-slot="value" className={cn(tone(data.total.net))}>{money(data.total.net)}</td>
+                  <td data-end data-slot="sub" data-label={t('daysLet')}>
                     {data.total.occupied_days} / {data.total.days}
                   </td>
                 </tr>

@@ -1,3 +1,5 @@
+import type { Tone } from './components/ui/page';
+import { formatInstantTime } from './lib/format';
 import type { MessageKey } from './i18n';
 import type { Money } from './contracts';
 import type { Responsibility } from './expenses';
@@ -17,13 +19,13 @@ export const maintenanceStatusLabels: Record<MaintenanceStatus, MessageKey> = {
   cancelled: 'maintenanceCancelled',
 };
 
-export const maintenanceStatusTones: Record<MaintenanceStatus, string> = {
-  open: 'bg-amber-100 text-amber-900',
-  assigned: 'bg-sky-100 text-sky-900',
-  in_progress: 'bg-indigo-100 text-indigo-900',
-  resolved: 'bg-teal-100 text-teal-900',
-  closed: 'bg-slate-100 text-slate-700',
-  cancelled: 'bg-slate-100 text-slate-500',
+export const maintenanceStatusTones: Record<MaintenanceStatus, Tone> = {
+  open: 'warn',
+  assigned: 'info',
+  in_progress: 'info',
+  resolved: 'good',
+  closed: 'neutral',
+  cancelled: 'neutral',
 };
 
 /** A closed or cancelled request takes no more notes or steps. */
@@ -77,7 +79,5 @@ export type MaintenanceOptions = {
 
 /** A timestamp shown as a local date and time. */
 export function formatMoment(value: string, locale: 'ar' | 'en'): string {
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(
-    new Date(value),
-  );
+  return formatInstantTime(value, locale);
 }

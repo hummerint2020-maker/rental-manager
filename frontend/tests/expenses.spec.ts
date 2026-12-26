@@ -64,8 +64,8 @@ test('staff record an expense billed to the renter with an invoice, and see it o
 
   await page.goto('/app/');
   await page.getByRole('navigation', { name: ar.mainNav }).first().getByRole('link', { name: ar.expenses }).click();
-  await expect(page.getByText(ar.noExpenses)).toBeVisible();
-  await page.getByRole('link', { name: ar.newExpense }).click();
+  await expect(page.getByText(ar.noExpensesYet)).toBeVisible();
+  await page.getByRole('link', { name: ar.newExpense }).first().click();
   await expect(page).toHaveURL(/\/app\/expenses\/new$/);
   await expect(page.getByRole('heading', { name: ar.newExpense })).toBeVisible();
   await page.getByLabel(ar.unitLabel).selectOption(UNIT);

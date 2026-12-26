@@ -39,7 +39,7 @@ export function ProofViewer({ documentId, index, name }: { documentId: string; i
   if (file.isError) return <p className="text-sm text-red-700">{t('proofUnavailable')}</p>;
   if (!image) {
     return (
-      <div className="flex items-center justify-between gap-2 rounded-md border border-slate-200 p-3 text-sm">
+      <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 p-3 text-sm">
         <span>{label}</span>
         <Button type="button" variant="outline" onClick={() => download.mutate()} disabled={download.isPending}>
           <Download className="size-4" aria-hidden />
@@ -80,13 +80,13 @@ export function ProofViewer({ documentId, index, name }: { documentId: string; i
           {t('downloadFile')}
         </Button>
       </div>
-      <div className="flex max-h-[32rem] min-h-48 items-center justify-center overflow-auto rounded-md border border-slate-200 bg-slate-100 p-2">
+      <div className="flex max-h-[32rem] min-h-48 items-center justify-center overflow-auto rounded-lg border border-slate-200 bg-slate-100 p-2">
         {url ? (
           <img
             src={url}
             alt={label}
             className="max-w-none origin-center transition-transform"
-            style={{ width: `${ZOOMS[zoom] * 20}rem`, transform: `rotate(${turns * 90}deg)` }}
+            style={{ width: `min(${ZOOMS[zoom] * 100}%, ${ZOOMS[zoom] * 24}rem)`, transform: `rotate(${turns * 90}deg)` }}
           />
         ) : null}
       </div>

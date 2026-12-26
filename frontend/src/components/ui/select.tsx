@@ -9,7 +9,11 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
   return (
     <select
       ref={ref}
-      className={cn('min-h-10 w-full rounded-md border border-slate-300 bg-white ps-3 pe-8 text-sm', className)}
+      className={cn(
+        'rm-select min-h-11 w-full rounded-lg border border-slate-300 bg-white ps-3 pe-9 text-base text-slate-900 sm:text-sm',
+        'focus:border-brand-700 focus:outline-2 focus:outline-brand-700/25 aria-invalid:border-red-600',
+        className,
+      )}
       {...props}
     />
   );

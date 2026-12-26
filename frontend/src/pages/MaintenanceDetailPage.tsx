@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Ban, CheckCheck, Hammer, Send, UserRoundCheck, Wrench } from 'lucide-react';
+import { Ban, CheckCheck, Hammer, Send, UserRoundCheck, Wrench } from 'lucide-react';
 import { api, apiOnce, ApiError, newKey } from '../api';
 import { PhotoGrid, PhotoPicker, type PickedPhoto } from '../components/MaintenancePhotos';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
+import { BackLink, Problem } from '../components/ui/page';
 import { FormDialog } from '../components/ui/form-dialog';
-import { Input } from '../components/ui/input';
+import { Input, Textarea } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Select } from '../components/ui/select';
 import { formatMoney, toMinor } from '../contracts';
@@ -74,17 +75,14 @@ export function MaintenanceDetailPage() {
 
   return (
     <section className={cn('flex flex-col gap-4', renter ? 'mx-auto w-full max-w-md' : 'max-w-3xl')}>
-      <Link to="/maintenance" className="flex items-center gap-1 text-sm text-teal-800 hover:underline">
-        <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden />
-        {t('back')}
-      </Link>
+      <BackLink to="/maintenance" label={t('back')} />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-bold" dir="auto">
-            {item.title}
+          <h1 className="text-xl font-bold sm:text-2xl">
+            <bdi>{item.title}</bdi>
           </h1>
           <p className="text-sm text-slate-600">
-            {item.unit?.name ?? '—'} · {formatMoment(item.created_at, locale)} ·{' '}
+            <bdi>{item.unit?.name ?? '—'}</bdi> · {formatMoment(item.created_at, locale)} ·{' '}
             {item.reporter_type === 'renter' ? t('reportedByRenter') : t('reportedByStaff')}
           </p>
         </div>
@@ -96,9 +94,7 @@ export function MaintenanceDetailPage() {
       ) : null}
 
       {problem ? (
-        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">
-          {problem}
-        </p>
+        <Problem>{problem}</Problem>
       ) : null}
 
       <Card className="flex flex-col gap-3 p-4">
@@ -120,12 +116,12 @@ export function MaintenanceDetailPage() {
 
       {item.expense ? (
         <Card className="p-4">
-          <h2 className="mb-1 font-semibold">{t('maintenanceExpense')}</h2>
+          <h2 className="mb-1 text-base font-bold">{t('maintenanceExpense')}</h2>
           <p className="text-sm">
             {formatMoney(item.expense.amount, locale)} · {t(responsibilityLabels[item.expense.responsibility])}
           </p>
           {permissions.includes('expenses.view') ? (
-            <Link to={`/expenses/${item.expense.id}`} className="mt-1 inline-block text-sm text-teal-800 hover:underline">
+            <Link to={`/expenses/${item.expense.id}`} className="mt-1 inline-block text-sm text-brand-800 hover:underline">
               {t('viewExpense')}
             </Link>
           ) : null}
@@ -133,7 +129,7 @@ export function MaintenanceDetailPage() {
       ) : null}
 
       <Card className="flex flex-col gap-3 p-4">
-        <h2 className="font-semibold">{t('history')}</h2>
+        <h2 className="text-base font-bold">{t('history')}</h2>
         <ol className="flex flex-col gap-3">
           {item.updates.map((update) => (
             <HistoryEntry key={update.id} update={update} />
@@ -211,10 +207,10 @@ function NoteForm({ id, onSaved }: { id: string; onSaved: (next: MaintenanceDeta
   return (
     <Card className="p-4">
       <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
-        <h2 className="font-semibold">{t('addNote')}</h2>
+        <h2 className="text-base font-bold">{t('addNote')}</h2>
         <div>
           <Label htmlFor="maintenance-note">{t('noteLabel')}</Label>
-          <textarea
+          <Textarea
             id="maintenance-note"
             dir="auto"
             rows={3}
@@ -225,7 +221,7 @@ function NoteForm({ id, onSaved }: { id: string; onSaved: (next: MaintenanceDeta
               setKey(newKey());
               setNote(event.target.value);
             }}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-teal-700"
+            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-brand-700"
           />
           <FieldError id="maintenance-note-error" message={error ?? undefined} />
         </div>
@@ -285,7 +281,7 @@ function Steps({
   const noteField = (required: boolean, label = required ? t('cancelReason') : t('noteOptional')) => (
     <div>
       <Label htmlFor="step-note">{label}</Label>
-      <textarea
+      <Textarea
         id="step-note"
         dir="auto"
         rows={2}
@@ -294,7 +290,7 @@ function Steps({
         aria-invalid={errors.note ? true : undefined}
         aria-describedby={errors.note ? 'step-note-error' : undefined}
         onChange={(event) => setNote(event.target.value)}
-        className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-teal-700"
+        className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-brand-700"
       />
       <FieldError id="step-note-error" message={errors.note} />
     </div>
