@@ -825,5 +825,14 @@
   "otherZones": "Other zones",
   "crashTitle": "This page could not be shown",
   "crashHint": "What you saved before is not affected. Reload the page, and contact support if it happens again.",
-  "reload": "Reload"
+  "reload": "Reload",
+  "logoTitle": "Logo",
+  "logoHint": "Printed at the top of receipts, statements and reports. A PNG, JPG or WebP picture.",
+  "logoCurrent": "Current logo",
+  "logoChoose": "Choose a picture",
+  "logoChange": "Change the picture",
+  "logoRemove": "Remove the logo",
+  "logoRemoveConfirm": "Remove the logo?",
+  "logoRemoveHint": "Receipts and statements are printed without a logo from now on. Receipts already downloaded stay as they are.",
+  "logoSaved": "Logo saved. New receipts will carry it."
 }

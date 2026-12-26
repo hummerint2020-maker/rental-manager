@@ -44,6 +44,9 @@ final class DocumentRulesTest extends TestCase
         self::assertTrue(DocumentType::Contract->accepts(FileFormat::Pdf));
         self::assertTrue(DocumentType::Contract->accepts(FileFormat::Jpeg));
         self::assertFalse(DocumentType::ReceiptPdf->accepts(FileFormat::Jpeg));
+        self::assertFalse(DocumentType::AccountLogo->accepts(FileFormat::Pdf));
+        self::assertTrue(DocumentType::AccountLogo->accepts(FileFormat::Webp));
+        self::assertContains('account_logo', DocumentType::uploadable());
         self::assertNull(FileFormat::fromMime('image/gif'));
         self::assertSame(20 * 1024 * 1024, FileFormat::largestBytes());
     }

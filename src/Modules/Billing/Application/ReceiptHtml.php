@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RentalManager\Modules\Billing\Application;
 
+use RentalManager\Kernel\Money\AmountInWords;
 use RentalManager\Kernel\Money\MoneyText;
 use RentalManager\Kernel\Paper\PaperPage;
 use RentalManager\Kernel\Time\DateText;
@@ -25,7 +26,8 @@ final class ReceiptHtml
             'received_from' => 'استلمنا من', 'received_on' => 'تاريخ الاستلام', 'method' => 'طريقة الدفع',
             'reference' => 'المرجع', 'approved_by' => 'اعتمده', 'replaces' => 'بدلًا من الإيصال',
             'for' => 'مقابل', 'unit' => 'الوحدة', 'amount' => 'المبلغ', 'credit' => 'محفوظ رصيدًا',
-            'total' => 'الإجمالي', 'received' => 'المبلغ المستلم', 'voided' => 'هذا الإيصال ملغي.',
+            'total' => 'الإجمالي', 'received' => 'المبلغ المستلم',
+            'signature' => 'التوقيع', 'voided' => 'هذا الإيصال ملغي.',
             'rent' => 'إيجار', 'deposit' => 'تأمين', 'opening_balance' => 'رصيد قديم', 'late_fee' => 'غرامة تأخير',
             'other' => 'أخرى', 'instapay' => 'إنستاباي', 'bank_transfer' => 'تحويل بنكي',
             'wallet' => 'محفظة إلكترونية', 'cash' => 'نقدًا',
@@ -37,7 +39,8 @@ final class ReceiptHtml
             'received_from' => 'Received from', 'received_on' => 'Date received', 'method' => 'Method',
             'reference' => 'Reference', 'approved_by' => 'Approved by', 'replaces' => 'Replaces receipt',
             'for' => 'For', 'unit' => 'Unit', 'amount' => 'Amount', 'credit' => 'Kept as credit',
-            'total' => 'Total', 'received' => 'Amount received', 'voided' => 'This receipt is void.',
+            'total' => 'Total', 'received' => 'Amount received',
+            'signature' => 'Signature', 'voided' => 'This receipt is void.',
             'rent' => 'Rent', 'deposit' => 'Deposit', 'opening_balance' => 'Old balance', 'late_fee' => 'Late fee',
             'other' => 'Other', 'instapay' => 'InstaPay', 'bank_transfer' => 'Bank transfer',
             'wallet' => 'Mobile wallet', 'cash' => 'Cash',
@@ -58,9 +61,14 @@ final class ReceiptHtml
     /**
      * @param array<string, mixed> $snapshot
      * @param array{url: string, qr_svg: ?string}|null $check the verification link and its QR code, or null for none
+     * @param array{uri: string, width: int, height: int}|null $logo the issuer's logo as an inline picture
      */
-    public static function render(array $snapshot, bool $voided, ?array $check = null): string
-    {
+    public static function render(
+        array $snapshot,
+        bool $voided,
+        ?array $check = null,
+        ?array $logo = null
+    ): string {
         $locale = self::locale($snapshot);
         $t = self::LABELS[$locale];
         $currency = self::text($snapshot['currency'] ?? '');
@@ -69,14 +77,16 @@ final class ReceiptHtml
         $payment = self::map($snapshot['payment'] ?? null);
         $method = self::text($payment['method'] ?? '');
 
+        $approver = self::text($snapshot['approved_by'] ?? '');
         $facts = [
             [$t['received_from'], self::text($renter['name'] ?? '')],
             [$t['received_on'], DateText::day(self::text($payment['received_on'] ?? ''), $locale)],
             [$t['method'], $method === '' ? '—' : ($t[$method] ?? $t['other'])],
             [$t['reference'], self::text($payment['reference'] ?? '')],
             [$t['issued_on'], DateText::day(self::text($snapshot['issued_on'] ?? ''), $locale)],
-            [$t['approved_by'], self::text($snapshot['approved_by'] ?? '')],
             [$t['replaces'], self::text($snapshot['replaces'] ?? '')],
+            // Otherwise the name stands beside the line to sign on; a void receipt is not signed.
+            [$t['approved_by'], $voided ? $approver : ''],
         ];
         $facts = array_values(array_filter($facts, static fn (array $fact): bool => $fact[1] !== ''));
 
@@ -101,12 +111,17 @@ final class ReceiptHtml
         }
         $amount = is_int($snapshot['amount'] ?? null) ? $snapshot['amount'] : 0;
         $body = ($voided ? '<table class="void"><tr><td>' . self::e($t['voided']) . '</td></tr></table>' : '')
-            . PaperPage::sum($t['received'], MoneyText::format($amount, $currency, $locale))
+            . PaperPage::sum(
+                $t['received'],
+                MoneyText::format($amount, $currency, $locale),
+                AmountInWords::of($amount, $currency, $locale)
+            )
             . PaperPage::facts($facts)
             . '<table class="rows"><thead><tr><th>' . self::e($t['for']) . '</th><th>' . self::e($t['unit'])
             . '</th><th class="end">' . self::e($t['amount']) . '</th></tr></thead><tbody>' . $rows
             . '<tr class="total"><td>' . self::e($t['total']) . '</td><td></td><td class="end">'
             . self::money($amount, $currency, $locale) . '</td></tr></tbody></table>'
+            . ($voided ? '' : PaperPage::signature($t['approved_by'], $approver, $t['signature']))
             . ($check === null ? '' : self::check($check, $t))
             . '<p class="note">' . self::e(self::NOT_TAX_INVOICE) . '</p>';
         return PaperPage::html(
@@ -114,7 +129,8 @@ final class ReceiptHtml
             self::text($issuer['name'] ?? ''),
             $t['title'],
             $t['number'] . ': ' . self::text($snapshot['number'] ?? ''),
-            $body
+            $body,
+            $logo
         );
     }
 

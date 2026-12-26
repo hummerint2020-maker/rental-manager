@@ -10,6 +10,7 @@ use LogicException;
 use RentalManager\Kernel\Audit\AuditLog;
 use RentalManager\Kernel\Clock\Clock;
 use RentalManager\Kernel\Outbox\EventRecorder;
+use RentalManager\Kernel\Paper\AccountLogos;
 use RentalManager\Kernel\Sequences\Sequences;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Modules\Billing\Domain\Charge;
@@ -40,7 +41,8 @@ final class ReceiptIssuer
         private readonly AccountContext $context,
         private readonly AuditLog $audit,
         private readonly EventRecorder $events,
-        private readonly Clock $clock
+        private readonly Clock $clock,
+        private readonly AccountLogos $logos
     ) {
     }
 
@@ -136,11 +138,13 @@ final class ReceiptIssuer
             $contracts[] = ['id' => $tenancy->contractPublicId, 'unit' => $tenancy->unitName];
         }
         $approver = $this->context->userId;
+        $logo = $this->logos->current();
         return [
             'version' => self::SNAPSHOT_VERSION,
             'number' => $number,
             'issued_on' => $now->setTimezone($zone)->format('Y-m-d'),
-            'issuer' => ['name' => $this->issuer->displayName(), 'locale' => $this->issuer->locale()],
+            'issuer' => ['name' => $this->issuer->displayName(), 'locale' => $this->issuer->locale()]
+                + ($logo === null ? [] : ['logo' => $logo]),
             'renter' => ['id' => $renter->publicId, 'name' => $renter->name],
             'contracts' => $contracts,
             'payment' => [

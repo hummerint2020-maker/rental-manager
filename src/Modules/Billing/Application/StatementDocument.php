@@ -76,8 +76,11 @@ final class StatementDocument
         return $csv;
     }
 
-    /** @param array<string, mixed> $statement as RenterStatements::statement() returns it */
-    public static function html(array $statement, string $issuer, string $locale): string
+    /**
+     * @param array<string, mixed> $statement as RenterStatements::statement() returns it
+     * @param array{uri: string, width: int, height: int}|null $logo
+     */
+    public static function html(array $statement, string $issuer, string $locale, ?array $logo = null): string
     {
         $locale = $locale === 'en' ? 'en' : 'ar';
         $t = self::LABELS[$locale];
@@ -112,7 +115,7 @@ final class StatementDocument
             . self::e($t['description']) . '</th><th class="end">' . self::e($t['debit']) . '</th><th class="end">'
             . self::e($t['credit']) . '</th><th class="end">' . self::e($t['balance']) . '</th></tr></thead><tbody>'
             . $rows . '</tbody></table><p class="note">' . self::e($t['owed']) . '</p>';
-        return PaperPage::html($locale, $issuer, $t['title'], '', $body);
+        return PaperPage::html($locale, $issuer, $t['title'], '', $body, $logo);
     }
 
     /** @param list<mixed> $amounts */

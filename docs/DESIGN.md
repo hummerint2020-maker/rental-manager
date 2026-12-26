@@ -64,3 +64,6 @@ its body to it and adds no style of its own.
   1 ديسمبر 2026, and a whole month by its name instead of two dates.
 - CSV files keep stored dates and plain numbers, because a spreadsheet sorts and adds them.
 - Statement columns are «المستحق» and «المدفوع», as on the screen, not the accounting words.
+- The account's logo, when there is one, stands on white at the start of the band and fits 32 by 14 mm.
+- A receipt also gives the amount in words (`AmountInWords`) under the figure, and an empty line to sign on beside the
+  approver's name.

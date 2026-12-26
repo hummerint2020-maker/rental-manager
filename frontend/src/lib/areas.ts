@@ -5,8 +5,14 @@ const KEY = 'rm.area';
 const renter = () => import('../areas/RenterArea');
 const staff = () => import('../areas/StaffArea');
 
-export const RenterArea = lazy(renter);
-export const StaffArea = lazy(staff);
+/**
+ * A file that is gone after an update answers nothing while main.tsx reloads the page; waiting for that reload keeps
+ * the "cannot be shown" page from flashing first.
+ */
+const settled = async <T>(file: Promise<T>): Promise<T> => (await file) ?? new Promise<T>(() => undefined);
+
+export const RenterArea = lazy(() => settled(renter()));
+export const StaffArea = lazy(() => settled(staff()));
 
 /** Remembers which area this browser opens, so the next visit fetches its file beside the first request. */
 export function rememberArea(role: string): void {
