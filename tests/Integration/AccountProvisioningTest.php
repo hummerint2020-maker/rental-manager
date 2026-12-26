@@ -21,6 +21,7 @@ use RentalManager\Modules\Platform\Infrastructure\Admin\AccountsAdminPage;
 use RentalManager\Tests\Support\DatabaseTestCase;
 use RuntimeException;
 use WP_UnitTest_Factory;
+use WP_User;
 
 final class AccountProvisioningTest extends DatabaseTestCase
 {
@@ -51,7 +52,24 @@ final class AccountProvisioningTest extends DatabaseTestCase
 
     public function testCreatingAnAccountAddsSettingsOwnerMembershipAndAudit(): void
     {
+        /** @var list<array<string, mixed>> $mails */
+        $mails = [];
+        $capture = static function (mixed $short, array $mail) use (&$mails): bool {
+            $mails[] = $mail;
+            return true;
+        };
+        add_filter('pre_wp_mail', $capture, 10, 2);
         $account = $this->page->create('  Nile Towers  ', 'new-owner@example.test', 'Mona Adel');
+        remove_filter('pre_wp_mail', $capture);
+
+        self::assertCount(1, $mails, 'The new owner gets one welcome email.');
+        self::assertSame('new-owner@example.test', $mails[0]['to']);
+        self::assertIsString($mails[0]['message']);
+        self::assertStringContainsString('dir="rtl"', $mails[0]['message']);
+        self::assertStringContainsString('Nile Towers', $mails[0]['message']);
+        self::assertSame(1, preg_match('/action=rp&amp;key=([A-Za-z0-9]+)&amp;/', $mails[0]['message'], $match));
+        self::assertInstanceOf(WP_User::class, check_password_reset_key($match[1], 'new-owner@example.test'));
+        self::assertStringContainsString('/app/login', $mails[0]['message']);
 
         $row = $this->row('accounts', 'id', $account->id);
         self::assertSame(

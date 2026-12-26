@@ -96,7 +96,7 @@ final class AccountsAdminPage
         self::field('rm_owner_name', __('Owner name (for a new user)', 'rental-manager'), 'text', false);
         echo '</tbody></table><p class="description">' . esc_html__(
             'An existing user with this email becomes the owner. Otherwise a new user is created and '
-                . 'WordPress emails them a link to set their password.',
+                . 'gets an email in Arabic with a link to set their password.',
             'rental-manager'
         ) . '</p>';
         submit_button(__('Create account', 'rental-manager'));
@@ -138,13 +138,13 @@ final class AccountsAdminPage
             throw new InvalidArgumentException('invalid_email');
         }
         $owner = get_user_by('email', $email);
-        $ownerId = $owner !== false ? $owner->ID : $this->createOwner($email, $ownerName);
+        $ownerId = $owner !== false ? $owner->ID : $this->createOwner($email, $ownerName, $name);
         /** @var AccountProvisioner $provisioner */
         $provisioner = $this->root->get(AccountProvisioner::class);
         return $provisioner->create($name, $ownerId, get_current_user_id());
     }
 
-    private function createOwner(string $email, string $displayName): int
+    private function createOwner(string $email, string $displayName, string $accountName): int
     {
         if (get_role(self::CLIENT_ROLE) === null) {
             add_role(self::CLIENT_ROLE, 'Rental Manager client', ['read' => true]);
@@ -162,8 +162,29 @@ final class AccountsAdminPage
         if (!is_int($userId)) {
             throw new InvalidArgumentException('user_create_failed');
         }
-        wp_new_user_notification($userId, null, 'user');
+        $this->invite($userId, $email, $accountName);
         return $userId;
+    }
+
+    /**
+     * Welcomes the new owner in Arabic with the link that sets their password. A mail that cannot be sent does not
+     * undo the account: the owner can still ask for a sign-in code or a new link.
+     */
+    private function invite(int $userId, string $email, string $accountName): void
+    {
+        $user = get_userdata($userId);
+        $key = $user === false ? '' : get_password_reset_key($user);
+        if ($user === false || !is_string($key)) {
+            error_log('[rental-manager] no password link for a new owner.');
+            return;
+        }
+        $link = add_query_arg(
+            ['action' => 'rp', 'key' => $key, 'login' => rawurlencode($user->user_login), 'wp_lang' => 'ar'],
+            network_site_url('wp-login.php', 'login')
+        );
+        if (!OwnerWelcomeMail::send($email, $accountName, $link)) {
+            error_log('[rental-manager] the welcome email for a new owner was not sent.');
+        }
     }
 
     private static function requireSystemAdmin(): void

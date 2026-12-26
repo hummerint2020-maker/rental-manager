@@ -14,6 +14,7 @@ use RentalManager\Modules\Notifications\Domain\NotificationRule;
 use RentalManager\Modules\Notifications\Domain\NotificationRules;
 use RentalManager\Modules\Settings\Api\AccountLocales;
 use RentalManager\Modules\Settings\Api\AccountRules;
+use RentalManager\Modules\Settings\Api\DocumentIssuer;
 
 /**
  * Turns outbox events into in-app notifications (PLAN T8.1, DOMAIN §19). Staff are the account's active owners and
@@ -34,7 +35,8 @@ final class NotificationListener implements EventListener
         private readonly Clock $clock,
         private readonly NotificationChannel $channel,
         private readonly AccountLocales $locales,
-        private readonly AccountContext $context
+        private readonly AccountContext $context,
+        private readonly DocumentIssuer $issuer
     ) {
     }
 
@@ -87,7 +89,12 @@ final class NotificationListener implements EventListener
                 continue;
             }
             $locale ??= $this->locales->locale($this->context->accountId);
-            $message = EmailTemplates::render($notification, $address, $locale);
+            $message = EmailTemplates::render(
+                $notification,
+                $address,
+                $locale,
+                $this->issuer->displayName() ?? ''
+            );
             if ($message === null) {
                 continue;
             }
