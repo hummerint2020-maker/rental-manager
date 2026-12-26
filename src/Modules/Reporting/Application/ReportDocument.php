@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace RentalManager\Modules\Reporting\Application;
 
+use RentalManager\Kernel\Money\MoneyText;
+use RentalManager\Kernel\Paper\PaperPage;
+use RentalManager\Kernel\Time\DateText;
+
 /**
  * A report table as CSV and as HTML for the PDF (PLAN T10.2). CSV amounts are in major units with two decimals and
  * text that a spreadsheet would read as a formula gets a leading apostrophe; the CSV starts with a byte-order mark so
- * spreadsheets read the Arabic. The HTML escapes every value, loads nothing from outside and uses the bundled font.
+ * spreadsheets read the Arabic. In the HTML every value is escaped, the look comes from PaperPage, and dates and
+ * day counts are put in words; the CSV keeps them as they are stored so a spreadsheet can sort them.
  */
 final class ReportDocument
 {
@@ -31,46 +36,62 @@ final class ReportDocument
 
     public static function html(ReportTable $table, string $issuer, string $locale): string
     {
-        $dir = $locale === 'en' ? 'ltr' : 'rtl';
-        [$alignStart, $alignEnd] = $dir === 'rtl' ? ['right', 'left'] : ['left', 'right'];
-        $cells = static function (array $row, string $tag) use ($table): string {
-            $html = '';
-            foreach ($row as $index => $value) {
-                $end = $table->columns[$index]['end'] ?? false;
-                $text = is_int($value) ? self::money($value, $table->currency) : self::e($value ?? '');
-                $html .= '<' . $tag . ($end ? ' class="end"' : '') . '>' . $text . '</' . $tag . '>';
-            }
-            return '<tr>' . $html . '</tr>';
-        };
+        $locale = $locale === 'en' ? 'en' : 'ar';
         $head = '';
         foreach ($table->columns as $column) {
             $head .= '<th' . ($column['end'] ? ' class="end"' : '') . '>' . self::e($column['label']) . '</th>';
         }
         $body = '';
         foreach ($table->rows as $row) {
-            $body .= $cells($row, 'td');
+            $body .= '<tr>' . self::cells($table, $row, $locale) . '</tr>';
         }
         if ($table->rows === [] && $table->empty !== null) {
             $body .= '<tr><td colspan="' . count($table->columns) . '" class="muted">' . self::e($table->empty)
                 . '</td></tr>';
         }
         foreach ($table->footer as $row) {
-            $body .= $cells($row, 'th');
+            // A total's name runs over the empty cells after it instead of wrapping in the first column.
+            $span = 1;
+            while (($row[$span] ?? null) === '') {
+                ++$span;
+            }
+            $body .= '<tr class="total"><td colspan="' . $span . '">'
+                . self::e(is_string($row[0]) ? $row[0] : '') . '</td>'
+                . self::cells($table, array_slice($row, $span, null, true), $locale) . '</tr>';
         }
         $facts = '';
         foreach ($table->facts as $fact) {
-            $facts .= '<p class="muted">' . self::e($fact) . '</p>';
+            $facts .= ($facts === '' ? '' : '<br>') . self::e($fact);
         }
-        return '<html lang="' . ($locale === 'en' ? 'en' : 'ar') . '" dir="' . $dir . '"><head><style>'
-            . 'body{font-family:plexsansarabic;font-size:9.5pt;color:#17312e}'
-            . 'h1{font-size:17pt;margin:0 0 4px}.issuer{font-size:12pt;font-weight:bold}'
-            . '.muted{color:#586d68;font-size:9pt;margin:2px 0}'
-            . 'table{width:100%;border-collapse:collapse;margin-top:10px}'
-            . 'td,th{padding:4px;border-bottom:1px solid #ccd5d3;vertical-align:top}'
-            . 'th{text-align:' . $alignStart . '}.end{text-align:' . $alignEnd . ';white-space:nowrap}'
-            . '</style></head><body>'
-            . '<p class="issuer">' . self::e($issuer) . '</p><h1>' . self::e($table->title) . '</h1>' . $facts
-            . '<table><thead>' . '<tr>' . $head . '</tr></thead><tbody>' . $body . '</tbody></table></body></html>';
+        return PaperPage::html($locale, $issuer, $table->title, '', ($facts === '' ? '' : '<p class="note">' . $facts
+            . '</p>') . '<table class="rows"><thead><tr>' . $head . '</tr></thead><tbody>' . $body
+            . '</tbody></table>');
+    }
+
+    /** @param array<int, string|int|null> $row by column number */
+    private static function cells(ReportTable $table, array $row, string $locale): string
+    {
+        $html = '';
+        foreach ($row as $index => $value) {
+            $text = is_int($value)
+                ? MoneyText::format($value, $table->currency, $locale)
+                : self::inWords($value ?? '', $locale);
+            $end = $table->columns[$index]['end'] ?? false;
+            $html .= '<td' . ($end ? ' class="end"' : '') . '>' . self::e($text) . '</td>';
+        }
+        return $html;
+    }
+
+    /** A stored date, month, stretch of dates or "3 / 31" as a person reads it; any other text as it is. */
+    private static function inWords(string $value, string $locale): string
+    {
+        if (preg_match('/^(\d{4}-\d{2}-\d{2}) – (\d{4}-\d{2}-\d{2})$/D', $value, $dates) === 1) {
+            return DateText::period($dates[1], $dates[2], $locale);
+        }
+        if (preg_match('/^(\d+) \/ (\d+)$/D', $value, $days) === 1) {
+            return $days[1] . ($locale === 'en' ? ' of ' : ' من ') . $days[2];
+        }
+        return strlen($value) === 7 ? DateText::month($value, $locale) : DateText::day($value, $locale);
     }
 
     /** Minor units as a plain number with two decimals. */
@@ -79,13 +100,6 @@ final class ReportDocument
         $sign = $minor < 0 ? '-' : '';
         $minor = abs($minor);
         return $sign . intdiv($minor, 100) . '.' . str_pad((string) ($minor % 100), 2, '0', STR_PAD_LEFT);
-    }
-
-    private static function money(int $minor, string $currency): string
-    {
-        [$whole, $cents] = explode('.', ltrim(self::amount($minor), '-'));
-        $formatted = ($minor < 0 ? '-' : '') . number_format((int) $whole) . '.' . $cents;
-        return '<span dir="ltr">' . self::e($formatted . ' ' . $currency) . '</span>';
     }
 
     /** One CSV cell, quoted when it holds a separator, a quote, a space or a line break. */
@@ -102,6 +116,6 @@ final class ReportDocument
 
     private static function e(string $value): string
     {
-        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
+        return PaperPage::e($value);
     }
 }

@@ -156,7 +156,7 @@ final class StatementTest extends TestCase
             'pending' => [],
         ];
         $csv = StatementDocument::csv($statement, 'en');
-        self::assertStringStartsWith("\u{FEFF}Date,Description,Debit,Credit,Balance\n", $csv);
+        self::assertStringStartsWith("\u{FEFF}Date,Description,Due,Paid,Balance\n", $csv);
         $cell = "\"'=HYPERLINK(\"\"https://evil.example\"\")\"";
         self::assertStringContainsString('2027-01-05,' . $cell . ",750.50,,750.50\n", $csv);
         self::assertStringContainsString("2027-01-31,\"Closing balance\",750.50,0.00,750.50\n", $csv);
@@ -166,7 +166,8 @@ final class StatementTest extends TestCase
             self::assertStringNotContainsString($markup, $html);
         }
         self::assertStringContainsString('كشف حساب', $html);
-        self::assertStringContainsString('750.50 EGP', $html);
+        self::assertStringContainsString("750.50\u{A0}ج.م.", $html);
+        self::assertStringContainsString('يناير 2027', $html, 'The statement covers the whole of January.');
     }
 
     /**

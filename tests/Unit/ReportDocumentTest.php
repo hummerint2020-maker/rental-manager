@@ -36,4 +36,25 @@ final class ReportDocumentTest extends TestCase
         self::assertStringNotContainsString('Owner <b>', $html);
         self::assertStringContainsString('&lt;script&gt;', $html);
     }
+
+    public function testTheFilePutsDatesInWordsWhileTheSpreadsheetKeepsThemSortable(): void
+    {
+        $columns = array_map(
+            static fn (string $label): array => ['label' => $label, 'end' => false],
+            ['Month', 'Due', 'Contract', 'Days', 'Amount']
+        );
+        $row = ['2026-12', '2026-12-01', '2026-01-01 – 2026-12-31', '3 / 31', 700000];
+        $table = new ReportTable('تقرير', 'report', 'EGP', [], $columns, [$row], [['الإجمالي', '', '', '', 700000]]);
+
+        self::assertStringContainsString(
+            "2026-12,2026-12-01,\"2026-01-01 – 2026-12-31\",\"3 / 31\",7000.00\n",
+            ReportDocument::csv($table)
+        );
+        $html = ReportDocument::html($table, 'عقارات النيل', 'ar');
+        $words = ['ديسمبر 2026', '1 ديسمبر 2026', 'من 1 يناير إلى 31 ديسمبر 2026', '3 من 31', "7,000\u{A0}ج.م."];
+        foreach ($words as $text) {
+            self::assertStringContainsString('>' . $text . '</td>', $html);
+        }
+        self::assertStringContainsString('<td colspan="4">الإجمالي</td>', $html);
+    }
 }
