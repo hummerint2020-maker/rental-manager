@@ -15,11 +15,11 @@ final class EmailTemplates
         'ar' => [
             'submission_approved' => [
                 'تمت الموافقة على إبلاغ الدفع',
-                'تمت الموافقة على إبلاغ الدفع الذي أرسلته، وصدر لك إيصال.',
+                'تمت مراجعة إبلاغ الدفع الذي أرسلته والموافقة عليه، وصدر لك إيصال يمكنك تنزيله من التطبيق.',
             ],
             'submission_rejected' => [
                 'تم رفض إبلاغ الدفع',
-                'تم رفض إبلاغ الدفع الذي أرسلته.',
+                'لم يُقبل إبلاغ الدفع الذي أرسلته، ولم يُسجَّل المبلغ في حسابك. راجع السبب ثم أرسله من جديد.',
             ],
             'submission_clarification_requested' => [
                 'مطلوب توضيح لإبلاغ الدفع',
@@ -27,7 +27,7 @@ final class EmailTemplates
             ],
             'rent_overdue_digest' => [
                 'دفعات إيجار متأخرة',
-                'عدد دفعات الإيجار التي أصبحت متأخرة اليوم: %d. افتح التطبيق لمتابعة المستأجرين.',
+                'عدد دفعات الإيجار التي أصبحت متأخرة اليوم: %d. ستجد المتأخرين وما على كل منهم في الصفحة الرئيسية.',
             ],
             'reason' => 'السبب: ',
             'open' => 'افتح التطبيق',
@@ -36,11 +36,12 @@ final class EmailTemplates
         'en' => [
             'submission_approved' => [
                 'Your payment report was approved',
-                'The payment report you sent was approved, and a receipt was issued.',
+                'The payment report you sent was approved. Your receipt is ready to download in the app.',
             ],
             'submission_rejected' => [
                 'Your payment report was rejected',
-                'The payment report you sent was rejected.',
+                'The payment report you sent was not accepted, and nothing was added to your account. Check the '
+                    . 'reason, then send it again.',
             ],
             'submission_clarification_requested' => [
                 'A question about your payment report',
@@ -48,7 +49,7 @@ final class EmailTemplates
             ],
             'rent_overdue_digest' => [
                 'Rent payments are overdue',
-                'Rent payments that became overdue today: %d. Open the app to follow up with the renters.',
+                'Rent payments that became overdue today: %d. The Home page shows who is late and what each owes.',
             ],
             'reason' => 'Reason: ',
             'open' => 'Open the app',
@@ -76,8 +77,12 @@ final class EmailTemplates
     ];
 
     /** The email for this notification, or null when its type has no email. */
-    public static function render(Notification $notification, string $to, string $locale): ?EmailMessage
-    {
+    public static function render(
+        Notification $notification,
+        string $to,
+        string $locale,
+        string $sender = ''
+    ): ?EmailMessage {
         $locale = $locale === 'en' ? 'en' : 'ar';
         $text = self::TEXT[$locale];
         $lines = $text[$notification->type] ?? null;
@@ -91,14 +96,15 @@ final class EmailTemplates
         if (is_string($reason) && isset(self::REASONS[$locale][$reason])) {
             $paragraphs[] = $text['reason'] . self::REASONS[$locale][$reason];
         }
-        $paragraphs[] = $text['footer'];
         return new EmailMessage(
             $to,
             $locale,
             $subject,
             $paragraphs,
             self::path($notification),
-            $text['open']
+            $text['open'],
+            $sender,
+            $text['footer']
         );
     }
 
