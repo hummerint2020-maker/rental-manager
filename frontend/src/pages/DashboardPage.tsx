@@ -11,12 +11,12 @@ import {
   Wrench,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { api } from '../api';
+import { api, apiPage } from '../api';
 import { FirstSteps } from '../components/FirstSteps';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { Badge, PageHeader } from '../components/ui/page';
-import { formatMoney, type Money } from '../contracts';
+import { formatMoney, type Contract, type Money } from '../contracts';
 import { useI18n, type MessageKey } from '../i18n';
 import { cn } from '../lib/utils';
 import { useMe } from '../me';
@@ -57,6 +57,14 @@ function Figures() {
   const can = (permission: string) => permissions.includes(permission);
   const money = (value: Money) => formatMoney(value, locale);
   const data = dashboard.data;
+  const quiet = data?.kpis.units_rented === 0 && data.kpis.overdue.amount === 0 && data.kpis.held_deposits.amount === 0;
+  // A contract that starts next month rents nothing yet, but its account is past its first steps.
+  const running = useQuery({
+    queryKey: ['contracts', 'active', 'any'],
+    queryFn: () => apiPage<Contract>('contracts?status=active&per_page=1'),
+    enabled: quiet && can('contracts.manage'),
+    meta: { silent: true },
+  });
   if (!data) {
     return (
       <section className="flex flex-col gap-4">
@@ -72,7 +80,7 @@ function Figures() {
   const attention = data.attention.filter((item) => can(attentionItems[item.kind].permission));
   // The dashboard answer holds only the five largest charges; the report has them all, so a renter's sum is whole.
   const overdue = report?.rows ?? data.overdue;
-  if (kpis.units_rented === 0 && kpis.overdue.amount === 0 && kpis.held_deposits.amount === 0 && can('contracts.manage')) {
+  if (quiet && can('contracts.manage') && running.data?.meta.total === 0) {
     // Nothing is running yet: figures of zero would only bury the first steps.
     return (
       <section className="flex max-w-3xl flex-col gap-5">

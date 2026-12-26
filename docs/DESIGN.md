@@ -34,7 +34,8 @@ screen that needs something else adds it here first. Ahmed approved the look on 
   Units, plus, Renters and More; More lists every page.
 - Renters: a bottom bar of five at most; the rest is under More.
 - No page scrolls sideways at 360px. `tests/phone.spec.ts` checks the pages with the longest rows.
-- In a form the main button comes first and Cancel after it, both at the start side.
+- In a form the main button comes first and Cancel after it, both at the start side. In a form of several steps Back comes
+  first, on the side it leads to.
 
 ## Words and figures
 

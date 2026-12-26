@@ -14,11 +14,11 @@ export function FirstSteps({ units }: { units: number }) {
   const { t } = useI18n();
   const renters = useQuery({ queryKey: ['renters', 'any'], queryFn: () => apiPage<Renter>('renters?per_page=1') });
   const drafts = useQuery({ queryKey: ['contracts', 'draft', 'any'], queryFn: () => apiPage<Contract>('contracts?status=draft&per_page=1') });
-  if (!renters.data || !drafts.data) return null;
-  const draft = drafts.data.data[0];
+  if (renters.isPending || drafts.isPending) return null;
+  const draft = drafts.data?.data[0];
   const steps: { title: MessageKey; hint: MessageKey; action: MessageKey; to: string; done: boolean }[] = [
     { title: 'firstUnit', hint: 'firstUnitHint', action: 'addUnit', to: '/units/new', done: units > 0 },
-    { title: 'firstRenter', hint: 'firstRenterHint', action: 'addRenter', to: '/renters/new', done: renters.data.meta.total > 0 },
+    { title: 'firstRenter', hint: 'firstRenterHint', action: 'addRenter', to: '/renters/new', done: (renters.data?.meta.total ?? 0) > 0 },
     draft
       ? { title: 'firstContract', hint: 'firstDraftHint', action: 'openDraft', to: `/contracts/${draft.id}`, done: false }
       : { title: 'firstContract', hint: 'firstContractHint', action: 'newContract', to: '/contracts/new', done: false },

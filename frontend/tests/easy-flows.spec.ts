@@ -135,6 +135,7 @@ test('a new account is led from its first unit to its first contract', async ({ 
   let units = 0;
   const draft = { id: CONTRACT, status: 'draft', state: 'draft', unit: null, renter: null };
   let drafts: unknown[] = [];
+  let active: unknown[] = [];
   await mockApi(page, {
     'GET me': reader,
     'GET dashboard': () => ({
@@ -150,7 +151,7 @@ test('a new account is led from its first unit to its first contract', async ({ 
       },
     }),
     'GET renters': () => list([]),
-    'GET contracts': () => list(drafts),
+    'GET contracts': (request) => list(new URL(request.url()).searchParams.get('status') === 'active' ? active : drafts),
   });
   await page.goto('/app/');
   const steps = page.getByTestId('first-steps');
@@ -162,6 +163,11 @@ test('a new account is led from its first unit to its first contract', async ({ 
   drafts = [draft];
   await page.reload();
   await expect(steps.getByText(ar.firstDraftHint)).toBeVisible();
+  // A contract that starts later rents nothing yet, but the first steps are behind.
+  active = [{ ...draft, status: 'active', state: 'upcoming' }];
+  await page.reload();
+  await expect(page.getByTestId('kpi-units')).toBeVisible();
+  await expect(steps).toHaveCount(0);
 });
 
 test('an accountant is not asked to do what they cannot open', async ({ page }) => {
