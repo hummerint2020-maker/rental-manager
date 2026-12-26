@@ -1,11 +1,42 @@
 {
+  "_alert-dialog-kAVZD7U2.js": {
+    "file": "assets/alert-dialog-kAVZD7U2.js",
+    "name": "alert-dialog",
+    "imports": [
+      "index.html"
+    ]
+  },
   "index.html": {
-    "file": "assets/index-DPerVTub.js",
+    "file": "assets/index-xzElPYZ7.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
+    "dynamicImports": [
+      "src/areas/RenterArea.tsx",
+      "src/areas/StaffArea.tsx"
+    ],
     "css": [
-      "assets/index-De5HufwX.css"
+      "assets/index-H9x2DNZJ.css"
+    ]
+  },
+  "src/areas/RenterArea.tsx": {
+    "file": "assets/RenterArea-BjB-bCkt.js",
+    "name": "RenterArea",
+    "src": "src/areas/RenterArea.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html",
+      "_alert-dialog-kAVZD7U2.js"
+    ]
+  },
+  "src/areas/StaffArea.tsx": {
+    "file": "assets/StaffArea-Bc3S4Qd2.js",
+    "name": "StaffArea",
+    "src": "src/areas/StaffArea.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html",
+      "_alert-dialog-kAVZD7U2.js"
     ]
   }
 }

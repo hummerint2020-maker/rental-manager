@@ -63,6 +63,17 @@ The page never forces the shared queue to run or changes cron settings. This pro
 not external cron configuration: the async runner can also execute the canary. This control-plane
 diagnostic is separate from tenant jobs/context; the reversible decision is in QUESTIONS.md.
 
+## Speed on shared hosting
+
+The app's script, styles and fonts are sent compressed and kept by the browser where the server is Apache or LiteSpeed,
+through `build/.htaccess` and `assets/fonts/.htaccess`; both only use directives WordPress's own `.htaccess` already
+needs (`FileInfo`). Built files carry a hash of their content in their name, so an update is never hidden by an old
+copy: `/app/*` itself is never cached and names the new files. On Nginx, compress `application/javascript`, `text/css`
+and `font/ttf`, and send `Cache-Control: public, max-age=31536000, immutable` for `build/assets/`.
+
+To check a site, open the app twice with the browser's Network tab open: the second time the script should come from
+the browser's own cache, and the first time its transferred size should be about a third of its full size.
+
 ## PDF spike
 
 On real hosting, use **Download sample PDF** on System Health. This works with the runtime

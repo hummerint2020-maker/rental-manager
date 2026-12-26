@@ -1,0 +1,12 @@
+# Apache and LiteSpeed only; other servers ignore this file (see docs/HOSTING.md).
+# The font names carry no hash, so they are kept for a month and then checked again.
+<IfModule mod_headers.c>
+  <FilesMatch "\.ttf$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+</IfModule>
+<IfModule mod_deflate.c>
+  <FilesMatch "\.ttf$">
+    SetOutputFilter DEFLATE
+  </FilesMatch>
+</IfModule>

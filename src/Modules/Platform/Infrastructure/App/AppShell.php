@@ -118,7 +118,13 @@ final class AppShell
         ];
     }
 
-    /** @return array{scripts: list<string>, styles: list<string>, fonts: array{regular: string, bold: string}} */
+    /**
+     * The entry script with its styles, and the files the entry needs at once, so the browser asks for all of them
+     * together instead of finding them one after the other.
+     *
+     * @return array{scripts: list<string>, preloads: list<string>, styles: list<string>,
+     *     fonts: array{regular: string, bold: string}}
+     */
     public function assets(): array
     {
         $build = dirname($this->pluginFile) . '/build/';
@@ -136,19 +142,37 @@ final class AppShell
                 $styles[] = $url($css);
             }
         }
+        $preloads = [];
+        foreach ((array) ($entry['imports'] ?? []) as $import) {
+            $file = is_string($import) ? ($manifest[$import]['file'] ?? null) : null;
+            if (is_string($file)) {
+                $preloads[] = $url($file);
+            }
+        }
         // The PDF face, served from assets/fonts so the package carries one copy (PLAN T0.8).
         $fonts = [
             'regular' => plugins_url('assets/fonts/IBMPlexSansArabic-Regular.ttf', $plugin),
             'bold' => plugins_url('assets/fonts/IBMPlexSansArabic-Bold.ttf', $plugin),
         ];
-        return ['scripts' => [$url($entry['file'])], 'styles' => $styles, 'fonts' => $fonts];
+        return [
+            'scripts' => [$url($entry['file'])],
+            'preloads' => $preloads,
+            'styles' => $styles,
+            'fonts' => $fonts,
+        ];
     }
 
     private function notice(string $message): string
     {
-        return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'
-            . esc_html__('Rental Manager', 'rental-manager') . '</title></head><body><p>'
-            . esc_html($message) . '</p></body></html>';
+        // Asked for again by itself: an update takes seconds, and nobody should have to guess when it is over.
+        return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+            . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            . '<meta http-equiv="refresh" content="15"><title>' . esc_html__('Rental Manager', 'rental-manager')
+            . '</title></head><body style="margin:0;background:#f4f6f5;color:#475569;'
+            . 'font:16px/1.7 Tahoma,Arial,sans-serif"><div style="box-sizing:border-box;min-height:100vh;padding:24px;'
+            . 'display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">'
+            . '<strong style="font-size:20px;color:#0d3b37">' . esc_html__('Rental Manager', 'rental-manager')
+            . '</strong><p>' . esc_html($message) . '</p></div></body></html>';
     }
 
     private static function path(string $url): string
