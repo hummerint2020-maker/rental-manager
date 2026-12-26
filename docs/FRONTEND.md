@@ -41,6 +41,8 @@ is missing, it answers 503 with `Retry-After: 60` and a short Arabic notice. The
   (a select for other staff), remove with a confirm dialog, invite a manager by email or mobile (the link is
   shown once, with Copy), and pending invitations with revoke. `/invite#<token>` accepts an invitation. `/forgot`
   replaces a forgotten password with an emailed code.
+- A renter's page opens with what is overdue, for members with `reports.view`. Owners and managers can remind the renter
+  from their own WhatsApp: a dialog holds the message (`src/reminder.ts`) and a `wa.me` link to the renter's mobile.
 - Owners and managers see Units (`/units`, needs `units.view`): search by name, type and status filters, a
   "show archived" switch and paging, all kept in the address so Back returns to the same list. `/units/new`
   (needs `units.manage`) adds a unit; `/units/<id>` shows the details card, edit in place, archive with a
