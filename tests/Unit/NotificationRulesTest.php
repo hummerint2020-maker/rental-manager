@@ -19,6 +19,7 @@ use RentalManager\Modules\Notifications\Domain\Notification;
 use RentalManager\Modules\Settings\Api\AccountLocales;
 use RentalManager\Modules\Settings\Api\AccountRules;
 use RentalManager\Modules\Settings\Api\AccountRuleSet;
+use RentalManager\Modules\Settings\Api\DocumentIssuer;
 
 /** Which members an outbox event notifies, with which dedupe key and display data (PLAN T8.1, DOMAIN §19). */
 final class NotificationRulesTest extends TestCase
@@ -54,6 +55,7 @@ final class NotificationRulesTest extends TestCase
             $mail->to, $mail->locale, $mail->subject, $mail->appPath,
         ]);
         self::assertContains('السبب: لم يصل المبلغ', $mail->paragraphs);
+        self::assertSame('عقارات النيل', $mail->sender, 'The renter sees which landlord wrote.');
         self::assertSame([700], $this->emailed->getArrayCopy());
 
         $this->listener()->handle('E7', 'submission.rejected', $event);
@@ -235,6 +237,22 @@ final class NotificationRulesTest extends TestCase
         // 23:30 UTC on the 16th is already the 17th in Cairo.
         $clock = new FrozenClock(new DateTimeImmutable('2026-12-16T23:30:00Z'));
         $context = new AccountContext(1, null, null, 'system', 'job');
-        return new NotificationListener($store, $recipients, $rules, $clock, $channel, $locales, $context);
+        $issuer = new class implements DocumentIssuer {
+            public function receiptPrefix(): string
+            {
+                return 'RCPT-';
+            }
+
+            public function displayName(): ?string
+            {
+                return 'عقارات النيل';
+            }
+
+            public function locale(): string
+            {
+                return 'ar';
+            }
+        };
+        return new NotificationListener($store, $recipients, $rules, $clock, $channel, $locales, $context, $issuer);
     }
 }
