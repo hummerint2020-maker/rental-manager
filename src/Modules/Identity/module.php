@@ -294,6 +294,14 @@ return new ModuleDefinition(
             public: true,
             rateLimit: new RateLimit(10, 60)
         ),
+        new Route(
+            'POST',
+            '/auth/password',
+            AuthController::class,
+            'resetPassword',
+            public: true,
+            rateLimit: new RateLimit(10, 60)
+        ),
         new Route('POST', '/auth/logout', AuthController::class, 'logout', public: true),
     ],
     hooks: static function (Container $root): void {

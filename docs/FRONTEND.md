@@ -39,7 +39,8 @@ is missing, it answers 503 with `Retry-After: 60` and a short Arabic notice. The
   refreshes `/me` after saving so a new account language applies at once. The logo card shows, replaces and removes
   the picture printed on receipts, statements and reports. The users card lists members with their role
   (a select for other staff), remove with a confirm dialog, invite a manager by email or mobile (the link is
-  shown once, with Copy), and pending invitations with revoke. `/invite#<token>` accepts an invitation.
+  shown once, with Copy), and pending invitations with revoke. `/invite#<token>` accepts an invitation. `/forgot`
+  replaces a forgotten password with an emailed code.
 - Owners and managers see Units (`/units`, needs `units.view`): search by name, type and status filters, a
   "show archived" switch and paging, all kept in the address so Back returns to the same list. `/units/new`
   (needs `units.manage`) adds a unit; `/units/<id>` shows the details card, edit in place, archive with a

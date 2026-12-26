@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Navigate, useLocation, useNavigate, type To } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, type To } from 'react-router-dom';
 import { ApiError, api, setNonce } from '../api';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -93,6 +93,13 @@ export function LoginPage() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
               />
+              <Link
+                to="/forgot"
+                state={{ identifier }}
+                className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline"
+              >
+                {t('forgotLink')}
+              </Link>
             </div>
           ) : codeSent ? (
             <div>

@@ -6,6 +6,7 @@ import { toLocale, useI18n } from './i18n';
 import { ME_KEY, useMe } from './me';
 import { AccountPicker, NoAccess } from './pages/AccountPicker';
 import { AcceptInvitePage } from './pages/AcceptInvitePage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { LoginPage } from './pages/LoginPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { VerifyReceiptPage } from './pages/VerifyReceiptPage';
@@ -16,6 +17,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot" element={<ForgotPasswordPage />} />
       <Route path="/invite" element={<AcceptInvitePage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/verify/:token" element={<VerifyReceiptPage />} />

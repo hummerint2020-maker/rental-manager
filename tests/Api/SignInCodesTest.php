@@ -9,6 +9,7 @@ use RentalManager\Kernel\Kernel;
 use RentalManager\Tests\Support\DatabaseTestCase;
 use RentalManager\Tests\Support\World;
 use WP_REST_Request;
+use WP_Session_Tokens;
 
 /** Sign-in with a one-time code (PLAN T12.4). */
 final class SignInCodesTest extends DatabaseTestCase
@@ -168,6 +169,99 @@ final class SignInCodesTest extends DatabaseTestCase
         }
         [$status] = $this->call('/auth/code', ['identifier' => 'nobody@example.test']);
         self::assertSame(429, $status);
+    }
+
+    public function testAForgottenPasswordIsReplacedWithACodeAndEverySessionEnds(): void
+    {
+        $user = $this->world->a->user('manager');
+        wp_set_password('the old password', $user);
+        WP_Session_Tokens::get_instance($user)->create(time() + 3600);
+        $ask = ['identifier' => $this->email, 'for_password' => true, 'locale' => 'en'];
+        [$status, $body] = $this->call('/auth/code', $ask);
+        self::assertSame([202, ['sent' => true]], [$status, $body['data']]);
+        self::assertSame('Your Rental Manager password code', $this->mails[0]['subject']);
+        $code = $this->code();
+
+        $new = ['identifier' => $this->email, 'code' => $code, 'password' => ' new password ', 'locale' => 'en'];
+        [$status, $body] = $this->call('/auth/password', ['password' => 'short'] + $new);
+        self::assertSame([400, 'too_short'], [$status, $body['error']['details']['fields']['password']]);
+        self::assertTrue(wp_check_password('the old password', $this->hash($user), $user));
+
+        [$status, $body] = $this->call('/auth/password', $new);
+        self::assertSame(200, $status, 'A short password does not spend the code.');
+        self::assertNotSame('', $body['data']['nonce']);
+        self::assertSame($user, get_current_user_id());
+        self::assertCount(1, WP_Session_Tokens::get_instance($user)->get_all(), 'Only the new session is left.');
+        self::assertCount(2, $this->mails);
+        self::assertSame($this->email, $this->mails[1]['to']);
+        self::assertSame('Your Rental Manager password was changed', $this->mails[1]['subject']);
+        self::assertStringNotContainsString('new password ', (string) $this->mails[1]['message']);
+
+        wp_set_current_user(0);
+        [$status] = $this->call('/auth/password', ['password' => 'another password'] + $new);
+        self::assertSame(401, $status, 'The code works once.');
+        [$status] = $this->call('/auth/login', ['identifier' => $this->email, 'password' => 'the old password']);
+        self::assertSame(401, $status);
+        [$status] = $this->call('/auth/login', ['identifier' => $this->email, 'password' => ' new password ']);
+        self::assertSame(200, $status, 'The password is kept as typed.');
+    }
+
+    public function testAForgottenPasswordTellsNothingAboutLoginsAndKeepsTheirLimits(): void
+    {
+        $user = $this->world->a->user('manager');
+        wp_set_password('the old password', $user);
+        foreach ([$this->email, 'nobody@example.test'] as $login) {
+            [$status, $body] = $this->call('/auth/code', ['identifier' => $login, 'for_password' => true]);
+            self::assertSame([202, ['sent' => true]], [$status, $body['data']], $login);
+        }
+        self::assertCount(1, $this->mails);
+        $code = $this->code();
+        $wrong = str_pad((string) (((int) $code + 1) % 1000000), 6, '0', STR_PAD_LEFT);
+        $try = ['code' => $wrong, 'password' => 'a new password'];
+        for ($count = 0; $count < 5; ++$count) {
+            [$status, $body] = $this->call('/auth/password', ['identifier' => $this->email] + $try);
+            self::assertSame([401, 'invalid_code'], [$status, $body['error']['code']]);
+        }
+        $nobody = ['identifier' => 'nobody@example.test'];
+        [$status, $body] = $this->call('/auth/password', $nobody + $try);
+        self::assertSame([401, 'invalid_code'], [$status, $body['error']['code']]);
+        for ($count = 0; $count < 4; ++$count) {
+            [$status] = $this->call('/auth/code/verify', $nobody + ['code' => $wrong]);
+            self::assertSame(401, $status);
+        }
+        [$status] = $this->call('/auth/password', $nobody + $try);
+        self::assertSame(429, $status, 'An unknown login locks like a real one, on one count with signing in.');
+
+        // The right code is refused too while the login is locked, for signing in as well.
+        $right = ['identifier' => $this->email, 'code' => $code, 'password' => 'a new password'];
+        [$status] = $this->call('/auth/password', $right);
+        self::assertSame(429, $status);
+        [$status] = $this->call('/auth/code/verify', ['identifier' => $this->email, 'code' => $code]);
+        self::assertSame(429, $status);
+        self::assertTrue(wp_check_password('the old password', $this->hash($user), $user));
+        self::assertSame(0, get_current_user_id());
+    }
+
+    public function testAFailedEmailGivesTheSameAnswerAsAnUnknownLogin(): void
+    {
+        $broken = static fn (): bool => false;
+        add_filter('pre_wp_mail', $broken, 20);
+        $log = (string) ini_set('error_log', '/dev/null');
+        try {
+            [$status, $body] = $this->call('/auth/code', ['identifier' => $this->email, 'for_password' => true]);
+        } finally {
+            ini_set('error_log', $log);
+            remove_filter('pre_wp_mail', $broken, 20);
+        }
+        self::assertSame([202, ['sent' => true]], [$status, $body['data']]);
+    }
+
+    private function hash(int $user): string
+    {
+        clean_user_cache($user);
+        $found = get_userdata($user);
+        self::assertNotFalse($found);
+        return $found->user_pass;
     }
 
     private function code(): string
