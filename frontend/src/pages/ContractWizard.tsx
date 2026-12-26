@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, CalendarCheck, Plus, Save, Trash2 } from 'lucide-react';
 import { api, apiOnce, apiPage, ApiError } from '../api';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
+import { Disclosure } from '../components/ui/disclosure';
 import { PageHeader, Problem } from '../components/ui/page';
 import { Input, Textarea } from '../components/ui/input';
 import { Label } from '../components/ui/label';
@@ -26,18 +27,19 @@ import {
   type LateFeeType,
 } from '../contracts';
 import { useI18n, type MessageKey } from '../i18n';
+import { addForContract } from '../lib/contract-return';
 import { messageOf } from '../lib/errors';
 import { FieldError, fieldErrors } from '../lib/fields';
+import { cn } from '../lib/utils';
 import { useMe } from '../me';
 import type { Renter } from '../renters';
-import type { Unit } from '../units';
+import { today } from '../payments';
+import { statusLabels, type Unit } from '../units';
 import { NotFound } from './Screens';
 
 const STEPS: MessageKey[] = [
   'contractStepParties',
   'contractStepTerms',
-  'contractStepOpening',
-  'contractStepDocuments',
   'contractStepReview',
 ];
 
@@ -116,26 +118,44 @@ function fromContract(contract: ContractDetail): [Terms, Opening] {
 
 /** The step a server field error belongs to, so the wizard can go back to it. */
 function stepOf(field: string): number {
-  if (field === 'unit_id' || field === 'renter_id') return 0;
-  return field.startsWith('opening_balance') ? 2 : 1;
+  return field === 'unit_id' || field === 'renter_id' ? 0 : 1;
 }
 
-/** New contract, or a draft to edit (PLAN T4.6): parties → terms and preview → opening balance → documents → review. */
+const EXTRAS = ['due_day', 'grace_days', 'late_fee_type', 'late_fee_value', 'increase_type', 'increase_value', 'terms'];
+const isEarlier = (field: string) => field === 'tracking_start_date' || field.startsWith('opening_balance');
+
+/** The last day of a year that starts on this date: how most contracts end. */
+function yearFrom(start: string): string {
+  const [year, month, day] = start.split('-').map(Number);
+  if (!year || year < 1000 || !month || !day) return '';
+  return new Date(Date.UTC(year + 1, month - 1, day - 1)).toISOString().slice(0, 10);
+}
+
+/** New contract, or a draft to edit (PLAN T4.6): parties → terms → review with the schedule. */
 export function ContractWizard({ contract }: { contract?: ContractDetail }) {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
   const client = useQueryClient();
   const [params] = useSearchParams();
-  const currency = useMe().data?.current?.currency ?? 'EGP';
+  const member = useMe().data?.current;
+  const currency = member?.currency ?? 'EGP';
+  const canAddUnit = !contract && (member?.permissions.includes('units.manage') ?? false);
+  const canAddRenter = !contract && (member?.permissions.includes('renters.manage') ?? false);
   const [initialTerms, initialOpening] = contract
     ? fromContract(contract)
-    : [{ ...EMPTY, unit_id: params.get('unit') ?? '' }, { arrears: [], deposit_held: '', credit: '' }];
+    : [{ ...EMPTY, unit_id: params.get('unit') ?? '', renter_id: params.get('renter') ?? '' }, { arrears: [], deposit_held: '', credit: '' }];
   const [step, setStep] = useState(0);
   const [values, setValues] = useState<Terms>(initialTerms);
   const [opening, setOpening] = useState<Opening>(initialOpening);
   const [errors, setErrors] = useState<Errors>({});
   const [problem, setProblem] = useState<string | null>(null);
   const [preview, setPreview] = useState<ChargeLine[] | null>(null);
+  const [extras, setExtras] = useState(
+    () => initialTerms.late_fee_type !== 'none' || initialTerms.increase_type !== 'none' || initialTerms.due_day !== '' || initialTerms.terms !== '',
+  );
+  const [earlier, setEarlier] = useState(
+    () => initialTerms.tracking_start_date !== '' || initialOpening.arrears.length > 0 || initialOpening.deposit_held !== '' || initialOpening.credit !== '',
+  );
   const [savedId, setSavedId] = useState<string | null>(contract?.id ?? null);
 
   const units = useQuery({ queryKey: ['units', 'picker'], queryFn: () => apiPage<Unit>('units?per_page=100') });
@@ -145,6 +165,21 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
   const set = <K extends keyof Terms>(field: K, value: Terms[K]) => {
     setValues((current) => ({ ...current, [field]: value }));
     setPreview(null);
+  };
+  const setStart = (start: string) => {
+    setValues((current) => {
+      // Follows the start date until staff choose an end of their own.
+      const follows = current.end_date === '' || current.end_date === yearFrom(current.start_date);
+      return { ...current, start_date: start, end_date: follows ? yearFrom(start) : current.end_date };
+    });
+    setPreview(null);
+    if (start !== '' && start < `${today().slice(0, 7)}-01`) setEarlier(true);
+  };
+  const show = (found: Errors) => {
+    setErrors(found);
+    const names = Object.keys(found);
+    if (names.some((name) => EXTRAS.includes(name))) setExtras(true);
+    if (names.some(isEarlier)) setEarlier(true);
   };
 
   /** The request body, or the fields that are not numbers. */
@@ -208,7 +243,7 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
   const showFailure = (error: unknown) => {
     const fields = fieldErrors(error, t);
     if (fields) {
-      setErrors(fields);
+      show(fields);
       setStep(Math.min(...Object.keys(fields).map(stepOf)));
     } else {
       setProblem(messageOf(error, t('somethingWrong')));
@@ -220,6 +255,7 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
     onSuccess: (lines) => {
       setPreview(lines);
       setErrors({});
+      setStep(2);
     },
     onError: showFailure,
     meta: { silent: true },
@@ -262,35 +298,26 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
       if (Object.keys(bad).length === 0) setStep(1);
       return;
     }
-    if (step === 1) {
-      const [body, bad] = termsBody();
-      setErrors(bad);
-      if (Object.keys(bad).length > 0) return;
-      if (preview === null) {
-        check.mutate(body);
-        return;
-      }
-      setStep(2);
-      return;
-    }
-    if (step === 2) {
-      const [, bad] = openingBody();
-      setErrors(bad);
-      if (Object.keys(bad).length === 0) setStep(3);
-      return;
-    }
-    setStep(step + 1);
+    const [body, bad] = termsBody();
+    const [, badOpening] = openingBody();
+    const found = { ...bad, ...badOpening };
+    show(found);
+    if (Object.keys(found).length === 0) check.mutate(body);
   };
 
+  const chosen = { unit: values.unit_id, renter: values.renter_id };
+  // Empty units first: they are what a new contract is usually for.
+  const pickable = [...(units.data?.data ?? [])].sort((a, b) => Number(b.status === 'available') - Number(a.status === 'available'));
   const unitName = units.data?.data.find((unit) => unit.id === values.unit_id)?.name ?? contract?.unit?.name ?? '—';
   const renterName =
     renters.data?.data.find((renter) => renter.id === values.renter_id)?.full_name ?? contract?.renter?.name ?? '—';
-  const field = (name: string, label: string, control: ReactNode, hint?: string) => (
+  const field = (name: string, label: string, control: ReactNode, hint?: string, after?: ReactNode) => (
     <div>
       <Label htmlFor={`contract-${name}`}>{label}</Label>
       {control}
       {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
       <FieldError id={`contract-${name}-error`} message={errors[name]} />
+      {after}
     </div>
   );
   const aria = (name: string) => ({
@@ -315,12 +342,12 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
         title={contract ? t('editContract') : t('newContract')}
         back={contract ? { to: `/contracts/${contract.id}`, label: t('back') } : { to: '/contracts', label: t('contracts') }}
       />
-      <ol className="flex flex-wrap gap-2 text-sm" aria-label={t('contractSteps')}>
+      <ol className="grid grid-cols-3 gap-2 text-xs sm:text-sm" aria-label={t('contractSteps')}>
         {STEPS.map((key, index) => (
           <li
             key={key}
             aria-current={index === step ? 'step' : undefined}
-            className={`rounded-full px-3 py-1 ${index === step ? 'bg-brand-700 text-white' : index < step ? 'bg-brand-50 text-brand-800' : 'bg-slate-100 text-slate-600'}`}
+            className={cn('border-t-4 pt-2', index <= step ? 'border-brand-700' : 'border-slate-200', index === step ? 'font-bold text-brand-900' : 'text-slate-600')}
           >
             {index + 1}. {t(key)}
           </li>
@@ -337,12 +364,14 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
               t('contractUnit'),
               <Select value={values.unit_id} onChange={(event) => set('unit_id', event.target.value)} {...aria('unit_id')}>
                 <option value="">{t('choose')}</option>
-                {(units.data?.data ?? []).map((unit) => (
+                {pickable.map((unit) => (
                   <option key={unit.id} value={unit.id}>
-                    {unit.name}
+                    {unit.status === 'available' ? unit.name : `${unit.name} (${t(statusLabels[unit.status])})`}
                   </option>
                 ))}
               </Select>,
+              undefined,
+              canAddUnit ? <AddLink to={addForContract('/units/new', chosen)} label={t('addUnit')} /> : null,
             )}
             {field(
               'renter_id',
@@ -355,6 +384,8 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
                   </option>
                 ))}
               </Select>,
+              undefined,
+              canAddRenter ? <AddLink to={addForContract('/renters/new', chosen)} label={t('addRenter')} /> : null,
             )}
           </div>
         ) : null}
@@ -362,8 +393,12 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
         {step === 1 ? (
           <>
             <div className="grid gap-4 sm:grid-cols-2">
-              {field('start_date', t('contractStart'), text('start_date', 'date'))}
-              {field('end_date', t('contractEnd'), text('end_date', 'date'))}
+              {field(
+                'start_date',
+                t('contractStart'),
+                <Input type="date" dir="ltr" value={values.start_date} onChange={(event) => setStart(event.target.value)} {...aria('start_date')} />,
+              )}
+              {field('end_date', t('contractEnd'), text('end_date', 'date'), t('contractEndHint'))}
               {field('rent', `${t('contractRent')} (${currency})`, text('rent', 'text', 'decimal'))}
               {field(
                 'frequency',
@@ -376,15 +411,12 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
                   ))}
                 </Select>,
               )}
+              {field('deposit', `${t('contractDeposit')} (${currency})`, text('deposit', 'text', 'decimal'))}
+            </div>
+            <Disclosure id="contract-extras" title={t('contractExtras')} hint={t('contractExtrasHint')} open={extras} onToggle={setExtras}>
+              <div className="grid gap-4 sm:grid-cols-2">
               {field('due_day', t('contractDueDay'), text('due_day', 'text', 'numeric'), t('contractDueDayHint'))}
               {field('grace_days', t('contractGraceDays'), text('grace_days', 'text', 'numeric'), t('contractGraceDaysHint'))}
-              {field('deposit', `${t('contractDeposit')} (${currency})`, text('deposit', 'text', 'decimal'))}
-              {field(
-                'tracking_start_date',
-                t('contractTrackingStart'),
-                text('tracking_start_date', 'date'),
-                t('contractTrackingStartHint'),
-              )}
               {field(
                 'late_fee_type',
                 t('contractLateFee'),
@@ -443,14 +475,18 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
                   />,
                 )}
               </div>
-            </div>
-            {preview ? <SchedulePreview lines={preview} /> : <p className="text-sm text-slate-600">{t('contractPreviewHint')}</p>}
-          </>
-        ) : null}
-
-        {step === 2 ? (
-          <div className="flex flex-col gap-4">
-            <p className="text-sm text-slate-600">{t('openingBalanceHint')}</p>
+              </div>
+            </Disclosure>
+            <Disclosure id="contract-earlier" title={t('contractEarlier')} hint={t('contractEarlierHint')} open={earlier} onToggle={setEarlier}>
+              <div className="grid gap-4 sm:grid-cols-2">
+              {field(
+                'tracking_start_date',
+                t('contractTrackingStart'),
+                text('tracking_start_date', 'date'),
+                t('contractTrackingStartHint'),
+              )}
+              </div>
+              <p className="text-sm text-slate-600">{t('openingBalanceHint')}</p>
             <h3 className="font-bold">{t('openingArrears')}</h3>
             {opening.arrears.map((line, index) => (
               <fieldset key={index} className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
@@ -523,12 +559,12 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
                 </div>
               ))}
             </div>
-          </div>
+            </Disclosure>
+          </>
         ) : null}
 
-        {step === 3 ? <p className="text-sm text-slate-600">{t('contractDocumentsLater')}</p> : null}
-
-        {step === 4 ? (
+        {step === 2 ? (
+          <>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-4 text-sm sm:grid-cols-2">
             <Fact label={t('contractUnit')} value={unitName} />
             <Fact label={t('contractRenter')} value={renterName} />
@@ -546,6 +582,8 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
               value={openingBody()[2] ? t('none') : `${opening.arrears.length} ${t('openingArrears')}`}
             />
           </dl>
+          {preview ? <SchedulePreview lines={preview} /> : null}
+          </>
         ) : null}
 
         {problem ? <Problem>{problem}</Problem> : null}
@@ -563,7 +601,7 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
           )}
           {step < STEPS.length - 1 ? (
             <Button type="button" onClick={next} disabled={check.isPending}>
-              {step === 1 && preview === null ? t('previewSchedule') : t('next')}
+              {step === 1 ? t('contractToReview') : t('next')}
               <ArrowRight className="size-4 rtl:-scale-x-100" aria-hidden />
             </Button>
           ) : (
@@ -584,6 +622,16 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
   );
 }
 
+/** Beside a picker: add what is missing and come back with it chosen. */
+function AddLink({ to, label }: { to: string; label: string }) {
+  return (
+    <Link to={to} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand-800 hover:underline">
+      <Plus className="size-4" aria-hidden />
+      {label}
+    </Link>
+  );
+}
+
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div>
@@ -598,7 +646,7 @@ export function SchedulePreview({ lines }: { lines: ChargeLine[] }) {
   const { t, locale } = useI18n();
   return (
     <div className="overflow-x-auto">
-<table className="rm-table">
+      <table className="rm-table">
         <caption>{t('schedulePreview')}</caption>
         <thead>
           <tr>

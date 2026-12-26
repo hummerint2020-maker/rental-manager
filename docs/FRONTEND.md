@@ -51,6 +51,17 @@ is missing, it answers 503 with `Retry-After: 60` and a short Arabic notice. The
   keeps the number only in that card's state until Hide or leaving the page. The portal card shows the
   derived status and, for `renters.manage`, creates an invite link (shown once, with Copy) when the renter
   has a mobile or email. Renters themselves keep their own home screen; a renter profile page comes later.
+- Recording a payment (`payments.approve`) starts from the plus, the home page or a renter. `/payments/new` asks who
+  paid, late renters first; `/renters/<id>/payment` offers the usual amounts (all that is due, the oldest charge,
+  everything open) and shows which charges the amount will cover, oldest first, as the server allocates it. The
+  request still leaves the split to the server unless staff choose the charges themselves.
+- The contract wizard has three steps: the unit and renter, the rent and period, and a review with the schedule the
+  server calculated. The end date follows the start by a year until staff change it. Rarely used terms, and what a
+  contract that began before the app needs (tracking date, earlier amounts), are folded; a field the server rejects
+  unfolds its part. A missing unit or renter is added from the picker and comes back chosen
+  (`lib/contract-return.ts`, `?for=contract`).
+- An account with nothing running yet sees three first steps on the home page (`components/FirstSteps.tsx`): unit,
+  renter, contract.
 - Owners and managers see Approvals (`/approvals`, needs `payments.view`): the queue of payments renters reported,
   waiting ones first, and `/approvals/<id>` with the proof (zoom and rotate for pictures), the duplicate warning,
   and, for `payments.approve`, approve (amount, date and an optional split), reject with a reason or ask a

@@ -11,6 +11,7 @@ import { Badge, ListRow, PageHeader } from '../components/ui/page';
 import { Select } from '../components/ui/select';
 import { formatMoney } from '../contracts';
 import { useI18n } from '../i18n';
+import { useContractReturn } from '../lib/contract-return';
 import { useListParams } from '../lib/list';
 import { useTenancies } from '../lib/tenancies';
 import { useMe } from '../me';
@@ -112,11 +113,15 @@ export function UnitsPage() {
 export function NewUnitPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const contract = useContractReturn();
   return (
     <section className="flex max-w-3xl flex-col gap-4">
-      <PageHeader title={t('addUnit')} back={{ to: '/units', label: t('backToUnits') }} />
+      <PageHeader title={t('addUnit')} back={contract ? { to: contract(), label: t('newContract') } : { to: '/units', label: t('backToUnits') }} />
       <Card>
-        <UnitForm onSaved={(unit) => navigate(`/units/${unit.id}`, { replace: true })} onCancel={() => navigate('/units')} />
+        <UnitForm
+          onSaved={(unit) => navigate(contract ? contract({ unit: unit.id }) : `/units/${unit.id}`, { replace: true })}
+          onCancel={() => navigate(contract ? contract() : '/units')}
+        />
       </Card>
     </section>
   );

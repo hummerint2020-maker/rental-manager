@@ -84,12 +84,8 @@ test('unit, renter and contract, then a manual payment with its receipt PDF', as
   await page.getByLabel(ar.contractEnd).fill(shiftMonths(start, 11, true));
   await page.getByLabel(`${ar.contractRent} (EGP)`, { exact: true }).fill('5000');
   await page.getByLabel(`${ar.contractDeposit} (EGP)`, { exact: true }).fill('10000');
-  await page.getByRole('button', { name: ar.previewSchedule }).click();
+  await page.getByRole('button', { name: ar.contractToReview }).click();
   await expect(page.getByRole('table', { name: ar.schedulePreview })).toBeVisible();
-  await page.getByRole('button', { name: ar.next }).click();
-  await expect(page.getByRole('heading', { name: ar.contractStepOpening, exact: true })).toBeVisible();
-  await page.getByRole('button', { name: ar.next }).click();
-  await page.getByRole('button', { name: ar.next }).click();
   await expect(page.getByRole('heading', { name: ar.contractStepReview })).toBeVisible();
   await page.getByRole('button', { name: ar.saveAndActivate }).click();
   await expect(page).toHaveURL(/\/app\/contracts\/[0-9A-Z]{26}$/);

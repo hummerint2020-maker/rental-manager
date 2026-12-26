@@ -3,6 +3,7 @@ import {
   BarChart3,
   Building2,
   FileText,
+  HandCoins,
   LayoutDashboard,
   PiggyBank,
   ReceiptText,
@@ -57,6 +58,7 @@ export function staffNavigation(permissions: string[]): NavGroup[] {
 
 /** What staff add most, from the header or the phone's plus button. */
 const ACTIONS: NavItem[] = [
+  { to: '/payments/new', label: 'recordPayment', icon: HandCoins, permission: 'payments.approve' },
   { to: '/renters/new', label: 'addRenter', icon: UserPlus, permission: 'renters.manage' },
   { to: '/contracts/new', label: 'newContract', icon: FileText, permission: 'contracts.manage' },
   { to: '/units/new', label: 'addUnit', icon: Building2, permission: 'units.manage' },

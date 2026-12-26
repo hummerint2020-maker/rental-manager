@@ -25,6 +25,7 @@ screen that needs something else adds it here first. Ahmed approved the look on 
 | `ListBody`, `ListRow` | Every list: loading, nothing yet (with what to do), nothing matching (with Clear filters), rows, paging. |
 | `Filters` | Search always visible; on a phone the other filters open in a panel with their count on the button. |
 | `rm-table` | Tables. On a phone each row becomes a two-sided entry: give cells `data-slot="title"`, `"value"`, `"sub"`, `"wide"` or `"skip"`, and `data-label` where the figure needs its name. |
+| `Disclosure` | Fields most people skip, folded under a line that says what is inside. It opens itself when one of them has an error. |
 | `EmptyState`, `Problem`, `Sheet`, `Menu`, `PasswordInput` | As named, in `components/ui`. |
 
 ## Layout
@@ -33,7 +34,8 @@ screen that needs something else adds it here first. Ahmed approved the look on 
   Units, plus, Renters and More; More lists every page.
 - Renters: a bottom bar of five at most; the rest is under More.
 - No page scrolls sideways at 360px. `tests/phone.spec.ts` checks the pages with the longest rows.
-- In a form the main button comes first and Cancel after it, both at the start side.
+- In a form the main button comes first and Cancel after it, both at the start side. In a form of several steps Back comes
+  first, on the side it leads to.
 
 ## Words and figures
 

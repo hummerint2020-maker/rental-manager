@@ -32,6 +32,7 @@ import { ExpensesPage } from './pages/ExpensesPage';
 import { MaintenanceDetailPage } from './pages/MaintenanceDetailPage';
 import { MaintenanceFormPage } from './pages/MaintenanceFormPage';
 import { MaintenancePage } from './pages/MaintenancePage';
+import { NewPaymentPage } from './pages/NewPaymentPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { NewUnitPage, UnitsPage } from './pages/UnitsPage';
 import { AccountBlocked, Failed, Loading, NotFound } from './pages/Screens';
@@ -170,7 +171,10 @@ function Guarded() {
             ) : null}
             <Route path="/renters/:id" element={<RenterDetailPage />} />
             {data.current.permissions.includes('payments.approve') ? (
-              <Route path="/renters/:id/payment" element={<RecordPaymentPage />} />
+              <>
+                <Route path="/payments/new" element={<NewPaymentPage />} />
+                <Route path="/renters/:id/payment" element={<RecordPaymentPage />} />
+              </>
             ) : null}
           </>
         ) : null}

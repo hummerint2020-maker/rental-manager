@@ -11,6 +11,7 @@ import { Badge, ListRow, PageHeader } from '../components/ui/page';
 import { Select } from '../components/ui/select';
 import { formatMoney } from '../contracts';
 import { useI18n } from '../i18n';
+import { useContractReturn } from '../lib/contract-return';
 import { useListParams } from '../lib/list';
 import { useTenancies } from '../lib/tenancies';
 import { useMe } from '../me';
@@ -30,7 +31,7 @@ export function useOverdue(enabled: boolean): OverdueReport | undefined {
 }
 
 /** What each renter owes past its due date. */
-function overdueByRenter(report: OverdueReport | undefined): Map<string, number> {
+export function overdueByRenter(report: OverdueReport | undefined): Map<string, number> {
   const sums = new Map<string, number>();
   for (const row of report?.rows ?? []) {
     sums.set(row.renter.id, (sums.get(row.renter.id) ?? 0) + row.remaining.amount);
@@ -119,11 +120,15 @@ export function RentersPage() {
 export function NewRenterPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const contract = useContractReturn();
   return (
     <section className="flex max-w-3xl flex-col gap-4">
-      <PageHeader title={t('addRenter')} back={{ to: '/renters', label: t('backToRenters') }} />
+      <PageHeader title={t('addRenter')} back={contract ? { to: contract(), label: t('newContract') } : { to: '/renters', label: t('backToRenters') }} />
       <Card>
-        <RenterForm onSaved={(renter) => navigate(`/renters/${renter.id}`, { replace: true })} onCancel={() => navigate('/renters')} />
+        <RenterForm
+          onSaved={(renter) => navigate(contract ? contract({ renter: renter.id }) : `/renters/${renter.id}`, { replace: true })}
+          onCancel={() => navigate(contract ? contract() : '/renters')}
+        />
       </Card>
     </section>
   );

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { Archive, ArchiveRestore, Eye, EyeOff, Pencil, Send, Wallet } from 'lucide-react';
-import { api, ApiError } from '../api';
+import { Archive, ArchiveRestore, Eye, EyeOff, Pencil, Plus, Send, Wallet } from 'lucide-react';
+import { api, ApiError, apiPage } from '../api';
 import { boot } from '../boot';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
 import { Button } from '../components/ui/button';
@@ -10,10 +10,12 @@ import { Card } from '../components/ui/card';
 import { BackLink, Badge } from '../components/ui/page';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
+import { formatDate, formatMoney, type Contract } from '../contracts';
 import { formatInstantDay } from '../lib/format';
 import { useI18n } from '../i18n';
 import { useMe } from '../me';
 import { maskedId, partyLabels, portalLabels, type Renter } from '../renters';
+import { ContractStateBadge } from './ContractsPage';
 import { CreditCard } from './CreditCard';
 import { StatementCard } from './StatementCard';
 import { NotFound } from './Screens';
@@ -250,10 +252,57 @@ export function RenterDetailPage() {
         )}
       </Card>
 
+      {permissions.includes('contracts.view') ? <RunningContracts renterId={id} canAdd={permissions.includes('contracts.manage') && !data.archived_at} /> : null}
       {canRecord ? <CreditCard renterId={id} /> : null}
       {canSeePayments ? <StatementCard renterId={id} /> : null}
 
       <PortalCard renter={data} onInvited={refresh} />
     </section>
+  );
+}
+
+/** Where the renter lives and for how much, with the way to a new contract. */
+function RunningContracts({ renterId, canAdd }: { renterId: string; canAdd: boolean }) {
+  const { t, locale } = useI18n();
+  const contracts = useQuery({
+    queryKey: ['contracts', 'renter', renterId],
+    queryFn: () => apiPage<Contract>(`contracts?renter_id=${renterId}&status=active&per_page=20`),
+    retry: false,
+    meta: { silent: true },
+  });
+  if (!contracts.data) return null;
+  return (
+    <Card>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-bold">{t('renterContracts')}</h2>
+        {canAdd ? (
+          <Button variant="outline" asChild>
+            <Link to={`/contracts/new?renter=${renterId}`}>
+              <Plus className="size-4" aria-hidden />
+              {t('newContract')}
+            </Link>
+          </Button>
+        ) : null}
+      </div>
+      {contracts.data.data.length === 0 ? (
+        <p className="text-sm text-slate-600">{t('noRenterContract')}</p>
+      ) : (
+        <ul className="-mx-2 divide-y divide-slate-100">
+          {contracts.data.data.map((contract) => (
+            <li key={contract.id}>
+              <Link to={`/contracts/${contract.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg p-2 hover:bg-slate-50">
+                <span className="flex flex-col text-sm">
+                  <span className="font-bold">{contract.unit?.name ?? '—'}</span>
+                  <span className="text-slate-600">
+                    {formatDate(contract.start_date, locale)} – {formatDate(contract.end_date, locale)} · {formatMoney(contract.rent, locale)}
+                  </span>
+                </span>
+                <ContractStateBadge state={contract.state} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }

@@ -5,7 +5,7 @@ import { Wallet } from 'lucide-react';
 import { api, apiOnce, ApiError, apiPage, newKey } from '../api';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
-import { BackLink } from '../components/ui/page';
+import { Badge, PageHeader } from '../components/ui/page';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Select } from '../components/ui/select';
@@ -13,12 +13,26 @@ import { chargeTypeLabels, formatDate, formatMoney, toMajorText, toMinor, type M
 import { useI18n } from '../i18n';
 import { messageOf } from '../lib/errors';
 import { FieldError, fieldErrors } from '../lib/fields';
+import { cn } from '../lib/utils';
 import { useMe } from '../me';
 import { methodLabels, PAYMENT_METHODS, today, type ChargeItem, type Payment, type PaymentMethod } from '../payments';
 import type { Renter } from '../renters';
 import { NotFound } from './Screens';
 
 type Mode = 'auto' | 'manual';
+
+/** How the server will spread the amount: whole charges by due date until it runs out (DOMAIN §9). */
+function cover(open: ChargeItem[], amount: number): Map<string, number> {
+  let left = amount;
+  const covered = new Map<string, number>();
+  for (const charge of open) {
+    const part = Math.min(left, charge.remaining.amount);
+    if (part <= 0) break;
+    covered.set(charge.id, part);
+    left -= part;
+  }
+  return covered;
+}
 
 /** Staff record money a renter paid (PLAN T5.2): oldest charges first, or a split they choose. */
 export function RecordPaymentPage() {
@@ -119,20 +133,24 @@ export function RecordPaymentPage() {
     }
     save.mutate();
   };
+  // What people pay most: the oldest charge, everything whose day has come, or the lot.
+  const due = open.filter((charge) => charge.due_date <= today()).reduce((sum, charge) => sum + charge.remaining.amount, 0);
+  const all = open.reduce((sum, charge) => sum + charge.remaining.amount, 0);
+  const suggestions = ([
+    { label: 'payAllDue', amount: due },
+    { label: 'payOldest', amount: open[0]?.remaining.amount ?? 0 },
+    { label: 'payEverything', amount: all },
+  ] as const).filter((item, index, items) => item.amount > 0 && items.findIndex((other) => other.amount === item.amount) === index);
+  const covered = mode === 'auto' ? cover(open, minor ?? 0) : null;
   const describe = (field: string) => (errors[field] ? `payment-${field}-error` : undefined);
   const money = (value: number) => formatMoney({ amount: value, currency }, locale);
 
   return (
     <section className="flex flex-col gap-4">
-      <BackLink to={`/renters/${id}`} label={t('backToRenter')} />
-      <div>
-        <h1 className="text-xl font-bold sm:text-2xl">{t('recordPayment')}</h1>
-        <p className="text-sm text-slate-600">{renter.data.full_name}</p>
-      </div>
+      <PageHeader title={t('recordPayment')} back={{ to: `/renters/${id}`, label: t('backToRenter') }} hint={<bdi>{renter.data.full_name}</bdi>} />
 
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <Card className="flex flex-col gap-4">
-          <p className="text-sm text-slate-600">{t('recordPaymentHint')}</p>
           {replaces ? (
             <p role="status" className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
               {t('recordAgainNote')}
@@ -156,6 +174,24 @@ export function RecordPaymentPage() {
                 onChange={(event) => edit(setAmount)(event.target.value)}
               />
               <FieldError id="payment-amount-error" message={errors.amount} />
+              {suggestions.length > 0 ? (
+                <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={t('suggestedAmounts')}>
+                  {suggestions.map((item) => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      aria-pressed={minor === item.amount}
+                      onClick={() => edit(setAmount)(toMajorText(item.amount))}
+                      className={cn(
+                        'min-h-11 rounded-full border px-4 text-sm',
+                        minor === item.amount ? 'border-brand-700 bg-brand-50 font-bold text-brand-900' : 'border-slate-300 bg-white text-slate-700',
+                      )}
+                    >
+                      {t(item.label)}: {money(item.amount)}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </div>
             <div>
               <Label htmlFor="payment-received_on">{t('receivedOn')}</Label>
@@ -221,13 +257,13 @@ export function RecordPaymentPage() {
           {open.length === 0 && charges.isSuccess ? <p className="text-sm text-slate-600">{t('noOpenCharges')}</p> : null}
           {open.length > 0 ? (
             <div className="overflow-x-auto">
-<table className="rm-table">
+              <table className="rm-table">
                 <thead>
                   <tr>
                     <th>{t('chargeType')}</th>
                     <th>{t('dueDate')}</th>
                     <th data-end>{t('remaining')}</th>
-                    {mode === 'manual' ? <th data-end>{t('amountToApply')}</th> : null}
+                    <th data-end>{t(mode === 'manual' ? 'amountToApply' : 'afterPayment')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -259,12 +295,25 @@ export function RecordPaymentPage() {
                             </Button>
                           </div>
                         </td>
-                      ) : null}
+                      ) : (
+                        <td data-end data-slot="sub">
+                          {(covered?.get(charge.id) ?? 0) >= charge.remaining.amount ? (
+                            <Badge tone="good">{t('willBePaid')}</Badge>
+                          ) : (covered?.get(charge.id) ?? 0) > 0 ? (
+                            <Badge tone="warn">{t('willBePartly').replace('{amount}', money(covered?.get(charge.id) ?? 0))}</Badge>
+                          ) : null}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+          ) : null}
+          {covered && open.length > 0 && (minor ?? 0) > all ? (
+            <p className="text-sm text-slate-700">
+              {t('leftAsCredit')}: <span className="font-bold">{money((minor ?? 0) - all)}</span>
+            </p>
           ) : null}
           {mode === 'manual' && minor !== null ? (
             <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
