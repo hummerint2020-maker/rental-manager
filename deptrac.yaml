@@ -49,7 +49,7 @@ deptrac:
         - type: bool
           must:
             - type: classLike
-              value: '^RentalManager\\Kernel\\(Container|Db|Migrations|Outbox|Jobs|Sequences|Storage|Audit|Health|Http|Security|I18n|Backup)\\'
+              value: '^RentalManager\\Kernel\\(Container|Db|Migrations|Outbox|Jobs|Sequences|Storage|Audit|Health|Http|Security|I18n|Backup|Mail)\\'
           must_not:
             - type: layer
               value: 'KernelContracts'

@@ -1013,9 +1013,6 @@ msgstr "كل الخطط"
 msgid "Any subscription"
 msgstr "كل حالات الاشتراك"
 
-msgid "An existing user with this email becomes the owner. Otherwise a new user is created and WordPress emails them a link to set their password."
-msgstr "إذا كان البريد لمستخدم موجود يصبح هو المالك، وإلا يُنشأ مستخدم جديد ويرسل له ووردبريس رابطًا ليختار كلمة المرور."
-
 msgid "Give a different limit"
 msgstr "تغيير حد لهذا الحساب"
 
@@ -1030,3 +1027,6 @@ msgstr "الميزة"
 
 msgid "Enter a whole number, zero or more."
 msgstr "اكتب رقمًا صحيحًا، صفرًا أو أكثر."
+
+msgid "An existing user with this email becomes the owner. Otherwise a new user is created and gets an email in Arabic with a link to set their password."
+msgstr "المستخدم المسجَّل بهذا البريد يصبح المالك. وإن لم يوجد، يُنشأ مستخدم جديد وتصله رسالة بالعربية فيها رابط لاختيار كلمة مروره."

@@ -815,7 +815,7 @@ msgstr ""
 msgid "Any subscription"
 msgstr ""
 
-msgid "An existing user with this email becomes the owner. Otherwise a new user is created and WordPress emails them a link to set their password."
+msgid "An existing user with this email becomes the owner. Otherwise a new user is created and gets an email in Arabic with a link to set their password."
 msgstr ""
 
 msgid "Give a different limit"
