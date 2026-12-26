@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace RentalManager\Tests\Api;
 
+use RentalManager\Kernel\Container\Container;
 use RentalManager\Kernel\Http\Route;
 use RentalManager\Kernel\Http\StreamedRestResponse;
 use RentalManager\Kernel\Kernel;
+use RentalManager\Kernel\Storage\StorageInterface;
 use RentalManager\Tests\Support\DatabaseTestCase;
 use RentalManager\Tests\Support\Files\SampleFiles;
 use RentalManager\Tests\Support\World;
+use ReflectionProperty;
 use WP_REST_Request;
 
 /** /settings/logo: the owner's picture on receipts, statements and reports. */
@@ -25,13 +28,23 @@ final class AccountLogoTest extends DatabaseTestCase
         parent::setUp();
         Kernel::boot();
         $GLOBALS['wp_rest_server'] = null;
+        add_filter('rm_is_uploaded_file', '__return_true');
         $this->world = new World($this->db);
     }
 
     protected function tearDown(): void
     {
-        foreach (['a', 'b'] as $account) {
-            $this->call($this->world->{$account}->user('owner'), 'DELETE', '/settings/logo', null, $account);
+        $kernel = Kernel::boot();
+        $container = (new ReflectionProperty(Kernel::class, 'container'))->getValue($kernel);
+        self::assertInstanceOf(Container::class, $container);
+        $storage = $container->get(StorageInterface::class);
+        self::assertInstanceOf(StorageInterface::class, $storage);
+        $keys = (array) $this->db->get_col($this->db->prepare(
+            'SELECT storage_key FROM %i',
+            $this->db->prefix . 'rm_documents'
+        ));
+        foreach ($keys as $key) {
+            $storage->delete((string) $key);
         }
         array_map('unlink', array_filter($this->temporary, 'is_file'));
         $GLOBALS['wp_rest_server'] = null;
@@ -137,7 +150,9 @@ final class AccountLogoTest extends DatabaseTestCase
     private function receipt(string $key): string
     {
         $owner = $this->world->a->user('owner');
-        [$status, $body] = $this->call($owner, 'POST', '/renters', ['full_name' => 'منى ' . $key]);
+        [$status, $body] = $this->call($owner, 'POST', '/renters', [
+            'party_type' => 'individual', 'full_name' => 'منى ' . $key,
+        ]);
         self::assertSame(201, $status, (string) wp_json_encode($body));
         [$status, $body] = $this->call($owner, 'POST', '/payments', [
             'renter_id' => $body['data']['id'], 'amount' => ['amount' => 5000, 'currency' => 'EGP'],
