@@ -41,6 +41,10 @@ Re-run this pass before every release. An external review and penetration test i
   still sign in with an emailed code. The address is `REMOTE_ADDR`: behind a proxy or CDN that is the proxy's
   address, so the host must pass the visitor's real address there (docs/HOSTING.md).
   Tests: `Integration/LoginThrottleTest`, `Api/SignInThrottleTest`, `Api/SignInCodesTest`.
+- [x] A forgotten password (`/auth/password`) is replaced only with an emailed code: single use, ten minutes, five
+  tries, and one count of wrong tries with code sign-in, so it adds no guesses. Every refusal is the same 401, asking
+  answers 202 for any email, and a mail failure is logged instead of answered, because only real logins would show it.
+  The change ends all sessions and is announced by email. Test: `Api/SignInCodesTest`.
 - [x] Invitation tokens are stored only as SHA-256 hashes and expire; a token never sets an existing user's
   password. Test: `Api/InvitationsTest`.
 - [x] New passwords need at least 8 characters (`AcceptInvitation::MIN_PASSWORD`).

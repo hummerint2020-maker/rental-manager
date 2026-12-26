@@ -17,6 +17,10 @@ use RentalManager\Modules\Identity\Domain\SignInCode;
  * a code is six digits, lasts ten minutes, allows five tries and works once, and a new one replaces the old. Wrong
  * codes have their own per-login count and share the per-IP count with wrong passwords, so a login that wrong
  * passwords locked can still sign in with a code.
+ *
+ * A forgotten password is replaced with the same kind of code and under the same limits: whoever reads the login's
+ * mail can already sign in with a code, so setting a password with one opens nothing new. It ends the login's other
+ * sessions and tells its owner by email.
  */
 final class SignInCodes
 {
@@ -31,7 +35,7 @@ final class SignInCodes
     ) {
     }
 
-    public function send(string $identifier, string $locale): void
+    public function send(string $identifier, string $locale, bool $forPassword = false): void
     {
         [$type, $value] = self::parse($identifier);
         // Decided by the kind of login alone, so it says nothing about whether this one exists.
@@ -55,11 +59,40 @@ final class SignInCodes
             $this->sms->send($value, 'Rental Manager: ' . $code);
             return;
         }
-        $this->sender->email($login['email'] ?? $value, $code, $locale === 'en' ? 'en' : 'ar');
+        $this->sender->email($login['email'] ?? $value, $code, self::locale($locale), $forPassword);
     }
 
     /** @return array{user_id: int, nonce: string} */
     public function verify(string $identifier, string $code, bool $remember): array
+    {
+        return $this->signIn($this->spend($identifier, $code)['user_id'], $remember);
+    }
+
+    /**
+     * Sets a new password for the login whose code this is and signs it in.
+     *
+     * @return array{user_id: int, nonce: string}
+     */
+    public function resetPassword(string $identifier, string $code, string $password, string $locale): array
+    {
+        // Before the code is looked at, so a short password neither spends the code nor says anything about it.
+        if (mb_strlen($password, 'UTF-8') < AcceptInvitation::MIN_PASSWORD || strlen($password) > 200) {
+            throw ValidationFailed::fields(['password' => 'too_short']);
+        }
+        $login = $this->spend($identifier, $code);
+        $this->logins->changePassword($login['user_id'], $password);
+        if ($login['email'] !== null) {
+            $this->sender->passwordChanged($login['email'], self::locale($locale));
+        }
+        return $this->signIn($login['user_id'], false);
+    }
+
+    /**
+     * Uses the login's code up, or refuses with the same answer whatever was wrong.
+     *
+     * @return array{user_id: int, email: string|null}
+     */
+    private function spend(string $identifier, string $code): array
     {
         [$type, $value] = self::parse($identifier);
         $key = $type . ':' . $value;
@@ -83,8 +116,19 @@ final class SignInCodes
             throw new Unauthenticated('invalid_code', 'The code is wrong or has expired.');
         }
         $this->throttle->succeeded($key);
-        $this->logins->signIn($login['user_id'], $remember);
-        return ['user_id' => $login['user_id'], 'nonce' => $this->authenticator->restNonce()];
+        return $login;
+    }
+
+    /** @return array{user_id: int, nonce: string} */
+    private function signIn(int $userId, bool $remember): array
+    {
+        $this->logins->signIn($userId, $remember);
+        return ['user_id' => $userId, 'nonce' => $this->authenticator->restNonce()];
+    }
+
+    private static function locale(string $locale): string
+    {
+        return $locale === 'en' ? 'en' : 'ar';
     }
 
     /** @return array{0: string, 1: string} */

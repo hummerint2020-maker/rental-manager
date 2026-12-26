@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace RentalManager\Tests\Unit;
 
 use DateTimeImmutable;
+use LogicException;
 use PHPUnit\Framework\TestCase;
 use RentalManager\Kernel\Clock\FrozenClock;
 use RentalManager\Kernel\Errors\DomainRuleException;
 use RentalManager\Kernel\Errors\RateLimited;
+use RentalManager\Kernel\Errors\Unauthenticated;
+use RentalManager\Kernel\Errors\ValidationFailed;
 use RentalManager\Modules\Identity\Application\Authenticator;
 use RentalManager\Modules\Identity\Application\CodeLogins;
 use RentalManager\Modules\Identity\Application\SignInCodes;
@@ -67,6 +70,34 @@ final class SignInCodesTest extends TestCase
         $this->codes($sms, 120)->verify('a@example.test', '123456', false);
     }
 
+    public function testANewPasswordNeedsEightCharactersAGoodCodeAndAnOpenLogin(): void
+    {
+        $sms = new class implements SmsGateway {
+            public function available(): bool
+            {
+                return false;
+            }
+
+            public function send(string $mobile, string $message): void
+            {
+            }
+        };
+        $refusals = [
+            [ValidationFailed::class, null, 'سبعة ٧'],
+            [ValidationFailed::class, null, str_repeat('a', 201)],
+            [Unauthenticated::class, null, 'long enough'],
+            [RateLimited::class, 120, 'long enough'],
+        ];
+        foreach ($refusals as [$expected, $locked, $password]) {
+            try {
+                $this->codes($sms, $locked)->resetPassword('a@example.test', '123456', $password, 'ar');
+                self::fail('The password was changed.');
+            } catch (ValidationFailed | Unauthenticated | RateLimited $error) {
+                self::assertInstanceOf($expected, $error);
+            }
+        }
+    }
+
     public function testCodesAreUsableOnlyUnusedUnexpiredAndWithTriesLeft(): void
     {
         $now = new DateTimeImmutable('2026-12-17 10:00:00');
@@ -90,6 +121,11 @@ final class SignInCodesTest extends TestCase
 
             public function signIn(int $userId, bool $remember): void
             {
+            }
+
+            public function changePassword(int $userId, string $password): void
+            {
+                throw new LogicException('No password may change in these tests.');
             }
         };
         $store = new class implements SignInCodeStore {
@@ -121,7 +157,11 @@ final class SignInCodesTest extends TestCase
             }
         };
         $sender = new class implements SignInCodeSender {
-            public function email(string $to, string $code, string $locale): void
+            public function email(string $to, string $code, string $locale, bool $forPassword = false): void
+            {
+            }
+
+            public function passwordChanged(string $to, string $locale): void
             {
             }
         };

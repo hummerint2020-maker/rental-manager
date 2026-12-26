@@ -7,6 +7,7 @@ namespace RentalManager\Modules\Identity\Infrastructure;
 use RentalManager\Modules\Identity\Application\CodeLogins;
 use RentalManager\Modules\Identity\Application\LoginIdentifiers;
 use RentalManager\Modules\Identity\Domain\LoginIdentifier;
+use WP_Session_Tokens;
 use WP_User;
 
 /** The same logins a password sign-in accepts: the plugin's identifiers first, then the WordPress email. */
@@ -29,6 +30,12 @@ final class WpCodeLogins implements CodeLogins
         }
         $email = $type === LoginIdentifier::EMAIL ? $value : null;
         return ['user_id' => $user->ID, 'email' => $email];
+    }
+
+    public function changePassword(int $userId, string $password): void
+    {
+        wp_set_password($password, $userId);
+        WP_Session_Tokens::get_instance($userId)->destroy_all();
     }
 
     public function signIn(int $userId, bool $remember): void

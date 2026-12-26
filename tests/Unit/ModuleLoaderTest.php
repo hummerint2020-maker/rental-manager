@@ -84,7 +84,7 @@ PHP);
                         'POST /support-grants/(?P<id>[^/]+)/revoke',
                         'GET /invitations', 'POST /invitations', 'DELETE /invitations/(?P<id>[^/]+)',
                         'POST /invitations/accept', 'POST /auth/login', 'POST /auth/code', 'POST /auth/code/verify',
-                        'POST /auth/logout',
+                        'POST /auth/password', 'POST /auth/logout',
                     ],
                     'Settings' => ['GET /settings', 'PUT /settings'],
                     'Activity' => ['GET /activity'],

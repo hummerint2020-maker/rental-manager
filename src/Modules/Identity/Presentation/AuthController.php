@@ -48,11 +48,12 @@ final class AuthController extends BaseController
     /** Answers 202 whether or not the login exists (PLAN T12.4). */
     public function sendCode(Request $request): Response
     {
-        $input = $this->input($request->body())->only('identifier', 'locale');
+        $input = $this->input($request->body())->only('identifier', 'locale', 'for_password');
         $identifier = $input->string('identifier', true, 190);
         $locale = $input->string('locale', false, 5);
+        $forPassword = $input->bool('for_password', false);
         $input->validate();
-        $this->codes->send((string) $identifier, (string) $locale);
+        $this->codes->send((string) $identifier, (string) $locale, $forPassword ?? false);
         return new Response(202, ['sent' => true]);
     }
 
@@ -64,6 +65,19 @@ final class AuthController extends BaseController
         $remember = $input->bool('remember', false);
         $input->validate();
         $result = $this->codes->verify((string) $identifier, (string) $code, $remember ?? false);
+        return $this->ok(['nonce' => $result['nonce']]);
+    }
+
+    /** Replaces a forgotten password with an emailed code and signs in. */
+    public function resetPassword(Request $request): Response
+    {
+        $input = $this->input($request->body())->only('identifier', 'code', 'password', 'locale');
+        $identifier = $input->string('identifier', true, 190);
+        $code = $input->string('code', true, 12);
+        $locale = $input->string('locale', false, 5);
+        $input->validate();
+        $password = self::password($request, true);
+        $result = $this->codes->resetPassword((string) $identifier, (string) $code, $password, (string) $locale);
         return $this->ok(['nonce' => $result['nonce']]);
     }
 

@@ -89,6 +89,9 @@ books needs them) but no other document, such as id images or contracts (Ahmed, 
   login exists; a login gets at most three codes in 15 minutes; wrong codes have their own per-login count and share
   the per-IP count with wrong passwords, so a login that wrong passwords locked can still sign in with a code, and a
   code sign-in clears both counts. Passwords keep working.
+- A forgotten password is replaced at `/app/forgot` with the same code (`POST /auth/code` with `for_password`, then
+  `POST /auth/password`), under the same limits and answers. It ends every session of the login, signs this device in
+  and tells the login's owner by email.
 - Removing a membership takes effect on the next request (membership is checked every request) and destroys that user's sessions if they have no other memberships.
 
 ## 5. Units
