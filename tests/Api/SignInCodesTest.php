@@ -182,7 +182,7 @@ final class SignInCodesTest extends DatabaseTestCase
         self::assertSame('Your Rental Manager password code', $this->mails[0]['subject']);
         $code = $this->code();
 
-        $new = ['identifier' => $this->email, 'code' => $code, 'password' => ' new password ', 'locale' => 'en'];
+        $new = ['identifier' => $this->email, 'code' => $code, 'password' => ' Nile bridge 42 ', 'locale' => 'en'];
         [$status, $body] = $this->call('/auth/password', ['password' => 'short'] + $new);
         self::assertSame([400, 'too_short'], [$status, $body['error']['details']['fields']['password']]);
         self::assertTrue(wp_check_password('the old password', $this->hash($user), $user));
@@ -195,14 +195,14 @@ final class SignInCodesTest extends DatabaseTestCase
         self::assertCount(2, $this->mails);
         self::assertSame($this->email, $this->mails[1]['to']);
         self::assertSame('Your Rental Manager password was changed', $this->mails[1]['subject']);
-        self::assertStringNotContainsString('new password ', (string) $this->mails[1]['message']);
+        self::assertStringNotContainsString('Nile bridge', (string) $this->mails[1]['message']);
 
         wp_set_current_user(0);
         [$status] = $this->call('/auth/password', ['password' => 'another password'] + $new);
         self::assertSame(401, $status, 'The code works once.');
         [$status] = $this->call('/auth/login', ['identifier' => $this->email, 'password' => 'the old password']);
         self::assertSame(401, $status);
-        [$status] = $this->call('/auth/login', ['identifier' => $this->email, 'password' => ' new password ']);
+        [$status] = $this->call('/auth/login', ['identifier' => $this->email, 'password' => ' Nile bridge 42 ']);
         self::assertSame(200, $status, 'The password is kept as typed.');
     }
 
