@@ -124,12 +124,12 @@ final class AccountLogoTest extends DatabaseTestCase
 
     public function testAReceiptKeepsTheLogoItWasIssuedUnder(): void
     {
-        $plain = $this->receipt('logo-1');
+        $plain = $this->receipt('logo-key-1');
         self::assertArrayNotHasKey('logo', $this->issuer($plain));
 
         $first = $this->uploaded(SampleFiles::png(200, 100));
         $this->logo('PUT', $first);
-        $marked = $this->receipt('logo-2');
+        $marked = $this->receipt('logo-key-2');
         self::assertSame($first, $this->issuer($marked)['logo']);
         $this->logo('PUT', $this->uploaded(SampleFiles::png(100, 100)));
         self::assertSame($first, $this->issuer($marked)['logo'], 'A new logo does not change an issued receipt.');
@@ -138,7 +138,7 @@ final class AccountLogoTest extends DatabaseTestCase
         self::assertStringNotContainsString('/Subtype /Image', $this->pdf('/receipts/' . $plain . '/pdf'));
         self::assertStringContainsString('/Subtype /Image', $this->pdf('/receipts/' . $marked . '/pdf'));
 
-        $third = $this->receipt('logo-3');
+        $third = $this->receipt('logo-key-3');
         $this->logo('DELETE');
         self::assertStringNotContainsString(
             '/Subtype /Image',
