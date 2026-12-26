@@ -7,6 +7,7 @@ import { Label } from '../components/ui/label';
 import { Badge, ListRow, PageHeader } from '../components/ui/page';
 import { Select } from '../components/ui/select';
 import { formatDate, formatMoney } from '../contracts';
+import { useMe } from '../me';
 import { useI18n } from '../i18n';
 import { useListParams } from '../lib/list';
 import { methodLabels } from '../payments';
@@ -25,6 +26,7 @@ export function SubmissionBadge({ status }: { status: SubmissionStatus }) {
 
 /** The approvals queue (PLAN T6.3): payments renters reported, waiting ones first by default. */
 export function ApprovalsPage() {
+  const canApprove = useMe().data?.current?.permissions.includes('payments.approve') ?? false;
   const { t, locale } = useI18n();
   // No filter in the address means the queue: reports waiting for a decision.
   const list = useListParams(['status'], { status: 'pending' });
@@ -36,7 +38,7 @@ export function ApprovalsPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <PageHeader title={t('approvals')} hint={t('approvalsHint')} />
+      <PageHeader title={t('approvals')} hint={t(canApprove ? 'approvalsHint' : 'approvalsReadHint')} />
       <Filters active={list.active}>
         <div>
           <Label htmlFor="approvals-status">{t('submissionStatus')}</Label>

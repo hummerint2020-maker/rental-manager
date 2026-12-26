@@ -83,19 +83,13 @@ test('staff create a contract in the wizard, check its schedule and activate it'
 
   await page.getByLabel(ar.contractStart).fill('2027-01-01');
   await page.getByLabel(ar.contractEnd).fill('2027-12-31');
-  await page.getByRole('button', { name: ar.previewSchedule }).click();
+  await page.getByRole('button', { name: ar.contractToReview }).click();
   await expect(page.getByText(ar.fieldRequired)).toBeVisible();
   await page.getByLabel(`${ar.contractRent} (EGP)`, { exact: true }).fill('٥٠٠٠');
   await page.getByLabel(`${ar.contractDeposit} (EGP)`, { exact: true }).fill('10000');
-  await page.getByRole('button', { name: ar.previewSchedule }).click();
+  await page.getByRole('button', { name: ar.contractToReview }).click();
   await expect(page.getByRole('table', { name: ar.schedulePreview })).toBeVisible();
   await expect(page.getByRole('table', { name: ar.schedulePreview }).getByRole('row')).toHaveCount(3);
-  await page.getByRole('button', { name: ar.next }).click();
-
-  await expect(page.getByRole('heading', { name: ar.contractStepOpening, exact: true })).toBeVisible();
-  await page.getByRole('button', { name: ar.next }).click();
-  await expect(page.getByText(ar.contractDocumentsLater)).toBeVisible();
-  await page.getByRole('button', { name: ar.next }).click();
   await expect(page.getByRole('heading', { name: ar.contractStepReview })).toBeVisible();
   await page.getByRole('button', { name: ar.saveAndActivate }).click();
 

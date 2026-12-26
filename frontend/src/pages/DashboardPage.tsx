@@ -7,26 +7,30 @@ import {
   CheckCircle2,
   ChevronLeft,
   FileWarning,
+  HandCoins,
   Wrench,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { api } from '../api';
+import { FirstSteps } from '../components/FirstSteps';
+import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { Badge, PageHeader } from '../components/ui/page';
 import { formatMoney, type Money } from '../contracts';
 import { useI18n, type MessageKey } from '../i18n';
 import { cn } from '../lib/utils';
+import { useMe } from '../me';
 import { maintenanceStatusLabels, maintenanceStatusTones } from '../maintenance';
 import { useOverdue } from './RentersPage';
 import { formatMonth, type DashboardData } from '../reports';
 
 type Attention = DashboardData['attention'][number]['kind'];
-const attentionItems: Record<Attention, { label: MessageKey; to: string; icon: typeof AlertTriangle; tone: string }> = {
-  approvals: { label: 'attentionApprovals', to: '/approvals', icon: BadgeCheck, tone: 'bg-sky-50 text-sky-700' },
-  overdue: { label: 'attentionOverdue', to: '/reports?report=overdue', icon: AlertTriangle, tone: 'bg-red-50 text-red-700' },
-  expired: { label: 'attentionExpired', to: '/contracts?status=active', icon: FileWarning, tone: 'bg-amber-50 text-amber-700' },
-  expiring: { label: 'attentionExpiring', to: '/contracts?status=active', icon: CalendarClock, tone: 'bg-amber-50 text-amber-700' },
-  maintenance: { label: 'attentionMaintenance', to: '/maintenance', icon: Wrench, tone: 'bg-slate-100 text-slate-700' },
+const attentionItems: Record<Attention, { label: MessageKey; to: string; icon: typeof AlertTriangle; tone: string; permission: string }> = {
+  approvals: { label: 'attentionApprovals', to: '/approvals', icon: BadgeCheck, tone: 'bg-sky-50 text-sky-700', permission: 'payments.view' },
+  overdue: { label: 'attentionOverdue', to: '/reports?report=overdue', icon: AlertTriangle, tone: 'bg-red-50 text-red-700', permission: 'reports.view' },
+  expired: { label: 'attentionExpired', to: '/contracts?status=active', icon: FileWarning, tone: 'bg-amber-50 text-amber-700', permission: 'contracts.view' },
+  expiring: { label: 'attentionExpiring', to: '/contracts?status=active', icon: CalendarClock, tone: 'bg-amber-50 text-amber-700', permission: 'contracts.view' },
+  maintenance: { label: 'attentionMaintenance', to: '/maintenance', icon: Wrench, tone: 'bg-slate-100 text-slate-700', permission: 'maintenance.view' },
 };
 
 /** The owner's and manager's landing page (PLAN T10.1); others see a short welcome. */
@@ -49,6 +53,8 @@ function Figures() {
   const { t, locale } = useI18n();
   const dashboard = useQuery({ queryKey: ['dashboard'], queryFn: () => api<DashboardData>('GET', 'dashboard') });
   const report = useOverdue(true);
+  const permissions = useMe().data?.current?.permissions ?? [];
+  const can = (permission: string) => permissions.includes(permission);
   const money = (value: Money) => formatMoney(value, locale);
   const data = dashboard.data;
   if (!data) {
@@ -62,16 +68,31 @@ function Figures() {
     );
   }
   const { kpis } = data;
+  // Someone who may only read (an accountant) is not asked to do what they cannot open.
+  const attention = data.attention.filter((item) => can(attentionItems[item.kind].permission));
   // The dashboard answer holds only the five largest charges; the report has them all, so a renter's sum is whole.
   const overdue = report?.rows ?? data.overdue;
+  if (kpis.units_rented === 0 && kpis.overdue.amount === 0 && kpis.held_deposits.amount === 0 && can('contracts.manage')) {
+    // Nothing is running yet: figures of zero would only bury the first steps.
+    return (
+      <section className="flex max-w-3xl flex-col gap-5">
+        <PageHeader title={t('dashboard')} />
+        <FirstSteps units={kpis.units_total} />
+      </section>
+    );
+  }
   return (
     <section className="flex flex-col gap-5">
-      <PageHeader title={t('dashboard')} />
-      {kpis.units_total === 0 ? (
-        <Card>
-          <p className="text-slate-600">{t('dashboardEmpty')}</p>
-        </Card>
-      ) : null}
+      <PageHeader title={t('dashboard')}>
+        {can('payments.approve') && kpis.units_rented > 0 ? (
+          <Button asChild>
+            <Link to="/payments/new">
+              <HandCoins className="size-4" aria-hidden />
+              {t('recordPayment')}
+            </Link>
+          </Button>
+        ) : null}
+      </PageHeader>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <Collected collected={kpis.collected_this_month} expected={kpis.expected_this_month} />
@@ -95,14 +116,14 @@ function Figures() {
       <div className="grid items-start gap-5 lg:grid-cols-5">
         <div className="flex flex-col gap-5 lg:col-span-3">
           <Section title={t('needsAttention')}>
-            {data.attention.length === 0 ? (
+            {attention.length === 0 ? (
               <p className="flex items-center gap-2 px-4 pb-5 text-sm text-slate-600 sm:px-6">
                 <CheckCircle2 className="size-5 text-emerald-600" aria-hidden />
                 {t('nothingNeedsAttention')}
               </p>
             ) : (
               <ul className="divide-y divide-slate-100" data-testid="attention">
-                {data.attention.map((item) => {
+                {attention.map((item) => {
                   const { label, to, icon: Icon, tone } = attentionItems[item.kind];
                   return (
                     <Row key={item.kind} to={to}>
@@ -162,7 +183,7 @@ function Figures() {
               </ul>
             )}
           </Section>
-          <Section title={t('openMaintenance')}>
+          {can('maintenance.view') ? <Section title={t('openMaintenance')}>
             {data.maintenance.length === 0 ? (
               <Nothing>{t('noOpenMaintenance')}</Nothing>
             ) : (
@@ -178,7 +199,7 @@ function Figures() {
                 ))}
               </ul>
             )}
-          </Section>
+          </Section> : null}
         </div>
       </div>
     </section>
