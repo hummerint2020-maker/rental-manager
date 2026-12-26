@@ -102,6 +102,7 @@ export function RecordPaymentPage() {
     onSuccess: (payment) => {
       client.setQueryData(['payment', payment.id], payment);
       void client.invalidateQueries({ queryKey: ['charges'] });
+      void client.invalidateQueries({ queryKey: ['report'] });
       void client.invalidateQueries({ queryKey: ['credit', id] });
       void client.invalidateQueries({ queryKey: ['contract'] });
       navigate(`/payments/${payment.id}`);

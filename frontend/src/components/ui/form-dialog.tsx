@@ -6,20 +6,22 @@ type Props = {
   trigger: ReactNode;
   title: string;
   description?: string;
-  submit: string;
+  submit?: string;
+  /** Stands in place of the submit button, for a form whose last step is a link. */
+  action?: ReactNode;
   cancel: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: () => void;
+  onSubmit?: () => void;
   pending?: boolean;
   children: ReactNode;
 };
 
 /** A small form in a Radix Dialog (focus trap, Escape, ARIA); the caller closes it once the request succeeds. */
-export function FormDialog({ trigger, title, description, submit, cancel, open, onOpenChange, onSubmit, pending, children }: Props) {
+export function FormDialog({ trigger, title, description, submit, cancel, open, onOpenChange, onSubmit, pending, action, children }: Props) {
   const send = (event: FormEvent) => {
     event.preventDefault();
-    onSubmit();
+    onSubmit?.();
   };
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -41,9 +43,11 @@ export function FormDialog({ trigger, title, description, submit, cancel, open, 
                   {cancel}
                 </Button>
               </Dialog.Close>
-              <Button type="submit" disabled={pending}>
-                {submit}
-              </Button>
+              {action ?? (
+                <Button type="submit" disabled={pending}>
+                  {submit}
+                </Button>
+              )}
             </div>
           </form>
         </Dialog.Content>

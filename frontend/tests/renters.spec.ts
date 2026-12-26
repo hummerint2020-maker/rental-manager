@@ -136,3 +136,79 @@ test('the extra renter details open by themselves when one of them is refused', 
   await expect(extras).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByLabel(ar.idNumber)).toHaveAttribute('aria-invalid', 'true');
 });
+
+test('a late renter is reminded from the owner\'s own WhatsApp', async ({ page, context }) => {
+  const money = (amount: number) => ({ amount, currency: 'EGP' });
+  const late = (index: number, over: Record<string, unknown> = {}) => ({
+    charge: { id: `01CHARGE${index}`, type: 'rent', description: null, due_date: `2026-0${index}-01`, amount: money(700000) },
+    renter: { id: ID, name: 'منى حسن' },
+    unit: { id: '01UNIT', name: 'شقة 2' },
+    days_overdue: 200 - index * 10,
+    bucket: '91_plus',
+    remaining: money(700000),
+    ...over,
+  });
+  let rows = [late(2, { remaining: money(100050) }), late(1)];
+  let mobile: string | null = '+201001234567';
+  await mockApi(page, {
+    'GET me': () => {
+      const answer = me([manager], manager);
+      answer.current?.permissions.push('reports.view');
+      return { status: 200, body: { data: answer } };
+    },
+    [`GET renters/${ID}`]: () => ({ status: 200, body: { data: renter({ mobile }) } }),
+    'GET reports/overdue': () => ({
+      status: 200,
+      body: { data: { as_of: '2026-12-26', currency: 'EGP', rows: [...rows, late(3, { renter: { id: '01OTHER', name: 'سامي' } })], buckets: {}, total: money(0) } },
+    }),
+  });
+  const opened: string[] = [];
+  await context.route('https://wa.me/**', (route) => {
+    opened.push(route.request().url());
+    return route.fulfill({ status: 200, contentType: 'text/html', body: 'ok' });
+  });
+
+  await page.goto(`/app/renters/${ID}`);
+  const card = page.getByTestId('renter-late');
+  await expect(card).toContainText('8,000.50');
+  await expect(card).toContainText(ar.lateCardSince.replace('{count}', '190'));
+  await card.getByRole('button', { name: ar.remindWhatsapp }).click();
+  const message = page.getByLabel(ar.remindMessage);
+  // Oldest first, amounts as the app writes them, and only this renter's.
+  await expect(message).toHaveValue(
+    [
+      'مرحبًا منى حسن،',
+      ar.remindIntro,
+      '',
+      '• إيجار «شقة 2»، مستحق في 1 يناير 2026: 7,000 ج.م.',
+      '• إيجار «شقة 2»، مستحق في 1 فبراير 2026: 1,000.50 ج.م.',
+      'الإجمالي: 8,000.50 ج.م.',
+      '',
+      ar.remindPaid,
+      manager.account.name,
+    ].join('\n'),
+  );
+  await message.fill('نص آخر & 100%\nسطر');
+  const popup = page.waitForEvent('popup');
+  await page.getByRole('link', { name: ar.remindOpen }).click();
+  await (await popup).waitForLoadState();
+  expect(opened).toEqual([`https://wa.me/201001234567?text=${encodeURIComponent('نص آخر & 100%\nسطر')}`]);
+  await expect(message).toHaveCount(0);
+
+  // A long list is folded, and its sum still holds every charge.
+  rows = [1, 2, 3, 4, 5, 6, 7, 8].map((index) => late(index));
+  await page.reload();
+  await card.getByRole('button', { name: ar.remindWhatsapp }).click();
+  await expect(message).toHaveValue(/• ومستحقات أخرى: 21,000 ج\.م\.\nالإجمالي: 56,000 ج\.م\./);
+  expect((await message.inputValue()).match(/•/g)).toHaveLength(6);
+
+  mobile = null;
+  await page.reload();
+  await expect(card).toContainText(ar.remindNoMobile);
+  await expect(card.getByRole('button')).toHaveCount(0);
+
+  rows = [];
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'منى حسن' })).toBeVisible();
+  await expect(card).toHaveCount(0);
+});

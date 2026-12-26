@@ -17,6 +17,7 @@ import { useMe } from '../me';
 import { maskedId, partyLabels, portalLabels, type Renter } from '../renters';
 import { ContractStateBadge } from './ContractsPage';
 import { CreditCard } from './CreditCard';
+import { LateCard } from './LateCard';
 import { StatementCard } from './StatementCard';
 import { NotFound } from './Screens';
 import { RenterForm } from './RenterForm';
@@ -212,6 +213,7 @@ export function RenterDetailPage() {
         ) : null}
       </div>
 
+      {permissions.includes('reports.view') && !editing ? <LateCard renter={data} canRemind={canManage} /> : null}
       <Card>
         {editing ? (
           <RenterForm renter={data} onSaved={saved} onCancel={() => setEditing(false)} />
