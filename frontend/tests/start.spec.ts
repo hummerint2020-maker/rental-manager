@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import ar from '../src/locales/ar.json' with { type: 'json' };
-import { me, membership, mockApi } from './support/api-mock';
+import { error, me, membership, mockApi } from './support/api-mock';
 
 const owner = membership('owner');
 const renter = membership('renter');
@@ -9,11 +9,19 @@ const mock = (role: typeof owner) => ({ 'GET me': () => ({ status: 200, body: { 
 test('a renter does not download the staff pages, and sign-in downloads neither', async ({ page }) => {
   const files: string[] = [];
   page.on('request', (request) => files.push(request.url()));
-  await mockApi(page, mock(renter));
+  // Someone signed in is taken from the sign-in page to their own area, so the first visit has to be a stranger's.
+  let signedIn = false;
+  await mockApi(page, {
+    'GET me': () =>
+      signedIn
+        ? { status: 200, body: { data: me([renter], renter) } }
+        : { status: 401, body: error('not_authenticated', 'x') },
+  });
   await page.goto('/app/login');
   await expect(page.getByRole('heading', { name: ar.signInTitle })).toBeVisible();
   expect(files.filter((url) => url.includes('Area-'))).toEqual([]);
 
+  signedIn = true;
   await page.goto('/app/payments');
   await expect(page.getByRole('navigation').first()).toBeVisible();
   expect(files.some((url) => url.includes('RenterArea-'))).toBe(true);
