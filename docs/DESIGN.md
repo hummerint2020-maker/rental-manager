@@ -37,6 +37,12 @@ screen that needs something else adds it here first. Ahmed approved the look on 
 - In a form the main button comes first and Cancel after it, both at the start side. In a form of several steps Back comes
   first, on the side it leads to.
 
+## Email
+
+Every email goes out through `Kernel\Mail\MailPage`: who it is from (the account's name for renters, the app's name
+otherwise), what happened, one button with its link written out, and why it came. It loads no images. Emails still
+carry no amounts or notes.
+
 ## Words and figures
 
 - Arabic is simple Modern Standard Arabic, not slang and not legal wording: «دفعات للمراجعة», «ينتهي قريبًا».
@@ -46,9 +52,3 @@ screen that needs something else adds it here first. Ahmed approved the look on 
 - Dates carry the month in words (1 ديسمبر 2026). A late amount says by how many days, counted after the grace days.
 - A name typed by someone (`unit.name`, a title, a file name) that shares a line with other text goes in `<bdi>`;
   numbers and codes use `<bdi dir="ltr">`.
-
-## Email
-
-Every email goes out through `Kernel\Mail\MailPage`: who it is from (the account's name for renters, the app's name
-otherwise), what happened, one button with its link written out, and why it came. It loads no images. Emails still
-carry no amounts or notes.
