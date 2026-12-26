@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace RentalManager\Modules\Billing\Application;
 
+use RentalManager\Kernel\Money\MoneyText;
+use RentalManager\Kernel\Paper\PaperPage;
+use RentalManager\Kernel\Time\DateText;
+
 /**
  * The renter statement as CSV and as HTML for the PDF (PLAN T5.8), in the account's document language. Amounts
- * are written in major units with two decimals; a positive balance is what the renter owes. Every value is escaped,
+ * in the CSV are in major units with two decimals; a positive balance is what the renter owes. Every value is escaped,
  * the HTML loads nothing from outside and uses the bundled font only, and CSV text cells that a spreadsheet would
  * read as a formula get a leading apostrophe.
  */
@@ -16,11 +20,11 @@ final class StatementDocument
     private const LABELS = [
         'ar' => [
             'title' => 'كشف حساب', 'renter' => 'المستأجر', 'period' => 'الفترة', 'from_start' => 'من البداية',
-            'date' => 'التاريخ', 'description' => 'البيان', 'debit' => 'مدين', 'credit' => 'دائن',
+            'date' => 'التاريخ', 'description' => 'البيان', 'debit' => 'المستحق', 'credit' => 'المدفوع',
             'balance' => 'الرصيد', 'opening' => 'الرصيد في بداية الفترة', 'closing' => 'الرصيد في نهاية الفترة',
-            'totals' => 'الإجمالي', 'owed' => 'الموجب مبلغ على المستأجر، والسالب مدفوع مقدمًا.',
+            'totals' => 'الإجمالي', 'owed' => 'الرصيد هو ما على المستأجر في كل تاريخ، والسالب مبلغ دفعه مقدمًا.',
             'charge' => 'مستحق', 'waiver' => 'إعفاء', 'payment' => 'دفعة', 'credit_used' => 'من رصيد المستأجر',
-            'reversal' => 'عكس دفعة', 'opening_credit' => 'رصيد لصالح المستأجر',
+            'reversal' => 'إلغاء دفعة', 'opening_credit' => 'رصيد لصالح المستأجر',
             'opening_deposit' => 'تأمين محصّل بالفعل', 'deposit_application' => 'من التأمين',
             'rent' => 'إيجار', 'deposit' => 'تأمين', 'opening_balance' => 'رصيد قديم', 'late_fee' => 'غرامة تأخير',
             'utility' => 'مرافق', 'maintenance' => 'صيانة', 'other' => 'أخرى', 'instapay' => 'إنستاباي',
@@ -28,10 +32,10 @@ final class StatementDocument
         ],
         'en' => [
             'title' => 'Statement of account', 'renter' => 'Renter', 'period' => 'Period',
-            'from_start' => 'From the start', 'date' => 'Date', 'description' => 'Description', 'debit' => 'Debit',
-            'credit' => 'Credit', 'balance' => 'Balance', 'opening' => 'Opening balance',
+            'from_start' => 'From the start', 'date' => 'Date', 'description' => 'Description', 'debit' => 'Due',
+            'credit' => 'Paid', 'balance' => 'Balance', 'opening' => 'Opening balance',
             'closing' => 'Closing balance', 'totals' => 'Totals',
-            'owed' => 'A positive balance is owed by the renter; a negative one is paid ahead.',
+            'owed' => 'The balance is what the renter owes on each date; a negative one is paid ahead.',
             'charge' => 'Charge', 'waiver' => 'Waived', 'payment' => 'Payment', 'credit_used' => 'From credit',
             'reversal' => 'Payment reversed', 'opening_credit' => 'Credit in the renter\'s favour',
             'opening_deposit' => 'Deposit already held', 'deposit_application' => 'From the deposit',
@@ -44,7 +48,8 @@ final class StatementDocument
     /** @param array<string, mixed> $statement as RenterStatements::statement() returns it */
     public static function csv(array $statement, string $locale): string
     {
-        $t = self::LABELS[$locale === 'en' ? 'en' : 'ar'];
+        $locale = $locale === 'en' ? 'en' : 'ar';
+        $t = self::LABELS[$locale];
         $csv = "\u{FEFF}";
         $write = static function (array $row) use (&$csv): void {
             $csv .= implode(',', array_map(self::cell(...), $row)) . "\n";
@@ -55,7 +60,7 @@ final class StatementDocument
         foreach (self::lines($statement) as $line) {
             $write([
                 self::text($line['date'] ?? ''),
-                self::safe(self::describe($line, $t)),
+                self::safe(self::describe($line, $t, $locale)),
                 self::amount($line['debit'] ?? null),
                 self::amount($line['credit'] ?? null),
                 self::amount($line['balance'] ?? null),
@@ -79,44 +84,51 @@ final class StatementDocument
         $currency = self::text($statement['currency'] ?? '');
         $renter = is_array($statement['renter'] ?? null) ? $statement['renter'] : [];
         $from = self::text($statement['from'] ?? '');
-        $period = ($from === '' ? self::e($t['from_start']) : self::ltr($from)) . ' – '
-            . self::ltr(self::text($statement['to']));
-        $rows = '<tr><td></td><td>' . self::e($t['opening']) . '</td><td></td><td></td><td class="end">'
-            . self::money($statement['opening_balance'], $currency) . '</td></tr>';
+        $to = self::text($statement['to'] ?? '');
+        $period = $from === ''
+            ? $t['from_start'] . ($locale === 'en' ? ' to ' : ' إلى ') . DateText::day($to, $locale)
+            : DateText::period($from, $to, $locale);
+        $rows = self::row('', $t['opening'], ['', '', $statement['opening_balance']], $currency, $locale);
         foreach (self::lines($statement) as $line) {
-            $rows .= '<tr><td>' . self::ltr(self::text($line['date'] ?? '')) . '</td><td>'
-                . self::e(self::describe($line, $t)) . '</td><td class="end">'
-                . self::money($line['debit'] ?? null, $currency) . '</td><td class="end">'
-                . self::money($line['credit'] ?? null, $currency) . '</td><td class="end">'
-                . self::money($line['balance'] ?? null, $currency) . '</td></tr>';
+            $rows .= self::row(
+                DateText::day(self::text($line['date'] ?? ''), $locale),
+                self::describe($line, $t, $locale),
+                [$line['debit'] ?? null, $line['credit'] ?? null, $line['balance'] ?? null],
+                $currency,
+                $locale
+            );
         }
-        $rows .= '<tr><th></th><th>' . self::e($t['totals']) . '</th><th class="end">'
-            . self::money($statement['total_debit'], $currency) . '</th><th class="end">'
-            . self::money($statement['total_credit'], $currency) . '</th><th class="end">'
-            . self::money($statement['closing_balance'], $currency) . '</th></tr>';
+        $rows .= self::row(
+            '',
+            $t['totals'],
+            [$statement['total_debit'], $statement['total_credit'], $statement['closing_balance']],
+            $currency,
+            $locale,
+            ' class="total"'
+        );
+        $body = PaperPage::sum($t['closing'], self::money($statement['closing_balance'], $currency, $locale))
+            . PaperPage::facts([[$t['renter'], self::text($renter['name'] ?? '')], [$t['period'], $period]])
+            . '<table class="rows"><thead><tr><th style="width:19%">' . self::e($t['date']) . '</th><th>'
+            . self::e($t['description']) . '</th><th class="end">' . self::e($t['debit']) . '</th><th class="end">'
+            . self::e($t['credit']) . '</th><th class="end">' . self::e($t['balance']) . '</th></tr></thead><tbody>'
+            . $rows . '</tbody></table><p class="note">' . self::e($t['owed']) . '</p>';
+        return PaperPage::html($locale, $issuer, $t['title'], '', $body);
+    }
 
-        $dir = $locale === 'ar' ? 'rtl' : 'ltr';
-        [$alignStart, $alignEnd] = $dir === 'rtl' ? ['right', 'left'] : ['left', 'right'];
-        return '<html lang="' . $locale . '" dir="' . $dir . '"><head><style>'
-            . 'body{font-family:plexsansarabic;font-size:10pt;color:#17312e}'
-            . 'h1{font-size:18pt;margin:0}.issuer{font-size:13pt;font-weight:bold}.muted{color:#586d68;font-size:9pt}'
-            . '.closing{font-size:16pt;font-weight:bold;margin:10px 0}'
-            . 'table{width:100%;border-collapse:collapse;margin-top:12px}'
-            . 'td,th{padding:5px;border-bottom:1px solid #ccd5d3;vertical-align:top}'
-            . 'th{text-align:' . $alignStart . '}.end{text-align:' . $alignEnd . ';white-space:nowrap}'
-            . '.facts td{border:none;padding:3px 6px}'
-            . '</style></head><body>'
-            . '<p class="issuer">' . self::e($issuer) . '</p>'
-            . '<h1>' . self::e($t['title']) . '</h1><table class="facts">'
-            . '<tr><td class="muted">' . self::e($t['renter']) . '</td><td>'
-            . self::e(self::text($renter['name'] ?? '')) . '</td></tr>'
-            . '<tr><td class="muted">' . self::e($t['period']) . '</td><td>' . $period . '</td></tr></table>'
-            . '<p class="closing">' . self::e($t['closing']) . ': '
-            . self::money($statement['closing_balance'], $currency) . '</p>'
-            . '<table><thead><tr><th>' . self::e($t['date']) . '</th><th>' . self::e($t['description'])
-            . '</th><th class="end">' . self::e($t['debit']) . '</th><th class="end">' . self::e($t['credit'])
-            . '</th><th class="end">' . self::e($t['balance']) . '</th></tr></thead><tbody>' . $rows
-            . '</tbody></table><p class="muted">' . self::e($t['owed']) . '</p></body></html>';
+    /** @param list<mixed> $amounts */
+    private static function row(
+        string $date,
+        string $text,
+        array $amounts,
+        string $currency,
+        string $locale,
+        string $class = ''
+    ): string {
+        $cells = '';
+        foreach ($amounts as $amount) {
+            $cells .= '<td class="end">' . self::e(self::money($amount, $currency, $locale)) . '</td>';
+        }
+        return '<tr' . $class . '><td>' . self::e($date) . '</td><td>' . self::e($text) . '</td>' . $cells . '</tr>';
     }
 
     /**
@@ -138,16 +150,17 @@ final class StatementDocument
      * @param array<string, mixed> $line
      * @param array<string, string> $t
      */
-    private static function describe(array $line, array $t): string
+    private static function describe(array $line, array $t, string $locale): string
     {
         $kind = self::text($line['kind'] ?? '');
         $charge = is_array($line['charge'] ?? null) ? $line['charge'] : null;
         if ($kind === 'charge' && $charge !== null) {
-            return self::chargeLabel($charge, $t);
+            return self::chargeLabel($charge, $t, $locale);
         }
         if ($kind === 'waiver' && $charge !== null) {
             $reason = self::text($line['reason'] ?? '');
-            return $t['waiver'] . ': ' . self::chargeLabel($charge, $t) . ($reason === '' ? '' : ' (' . $reason . ')');
+            return $t['waiver'] . ': ' . self::chargeLabel($charge, $t, $locale)
+                . ($reason === '' ? '' : ' (' . $reason . ')');
         }
         $transaction = is_array($line['transaction'] ?? null) ? $line['transaction'] : [];
         $label = match ($kind) {
@@ -164,7 +177,7 @@ final class StatementDocument
         $charges = [];
         foreach (is_array($line['charges'] ?? null) ? $line['charges'] : [] as $paid) {
             if (is_array($paid)) {
-                $charges[] = self::chargeLabel($paid, $t);
+                $charges[] = self::chargeLabel($paid, $t, $locale);
             }
         }
         return $charges === [] ? $label : $label . ': ' . implode('، ', array_unique($charges));
@@ -174,14 +187,16 @@ final class StatementDocument
      * @param array<mixed> $charge
      * @param array<string, string> $t
      */
-    private static function chargeLabel(array $charge, array $t): string
+    private static function chargeLabel(array $charge, array $t, string $locale): string
     {
         $description = self::text($charge['description'] ?? '');
         $type = self::text($charge['type'] ?? '');
         $label = $description !== '' ? $description : ($t[$type] ?? $t['other']);
         $start = self::text($charge['period_start'] ?? '');
-        $end = self::text($charge['period_end'] ?? '');
-        return $start === '' ? $label : $label . ' ' . $start . ($end !== '' ? ' – ' . $end : '');
+        if ($start === '' || $type === 'deposit') {
+            return $label;
+        }
+        return $label . ' ' . DateText::period($start, self::text($charge['period_end'] ?? ''), $locale);
     }
 
     private static function amount(mixed $money): string
@@ -195,15 +210,10 @@ final class StatementDocument
         return $sign . intdiv($minor, 100) . '.' . str_pad((string) ($minor % 100), 2, '0', STR_PAD_LEFT);
     }
 
-    private static function money(mixed $money, string $currency): string
+    private static function money(mixed $money, string $currency, string $locale): string
     {
-        $value = self::amount($money);
-        if ($value === '') {
-            return '';
-        }
-        [$whole, $cents] = explode('.', ltrim($value, '-'));
-        $formatted = (str_starts_with($value, '-') ? '-' : '') . number_format((int) $whole) . '.' . $cents;
-        return self::ltr($formatted . ' ' . $currency);
+        $minor = is_array($money) ? ($money['amount'] ?? null) : null;
+        return is_int($minor) ? MoneyText::format($minor, $currency, $locale) : '';
     }
 
     /** One CSV cell, quoted when it holds a separator, a quote, a space or a line break. */
@@ -218,14 +228,9 @@ final class StatementDocument
         return $value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true) ? "'" . $value : $value;
     }
 
-    private static function ltr(string $value): string
-    {
-        return '<span dir="ltr">' . self::e($value) . '</span>';
-    }
-
     private static function e(string $value): string
     {
-        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
+        return PaperPage::e($value);
     }
 
     private static function text(mixed $value): string

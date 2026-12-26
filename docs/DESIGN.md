@@ -46,3 +46,14 @@ screen that needs something else adds it here first. Ahmed approved the look on 
 - Dates carry the month in words (1 ديسمبر 2026). A late amount says by how many days, counted after the grace days.
 - A name typed by someone (`unit.name`, a title, a file name) that shares a line with other text goes in `<bdi>`;
   numbers and codes use `<bdi dir="ltr">`.
+
+## Paper
+
+Receipts, statements and reports are one family: `Kernel\Paper\PaperPage` gives the band with the issuer's name and
+what the document is, the figure to look for first, the facts, the table and the page number. A new document passes
+its body to it and adds no style of its own.
+
+- Amounts go through `MoneyText` and dates through `DateText`, so paper and screen read the same: 7,000 ج.م.,
+  1 ديسمبر 2026, and a whole month by its name instead of two dates.
+- CSV files keep stored dates and plain numbers, because a spreadsheet sorts and adds them.
+- Statement columns are «المستحق» and «المدفوع», as on the screen, not the accounting words.

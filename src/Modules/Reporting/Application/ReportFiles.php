@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RentalManager\Modules\Reporting\Application;
 
 use InvalidArgumentException;
+use RentalManager\Kernel\Time\DateText;
 use RentalManager\Modules\Settings\Api\DocumentIssuer;
 
 /**
@@ -34,7 +35,8 @@ final class ReportFiles
             'unit_statement' => 'كشف حساب الوحدة', 'year' => 'السنة', 'expenses' => 'المصروفات',
             'net' => 'الصافي', 'occupied' => 'أيام الإشغال', 'occupancy' => 'نسبة الإشغال',
             'unit_note' => 'الصافي هو المحصّل ناقص المصروفات. أيام الإشغال محسوبة حتى اليوم.',
-            '1_30' => '1–30 يومًا', '31_60' => '31–60 يومًا', '61_90' => '61–90 يومًا', '91_plus' => 'أكثر من 90 يومًا',
+            '1_30' => 'من 1 إلى 30 يومًا', '31_60' => 'من 31 إلى 60 يومًا', '61_90' => 'من 61 إلى 90 يومًا',
+            '91_plus' => 'أكثر من 90 يومًا',
         ],
         'en' => [
             'overdue' => 'Overdue report', 'income' => 'Monthly income', 'receipts' => 'Receipt register',
@@ -99,7 +101,7 @@ final class ReportFiles
                 $t['overdue'],
                 'overdue ' . self::text($view['as_of'] ?? ''),
                 $currency,
-                [$t['as_of'] . ': ' . self::text($view['as_of'] ?? '')],
+                [$t['as_of'] . ': ' . DateText::day(self::text($view['as_of'] ?? ''), $this->locale())],
                 [
                     $column('renter'), $column('unit'), $column('charge'), $column('due_date'),
                     $column('days', true), $column('age'), $column('remaining', true),
@@ -133,8 +135,7 @@ final class ReportFiles
                     . self::text(self::field($view, 'filters')['to'] ?? ''),
                 $currency,
                 [
-                    $t['period'] . ': ' . self::text(self::field($view, 'filters')['from'] ?? '') . ' – '
-                        . self::text(self::field($view, 'filters')['to'] ?? ''),
+                    $t['period'] . ': ' . $this->period(self::field($view, 'filters')),
                     $t['income_note'],
                 ],
                 [$column('month'), $column('expected', true), $column('collected', true), $column('difference', true)],
@@ -158,8 +159,7 @@ final class ReportFiles
                     . self::text(self::field($view, 'filters')['to'] ?? ''),
                 $currency,
                 [
-                    $t['period'] . ': ' . self::text(self::field($view, 'filters')['from'] ?? '') . ' – '
-                        . self::text(self::field($view, 'filters')['to'] ?? ''),
+                    $t['period'] . ': ' . $this->period(self::field($view, 'filters')),
                 ],
                 [
                     $column('number'), $column('received_on'), $column('renter'), $column('status'),
@@ -189,7 +189,10 @@ final class ReportFiles
                 $t['deposits'],
                 'deposits ' . self::text($view['as_of'] ?? ''),
                 $currency,
-                [$t['as_of'] . ': ' . self::text($view['as_of'] ?? ''), $t['deposits_note']],
+                [
+                    $t['as_of'] . ': ' . DateText::day(self::text($view['as_of'] ?? ''), $this->locale()),
+                    $t['deposits_note'],
+                ],
                 [
                     $column('renter'), $column('unit'), $column('contract'), $column('status'),
                     $column('settlement'), $column('held', true),
@@ -221,11 +224,10 @@ final class ReportFiles
         $year = self::text($view['year'] ?? '');
         $percent = $total['occupancy_percent'] ?? null;
         return new ReportTable(
-            $t['unit_statement'] . ' — ' . $unit,
+            $t['unit_statement'] . ': ' . $unit,
             'unit ' . $unit . ' ' . $year,
             self::text($view['currency'] ?? ''),
             [
-                $t['unit'] . ': ' . $unit,
                 $t['year'] . ': ' . $year,
                 $t['occupancy'] . ': ' . (is_int($percent) ? $percent . '%' : '—'),
                 $t['unit_note'],
@@ -252,6 +254,23 @@ final class ReportFiles
             ]],
             $t['no_rows']
         );
+    }
+
+    /** @param array<mixed> $filters `from` and `to` as days or as months */
+    private function period(array $filters): string
+    {
+        $locale = $this->locale();
+        $from = self::text($filters['from'] ?? '');
+        $to = self::text($filters['to'] ?? '');
+        if (strlen($from) !== 7) {
+            return DateText::period($from, $to, $locale);
+        }
+        $first = DateText::month($from, $locale);
+        $last = DateText::month($to, $locale);
+        if ($from === $to) {
+            return $first;
+        }
+        return $locale === 'en' ? $first . ' – ' . $last : 'من ' . $first . ' إلى ' . $last;
     }
 
     private function locale(): string

@@ -41,7 +41,7 @@ deptrac:
     - name: KernelShared
       collectors:
         - type: classLike
-          value: '^RentalManager\\Kernel\\(Money|Time|Id|Tenancy|Errors)\\'
+          value: '^RentalManager\\Kernel\\(Money|Time|Paper|Id|Tenancy|Errors)\\'
         - type: classLike
           value: '^RentalManager\\Kernel\\Backup\\RestoreFinding$'
     - name: KernelInfrastructure
