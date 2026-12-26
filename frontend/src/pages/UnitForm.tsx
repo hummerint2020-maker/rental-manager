@@ -92,7 +92,7 @@ export function UnitForm({ unit, onSaved, onCancel }: { unit?: Unit; onSaved: (u
           <FieldError id="unit-availability_flag-error" message={errors.availability_flag} />
         </div>
         <div className="sm:col-span-2">
-          <Label htmlFor="unit-address">{t('unitAddress')}</Label>
+          <Label htmlFor="unit-address" optional>{t('unitAddress')}</Label>
           <Input
             id="unit-address"
             value={values.address ?? ''}
@@ -103,7 +103,7 @@ export function UnitForm({ unit, onSaved, onCancel }: { unit?: Unit; onSaved: (u
           <FieldError id="unit-address-error" message={errors.address} />
         </div>
         <div className="sm:col-span-2">
-          <Label htmlFor="unit-notes">{t('unitNotes')}</Label>
+          <Label htmlFor="unit-notes" optional>{t('unitNotes')}</Label>
           <Textarea
             id="unit-notes"
             rows={3}

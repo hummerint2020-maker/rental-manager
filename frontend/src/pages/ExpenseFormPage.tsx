@@ -122,6 +122,8 @@ function ExpenseForm({ existing }: { existing: ExpenseDetail | null }) {
         if (raw.spent_on === 'too_large') fields.spent_on = t('spentOnFuture');
         if (raw.responsibility === 'no_active_contract') fields.responsibility = t('noActiveContract');
         if (raw.unit_id === 'not_allowed') fields.unit_id = t('unitArchivedChoose');
+        if (fields.category && category === '') fields.category = t('fieldRequired');
+        if (fields.amount && amount.trim() === '') fields.amount = t('fieldRequired');
         const other = Object.keys(fields).find((field) => !FIELDS.includes(field));
         setProblem(other ? fields[other] : t('fixFields'));
         setErrors(fields);
@@ -235,7 +237,7 @@ function ExpenseForm({ existing }: { existing: ExpenseDetail | null }) {
             <FieldError id="expense-responsibility-error" message={errors.responsibility} />
           </fieldset>
           <div>
-            <Label htmlFor="expense-supplier">{t('supplier')}</Label>
+            <Label htmlFor="expense-supplier" optional>{t('supplier')}</Label>
             <Input
               id="expense-supplier"
               maxLength={190}
@@ -258,7 +260,7 @@ function ExpenseForm({ existing }: { existing: ExpenseDetail | null }) {
             </Select>
           </div>
           <div className="sm:col-span-2">
-            <Label htmlFor="expense-note">{t('expenseNote')}</Label>
+            <Label htmlFor="expense-note" optional>{t('expenseNote')}</Label>
             <Textarea
               id="expense-note"
               rows={3}

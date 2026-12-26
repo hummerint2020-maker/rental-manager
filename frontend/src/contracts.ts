@@ -139,6 +139,12 @@ export function toMajorText(minor: number): string {
   return fraction === 0 ? String(whole) : `${whole}.${String(fraction).padStart(DIGITS, '0')}`;
 }
 
+/** What a money field asks for beside its name: ج.م. in Arabic, the code in English, the same as the amounts shown. */
+export function currencyName(currency: string, locale: Locale): string {
+  if (locale !== 'ar') return currency;
+  return formatMoney({ amount: 0, currency }, locale).split('\u00a0')[1] || currency;
+}
+
 export function formatMoney(money: Money, locale: Locale): string {
   const whole = money.amount % 10 ** DIGITS === 0;
   const parts = new Intl.NumberFormat(intlLocale(locale), {

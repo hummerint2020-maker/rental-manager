@@ -77,6 +77,7 @@ test('staff add a renter, reveal the id and send a portal invite', async ({ page
   await page.getByRole('link', { name: ar.addRenter }).click();
   await page.getByLabel(ar.renterName).fill('منى حسن');
   await page.locator('#renter-mobile').fill('0100');
+  await page.getByRole('button', { name: ar.renterExtras }).click();
   await page.getByLabel(ar.idNumber).fill('29001011234567');
   await page.getByRole('button', { name: ar.addRenter }).click();
   await expect(page.locator('#renter-mobile')).toHaveAttribute('aria-invalid', 'true');
@@ -119,4 +120,19 @@ test('staff see why an archive was refused, and the renter without contacts cann
   await page.getByRole('alertdialog', { name: ar.archiveRenterTitle }).getByRole('button', { name: ar.archive }).click();
   await expect(page.getByRole('listitem').filter({ hasText: 'لا يمكن أرشفة مستأجر عليه عقد ساري.' })).toBeVisible();
   await expect(page.getByRole('button', { name: ar.restore })).toHaveCount(0);
+});
+
+test('the extra renter details open by themselves when one of them is refused', async ({ page }) => {
+  await mockApi(page, {
+    'GET me': () => ({ status: 200, body: { data: me([manager], manager) } }),
+    'GET renters': () => ({ status: 200, body: { data: [], meta: { page: 1, per_page: 25, total: 0 } } }),
+    'POST renters': () => ({ status: 400, body: error('validation_failed', 'x', 'r', { fields: { id_number: 'invalid' } }) }),
+  });
+  await page.goto('/app/renters/new');
+  const extras = page.getByRole('button', { name: ar.renterExtras });
+  await expect(extras).toHaveAttribute('aria-expanded', 'false');
+  await page.getByLabel(ar.renterName).fill('منى حسن');
+  await page.getByRole('button', { name: ar.addRenter }).click();
+  await expect(extras).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByLabel(ar.idNumber)).toHaveAttribute('aria-invalid', 'true');
 });

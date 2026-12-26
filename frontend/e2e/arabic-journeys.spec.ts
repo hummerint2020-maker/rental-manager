@@ -82,8 +82,8 @@ test('unit, renter and contract, then a manual payment with its receipt PDF', as
   const start = shiftMonths(today(), 0);
   await page.getByLabel(ar.contractStart).fill(start);
   await page.getByLabel(ar.contractEnd).fill(shiftMonths(start, 11, true));
-  await page.getByLabel(`${ar.contractRent} (EGP)`, { exact: true }).fill('5000');
-  await page.getByLabel(`${ar.contractDeposit} (EGP)`, { exact: true }).fill('10000');
+  await page.getByLabel(`${ar.contractRent} (ج.م.)`, { exact: true }).fill('5000');
+  await page.getByLabel(`${ar.contractDeposit} (ج.م.)`, { exact: true }).fill('10000');
   await page.getByRole('button', { name: ar.contractToReview }).click();
   await expect(page.getByRole('table', { name: ar.schedulePreview })).toBeVisible();
   await expect(page.getByRole('heading', { name: ar.contractStepReview })).toBeVisible();

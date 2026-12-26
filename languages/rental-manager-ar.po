@@ -546,12 +546,6 @@ msgstr "إعادة تفعيل الحساب"
 msgid "Suspend account"
 msgstr "إيقاف الحساب"
 
-msgid "Grant override"
-msgstr "منح استثناء"
-
-msgid "Value (0 or 1 for a feature)"
-msgstr "القيمة (0 أو 1 للميزة)"
-
 msgid "Expires (optional)"
 msgstr "ينتهي (اختياري)"
 
@@ -617,9 +611,6 @@ msgstr "اختر إحدى الخطط."
 
 msgid "Pick one of the limits."
 msgstr "اختر أحد الحدود."
-
-msgid "Enter a whole number; a feature takes 0 or 1."
-msgstr "اكتب رقمًا صحيحًا؛ الميزة تأخذ 0 أو 1."
 
 msgid "Any"
 msgstr "الكل"
@@ -1021,6 +1012,21 @@ msgstr "كل الخطط"
 
 msgid "Any subscription"
 msgstr "كل حالات الاشتراك"
+
+msgid "Give a different limit"
+msgstr "تغيير حد لهذا الحساب"
+
+msgid "New limit"
+msgstr "الحد الجديد"
+
+msgid "Turn a feature on or off"
+msgstr "تشغيل ميزة أو إيقافها"
+
+msgid "Feature"
+msgstr "الميزة"
+
+msgid "Enter a whole number, zero or more."
+msgstr "اكتب رقمًا صحيحًا، صفرًا أو أكثر."
 
 msgid "An existing user with this email becomes the owner. Otherwise a new user is created and gets an email in Arabic with a link to set their password."
 msgstr "المستخدم المسجَّل بهذا البريد يصبح المالك. وإن لم يوجد، يُنشأ مستخدم جديد وتصله رسالة بالعربية فيها رابط لاختيار كلمة مروره."

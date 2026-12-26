@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Save } from 'lucide-react';
 import { api } from '../api';
 import { Button } from '../components/ui/button';
+import { Disclosure } from '../components/ui/disclosure';
 import { Problem } from '../components/ui/page';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
@@ -38,6 +39,13 @@ function initialValues(renter?: Renter): Values {
   };
 }
 
+/** The fields behind «بيانات إضافية»; an error in one of them, or a value already there, opens it. */
+const EXTRA_ERRORS = ['employer', 'id_number', 'emergency_contact'];
+
+function hasExtras(renter?: Renter): boolean {
+  return Boolean(renter?.employer || renter?.id_number_last4 || renter?.emergency_contact);
+}
+
 const blank = (value: string) => (value.trim() === '' ? null : value.trim());
 
 function fields(values: Values): RenterFields {
@@ -63,6 +71,7 @@ export function RenterForm({ renter, onSaved, onCancel }: { renter?: Renter; onS
   const [values, setValues] = useState<Values>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [problem, setProblem] = useState<string | null>(null);
+  const [extras, setExtras] = useState(() => hasExtras(renter));
   const save = useMutation({
     mutationFn: () => {
       const next = fields(values);
@@ -80,8 +89,10 @@ export function RenterForm({ renter, onSaved, onCancel }: { renter?: Renter; onS
     onSuccess: onSaved,
     onError: (error) => {
       const found = fieldErrors(error, t);
-      if (found) setErrors(found);
-      else setProblem(messageOf(error, t('somethingWrong')));
+      if (found) {
+        setErrors(found);
+        if (Object.keys(found).some((name) => EXTRA_ERRORS.some((extra) => name.startsWith(extra)))) setExtras(true);
+      } else setProblem(messageOf(error, t('somethingWrong')));
     },
     meta: { silent: true },
   });
@@ -100,9 +111,11 @@ export function RenterForm({ renter, onSaved, onCancel }: { renter?: Renter; onS
     'aria-invalid': errors[field] ? true : undefined,
     'aria-describedby': errors[field] ? `renter-${field.replace('.', '-')}-error` : undefined,
   });
-  const text = (field: keyof Values, error: string, label: string, props: { type?: string; dir?: string; maxLength: number }) => (
+  const text = (field: keyof Values, error: string, label: string, props: { type?: string; dir?: string; maxLength: number }, optional = false) => (
     <div>
-      <Label htmlFor={`renter-${field}`}>{label}</Label>
+      <Label htmlFor={`renter-${field}`} optional={optional}>
+        {label}
+      </Label>
       <Input
         id={`renter-${field}`}
         value={values[field]}
@@ -128,6 +141,8 @@ export function RenterForm({ renter, onSaved, onCancel }: { renter?: Renter; onS
           />
           <FieldError id="renter-full_name-error" message={errors.full_name} />
         </div>
+        {text('mobile', 'mobile', t('mobile'), { type: 'tel', dir: 'ltr', maxLength: 32 })}
+        {text('email', 'email', t('email'), { type: 'email', dir: 'ltr', maxLength: 190 }, true)}
         <div>
           <Label htmlFor="renter-party_type">{t('partyType')}</Label>
           <Select
@@ -144,30 +159,32 @@ export function RenterForm({ renter, onSaved, onCancel }: { renter?: Renter; onS
           </Select>
           <FieldError id="renter-party_type-error" message={errors.party_type} />
         </div>
-        {text('employer', 'employer', t('employer'), { maxLength: 190 })}
-        {text('mobile', 'mobile', t('mobile'), { type: 'tel', dir: 'ltr', maxLength: 32 })}
-        {text('email', 'email', t('email'), { type: 'email', dir: 'ltr', maxLength: 190 })}
-        <div className="sm:col-span-2">
-          <Label htmlFor="renter-id_number">{t('idNumber')}</Label>
-          <Input
-            id="renter-id_number"
-            value={values.id_number}
-            dir="ltr"
-            maxLength={64}
-            autoComplete="off"
-            onChange={(e) => set('id_number', e.target.value)}
-            {...aria('id_number')}
-          />
-          <p className="mt-1 text-xs text-slate-600">{renter?.id_number_last4 ? t('idNumberKeep') : t('idNumberHint')}</p>
-          <FieldError id="renter-id_number-error" message={errors.id_number} />
-        </div>
       </div>
-      <fieldset className="grid gap-4 rounded-md border border-slate-200 p-3 sm:grid-cols-3">
-        <legend className="px-1 text-sm font-medium">{t('emergencyContact')}</legend>
-        {text('contact_name', 'emergency_contact.name', t('emergencyName'), { maxLength: 190 })}
-        {text('contact_mobile', 'emergency_contact.mobile', t('mobile'), { type: 'tel', dir: 'ltr', maxLength: 32 })}
-        {text('contact_relation', 'emergency_contact.relation', t('emergencyRelation'), { maxLength: 64 })}
-      </fieldset>
+      <Disclosure id="renter-extras" title={t('renterExtras')} hint={t('renterExtrasHint')} open={extras} onToggle={setExtras}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="renter-id_number">{t('idNumber')}</Label>
+            <Input
+              id="renter-id_number"
+              value={values.id_number}
+              dir="ltr"
+              maxLength={64}
+              autoComplete="off"
+              onChange={(e) => set('id_number', e.target.value)}
+              {...aria('id_number')}
+            />
+            <p className="mt-1 text-xs text-slate-600">{renter?.id_number_last4 ? t('idNumberKeep') : t('idNumberHint')}</p>
+            <FieldError id="renter-id_number-error" message={errors.id_number} />
+          </div>
+          {text('employer', 'employer', t('employer'), { maxLength: 190 })}
+        </div>
+        <fieldset className="grid gap-4 rounded-md border border-slate-200 p-3 sm:grid-cols-3">
+          <legend className="px-1 text-sm font-medium">{t('emergencyContact')}</legend>
+          {text('contact_name', 'emergency_contact.name', t('emergencyName'), { maxLength: 190 })}
+          {text('contact_mobile', 'emergency_contact.mobile', t('mobile'), { type: 'tel', dir: 'ltr', maxLength: 32 })}
+          {text('contact_relation', 'emergency_contact.relation', t('emergencyRelation'), { maxLength: 64 })}
+        </fieldset>
+      </Disclosure>
       {problem ? <Problem>{problem}</Problem> : null}
       <div className="flex gap-2">
         <Button type="submit" disabled={save.isPending}>

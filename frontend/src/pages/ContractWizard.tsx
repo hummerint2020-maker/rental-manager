@@ -13,6 +13,7 @@ import { Select } from '../components/ui/select';
 import {
   chargeTypeLabels,
   formatDate,
+  currencyName,
   formatMoney,
   FREQUENCIES,
   frequencyLabels,
@@ -399,7 +400,7 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
                 <Input type="date" dir="ltr" value={values.start_date} onChange={(event) => setStart(event.target.value)} {...aria('start_date')} />,
               )}
               {field('end_date', t('contractEnd'), text('end_date', 'date'), t('contractEndHint'))}
-              {field('rent', `${t('contractRent')} (${currency})`, text('rent', 'text', 'decimal'))}
+              {field('rent', `${t('contractRent')} (${currencyName(currency, locale)})`, text('rent', 'text', 'decimal'))}
               {field(
                 'frequency',
                 t('contractFrequency'),
@@ -411,7 +412,7 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
                   ))}
                 </Select>,
               )}
-              {field('deposit', `${t('contractDeposit')} (${currency})`, text('deposit', 'text', 'decimal'))}
+              {field('deposit', `${t('contractDeposit')} (${currencyName(currency, locale)})`, text('deposit', 'text', 'decimal'))}
             </div>
             <Disclosure id="contract-extras" title={t('contractExtras')} hint={t('contractExtrasHint')} open={extras} onToggle={setExtras}>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -435,7 +436,7 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
               {values.late_fee_type !== 'none'
                 ? field(
                     'late_fee_value',
-                    values.late_fee_type === 'percent' ? t('contractLateFeePercent') : `${t('contractLateFeeAmount')} (${currency})`,
+                    values.late_fee_type === 'percent' ? t('contractLateFeePercent') : `${t('contractLateFeeAmount')} (${currencyName(currency, locale)})`,
                     text('late_fee_value', 'text', 'decimal'),
                   )
                 : null}
@@ -458,7 +459,7 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
               {values.increase_type !== 'none'
                 ? field(
                     'increase_value',
-                    values.increase_type === 'percent' ? t('contractIncreasePercent') : `${t('contractIncreaseAmount')} (${currency})`,
+                    values.increase_type === 'percent' ? t('contractIncreasePercent') : `${t('contractIncreaseAmount')} (${currencyName(currency, locale)})`,
                     text('increase_value', 'text', 'decimal'),
                   )
                 : null}
@@ -545,7 +546,7 @@ export function ContractWizard({ contract }: { contract?: ContractDetail }) {
               {(['deposit_held', 'credit'] as const).map((name) => (
                 <div key={name}>
                   <Label htmlFor={`opening-${name}`}>
-                    {t(name === 'deposit_held' ? 'openingDepositHeld' : 'openingCredit')} ({currency})
+                    {t(name === 'deposit_held' ? 'openingDepositHeld' : 'openingCredit')} ({currencyName(currency, locale)})
                   </Label>
                   <Input
                     id={`opening-${name}`}
