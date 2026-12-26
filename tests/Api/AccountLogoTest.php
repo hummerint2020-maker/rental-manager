@@ -152,7 +152,7 @@ final class AccountLogoTest extends DatabaseTestCase
         $owner = $this->world->a->user('owner');
         [$status, $body] = $this->call($owner, 'POST', '/renters', [
             'party_type' => 'individual', 'full_name' => 'منى ' . $key,
-        ]);
+        ], 'a', 'renter-' . $key);
         self::assertSame(201, $status, (string) wp_json_encode($body));
         [$status, $body] = $this->call($owner, 'POST', '/payments', [
             'renter_id' => $body['data']['id'], 'amount' => ['amount' => 5000, 'currency' => 'EGP'],
