@@ -8,9 +8,11 @@ import { Problem } from '../components/ui/page';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Select } from '../components/ui/select';
-import { useI18n } from '../i18n';
+import { currencyName } from '../contracts';
+import { useI18n, type Locale, type MessageKey } from '../i18n';
 import { messageOf } from '../lib/errors';
 import { fieldErrors } from '../lib/fields';
+import { intlLocale } from '../lib/format';
 import { ME_KEY } from '../me';
 
 export type AccountSettings = {
@@ -28,6 +30,22 @@ type Field = keyof AccountSettings;
 /** Mirrors AccountSettings::CURRENCIES and ::ROUNDING_UNITS on the server. */
 const CURRENCIES = ['EGP', 'SAR', 'AED', 'QAR', 'USD', 'EUR', 'GBP'];
 const ROUNDING_UNITS = [1, 5, 10, 25, 50, 100];
+
+/** The zones most owners need, by the name of the city they know; every other zone keeps its technical name. */
+const NAMED_ZONES: Record<string, MessageKey> = {
+  'Africa/Cairo': 'zoneCairo',
+  'Asia/Riyadh': 'zoneRiyadh',
+  'Asia/Dubai': 'zoneDubai',
+  'Asia/Qatar': 'zoneDoha',
+  'Asia/Kuwait': 'zoneKuwait',
+  'Asia/Amman': 'zoneAmman',
+};
+
+/** «جنيه مصري (ج.م.)» instead of the bare code. */
+function currencyLabel(code: string, locale: Locale): string {
+  const name = new Intl.DisplayNames([intlLocale(locale)], { type: 'currency' }).of(code);
+  return name && name !== code ? `${name} (${currencyName(code, locale)})` : code;
+}
 
 function timezones(current: string): string[] {
   const zones = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
@@ -49,7 +67,7 @@ export function AccountSettingsCard() {
 }
 
 function SettingsForm({ initial }: { initial: AccountSettings }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const client = useQueryClient();
   const [values, setValues] = useState<AccountSettings>(initial);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
@@ -114,17 +132,25 @@ function SettingsForm({ initial }: { initial: AccountSettings }) {
           <Label htmlFor="settings-timezone">{t('timezone')}</Label>
           <Select
             id="settings-timezone"
-            dir="ltr"
             value={values.timezone}
             aria-invalid={errors.timezone ? true : undefined}
             aria-describedby={describe('timezone')}
             onChange={(event) => set('timezone', event.target.value)}
           >
-            {zones.map((zone) => (
+            {Object.entries(NAMED_ZONES).map(([zone, name]) => (
               <option key={zone} value={zone}>
-                {zone}
+                {t(name)}
               </option>
             ))}
+            <optgroup label={t('otherZones')}>
+              {zones
+                .filter((zone) => !(zone in NAMED_ZONES))
+                .map((zone) => (
+                  <option key={zone} value={zone}>
+                    {zone}
+                  </option>
+                ))}
+            </optgroup>
           </Select>
           {error('timezone')}
         </div>
@@ -140,7 +166,6 @@ function SettingsForm({ initial }: { initial: AccountSettings }) {
           <Label htmlFor="settings-currency">{t('currency')}</Label>
           <Select
             id="settings-currency"
-            dir="ltr"
             value={values.currency}
             aria-invalid={errors.currency ? true : undefined}
             aria-describedby={describe('currency')}
@@ -148,7 +173,7 @@ function SettingsForm({ initial }: { initial: AccountSettings }) {
           >
             {(CURRENCIES.includes(values.currency) ? CURRENCIES : [values.currency, ...CURRENCIES]).map((code) => (
               <option key={code} value={code}>
-                {code}
+                {currencyLabel(code, locale)}
               </option>
             ))}
           </Select>
@@ -175,7 +200,6 @@ function SettingsForm({ initial }: { initial: AccountSettings }) {
           <Label htmlFor="settings-rounding_unit">{t('roundingUnit')}</Label>
           <Select
             id="settings-rounding_unit"
-            dir="ltr"
             value={values.rounding_unit}
             aria-invalid={errors.rounding_unit ? true : undefined}
             aria-describedby={describe('rounding_unit')}
@@ -184,7 +208,7 @@ function SettingsForm({ initial }: { initial: AccountSettings }) {
             {(ROUNDING_UNITS.includes(values.rounding_unit) ? ROUNDING_UNITS : [values.rounding_unit, ...ROUNDING_UNITS]).map(
               (unit) => (
                 <option key={unit} value={unit}>
-                  {major(unit)} {values.currency}
+                  {major(unit)} {currencyName(values.currency, locale)}
                 </option>
               ),
             )}

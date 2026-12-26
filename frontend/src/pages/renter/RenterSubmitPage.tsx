@@ -124,6 +124,7 @@ export function RenterSubmitPage({ existing }: { existing?: SubmissionDetail }) 
       const fields = fieldErrors(error, t);
       if (fields) {
         const raw = error instanceof ApiError ? (error.details.fields as Record<string, string>) : {};
+        if (fields.amount && amount.trim() === '') fields.amount = t('fieldRequired');
         if (raw.paid_on === 'too_large') fields.paid_on = t('paidOnFuture');
         if (raw.document_ids === 'required') fields.document_ids = t('proofRequired');
         const other = Object.keys(fields).find((field) => !FIELDS.includes(field));

@@ -110,6 +110,7 @@ export function RecordPaymentPage() {
       const fields = fieldErrors(error, t);
       if (fields) {
         const raw = error instanceof ApiError ? (error.details.fields as Record<string, string>) : {};
+        if (fields.amount && amount.trim() === '') fields.amount = t('fieldRequired');
         if (raw.received_on === 'too_large') fields.received_on = t('receivedOnFuture');
         if (fields.replaces_receipt_id) setProblem(t('replacesNotAllowed'));
         setErrors(fields);

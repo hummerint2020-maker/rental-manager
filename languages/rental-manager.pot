@@ -404,12 +404,6 @@ msgstr ""
 msgid "Suspend account"
 msgstr ""
 
-msgid "Grant override"
-msgstr ""
-
-msgid "Value (0 or 1 for a feature)"
-msgstr ""
-
 msgid "Expires (optional)"
 msgstr ""
 
@@ -474,9 +468,6 @@ msgid "Pick one of the plans."
 msgstr ""
 
 msgid "Pick one of the limits."
-msgstr ""
-
-msgid "Enter a whole number; a feature takes 0 or 1."
 msgstr ""
 
 msgid "Any"
@@ -825,4 +816,19 @@ msgid "Any subscription"
 msgstr ""
 
 msgid "An existing user with this email becomes the owner. Otherwise a new user is created and WordPress emails them a link to set their password."
+msgstr ""
+
+msgid "Give a different limit"
+msgstr ""
+
+msgid "New limit"
+msgstr ""
+
+msgid "Turn a feature on or off"
+msgstr ""
+
+msgid "Feature"
+msgstr ""
+
+msgid "Enter a whole number, zero or more."
 msgstr ""

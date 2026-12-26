@@ -323,17 +323,43 @@ final class AccountAdminScreens
         } else {
             $this->actionForm($id, 'suspend', __('Suspend account', 'rental-manager'), null);
         }
-        $this->actionForm($id, 'grant_override', __('Grant override', 'rental-manager'), static function (): void {
-            echo '<label>' . esc_html__('Limit', 'rental-manager') . ' <select name="key">';
-            foreach (self::keyLabels() as $key => $label) {
-                echo '<option value="' . esc_attr($key) . '">' . esc_html($label) . '</option>';
+        $this->overrideForm(
+            $id,
+            __('Give a different limit', 'rental-manager'),
+            false,
+            '<label>' . esc_html__('New limit', 'rental-manager')
+                . ' <input type="number" name="value" min="0" required></label> '
+        );
+        $this->overrideForm(
+            $id,
+            __('Turn a feature on or off', 'rental-manager'),
+            true,
+            '<label>' . esc_html__('State', 'rental-manager') . ' <select name="value"><option value="1">'
+                . esc_html__('On', 'rental-manager') . '</option><option value="0">'
+                . esc_html__('Off', 'rental-manager') . '</option></select></label> '
+        );
+        echo '</div>';
+    }
+
+    /**
+     * One form for the numbered limits and one for the features, so nobody has to know that a feature is stored as
+     * 0 or 1.
+     *
+     * @param string $value the HTML of the value's field, already escaped
+     */
+    private function overrideForm(string $publicId, string $label, bool $features, string $value): void
+    {
+        $this->actionForm($publicId, 'grant_override', $label, static function () use ($features, $value): void {
+            echo '<label>' . ($features ? esc_html__('Feature', 'rental-manager')
+                : esc_html__('Limit', 'rental-manager')) . ' <select name="key">';
+            foreach (self::keyLabels() as $key => $name) {
+                if ((EntitlementResolver::KEYS[$key] === EntitlementResolver::FLAG) === $features) {
+                    echo '<option value="' . esc_attr($key) . '">' . esc_html($name) . '</option>';
+                }
             }
-            echo '</select></label> <label>' . esc_html__('Value (0 or 1 for a feature)', 'rental-manager')
-                . ' <input type="number" name="value" min="0" required></label> <label>'
-                . esc_html__('Expires (optional)', 'rental-manager')
+            echo '</select></label> ' . $value . '<label>' . esc_html__('Expires (optional)', 'rental-manager')
                 . ' <input type="date" name="expires_at"></label> ';
         });
-        echo '</div>';
     }
 
     /** @param array<string, mixed> $detail */
@@ -506,7 +532,7 @@ final class AccountAdminScreens
             'until', 'expires_at' => __('Pick today or a later date.', 'rental-manager'),
             'plan' => __('Pick one of the plans.', 'rental-manager'),
             'key' => __('Pick one of the limits.', 'rental-manager'),
-            'value' => __('Enter a whole number; a feature takes 0 or 1.', 'rental-manager'),
+            'value' => __('Enter a whole number, zero or more.', 'rental-manager'),
             'scope' => __('Pick read-only or read and write.', 'rental-manager'),
             'hours' => __('Enter between 1 and 72 hours.', 'rental-manager'),
             default => __('Some fields are missing or invalid.', 'rental-manager'),

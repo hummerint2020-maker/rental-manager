@@ -134,3 +134,18 @@ test('renters have no expenses link or page', async ({ page }) => {
   await page.goto('/app/expenses');
   await expect(page.getByRole('link', { name: ar.expenses })).toHaveCount(0);
 });
+
+test('an expense sent empty says which fields are needed', async ({ page }) => {
+  await mockApi(page, {
+    'GET me': () => ({ status: 200, body: { data: me([manager], manager) } }),
+    'GET units': () => ({ status: 200, body: { data: [unit], meta: { page: 1, per_page: 100, total: 1 } } }),
+    'POST expenses': () => ({
+      status: 400,
+      body: error('validation_failed', 'x', 'r', { fields: { unit_id: 'required', category: 'invalid', amount: 'too_small' } }),
+    }),
+  });
+  await page.goto('/app/expenses/new');
+  await page.getByRole('button', { name: ar.save, exact: true }).click();
+  await expect(page.getByText(ar.fieldRequired)).toHaveCount(3);
+  await expect(page.getByText(ar.fieldOutOfRange)).toHaveCount(0);
+});

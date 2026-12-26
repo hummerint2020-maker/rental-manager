@@ -812,5 +812,15 @@
   "stepDone": "Done",
   "renterContracts": "Running contracts",
   "noRenterContract": "No running contract with this renter.",
-  "approvalsReadHint": "Payments renters reported, waiting for the owner or a manager."
+  "approvalsReadHint": "Payments renters reported, waiting for the owner or a manager.",
+  "optionalMark": "(optional)",
+  "renterExtras": "More details",
+  "renterExtrasHint": "National ID, employer and an emergency contact",
+  "zoneCairo": "Cairo",
+  "zoneRiyadh": "Riyadh",
+  "zoneDubai": "Dubai",
+  "zoneDoha": "Doha",
+  "zoneKuwait": "Kuwait",
+  "zoneAmman": "Amman",
+  "otherZones": "Other zones"
 }

@@ -126,7 +126,7 @@ test('the contract ends a year after it starts unless staff say otherwise, and a
 
   // A mistake in a folded field unfolds it.
   await expect(page.getByLabel(ar.contractDueDay)).toHaveCount(0);
-  await page.getByLabel(`${ar.contractRent} (EGP)`, { exact: true }).fill('5000');
+  await page.getByLabel(`${ar.contractRent} (ج.م.)`, { exact: true }).fill('5000');
   await page.getByRole('button', { name: ar.contractToReview }).click();
   await expect(page.getByLabel(ar.contractDueDay)).toHaveAttribute('aria-invalid', 'true');
 });

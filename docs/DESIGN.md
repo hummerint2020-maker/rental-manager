@@ -26,6 +26,7 @@ screen that needs something else adds it here first. Ahmed approved the look on 
 | `Filters` | Search always visible; on a phone the other filters open in a panel with their count on the button. |
 | `rm-table` | Tables. On a phone each row becomes a two-sided entry: give cells `data-slot="title"`, `"value"`, `"sub"`, `"wide"` or `"skip"`, and `data-label` where the figure needs its name. |
 | `Disclosure` | Fields most people skip, folded under a line that says what is inside. It opens itself when one of them has an error. |
+| `Label` | `optional` marks what may stay empty. A money field names the currency with `currencyName` (ج.م.), as the amounts do. |
 | `EmptyState`, `Problem`, `Sheet`, `Menu`, `PasswordInput` | As named, in `components/ui`. |
 
 ## Layout

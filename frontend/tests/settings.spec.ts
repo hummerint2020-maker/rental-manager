@@ -22,6 +22,9 @@ test('owner changes account settings and the account language follows', async ({
   await expect(page.getByRole('heading', { name: ar.accountSettingsTitle })).toBeVisible();
   await expect(page.getByLabel(ar.timezone)).toHaveValue('Africa/Cairo');
   await expect(page.getByLabel(ar.roundingUnit)).toHaveValue('100');
+  // Names people know, not codes.
+  await expect(page.getByLabel(ar.timezone).locator('option:checked')).toHaveText(ar.zoneCairo);
+  await expect(page.getByLabel(ar.currency).locator('option:checked')).toHaveText('جنيه مصري (ج.م.)');
 
   await page.getByLabel(ar.documentName).fill('أبراج النيل');
   await page.getByLabel(ar.timezone).selectOption('Asia/Riyadh');

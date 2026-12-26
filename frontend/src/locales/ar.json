@@ -812,5 +812,15 @@
   "stepDone": "تم",
   "renterContracts": "العقود السارية",
   "noRenterContract": "لا يوجد عقد سارٍ مع هذا المستأجر.",
-  "approvalsReadHint": "دفعات أبلغ عنها المستأجرون وتنتظر موافقة المالك أو المدير."
+  "approvalsReadHint": "دفعات أبلغ عنها المستأجرون وتنتظر موافقة المالك أو المدير.",
+  "optionalMark": "(اختياري)",
+  "renterExtras": "بيانات إضافية",
+  "renterExtrasHint": "الرقم القومي وجهة العمل ورقم للطوارئ",
+  "zoneCairo": "توقيت القاهرة",
+  "zoneRiyadh": "توقيت الرياض",
+  "zoneDubai": "توقيت دبي",
+  "zoneDoha": "توقيت الدوحة",
+  "zoneKuwait": "توقيت الكويت",
+  "zoneAmman": "توقيت عمّان",
+  "otherZones": "مناطق أخرى"
 }

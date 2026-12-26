@@ -13,6 +13,7 @@ import { Label } from '../components/ui/label';
 import {
   chargeTypeLabels,
   formatDate,
+  currencyName,
   formatMoney,
   frequencyLabels,
   toMajorText,
@@ -417,7 +418,7 @@ function TerminateDialog({ contract, onDone }: { contract: ContractDetail; onDon
 }
 
 function AmendDialog({ contract, onDone }: { contract: ContractDetail; onDone: (c: ContractDetail) => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const action = useAction(onDone);
   const [day, setDay] = useState('');
   const [rent, setRent] = useState('');
@@ -454,14 +455,14 @@ function AmendDialog({ contract, onDone }: { contract: ContractDetail; onDone: (
       pending={amend.isPending}
     >
       <DateField id="amend-date" label={t('effectiveDate')} value={day} onChange={setDay} error={action.errors.effective_date} />
-      <MoneyField id="amend-rent" label={`${t('newRent')} (${contract.rent.currency})`} value={rent} onChange={setRent} error={action.errors.rent} />
+      <MoneyField id="amend-rent" label={`${t('newRent')} (${currencyName(contract.rent.currency, locale)})`} value={rent} onChange={setRent} error={action.errors.rent} />
       <Problem>{action.problem}</Problem>
     </FormDialog>
   );
 }
 
 function RenewDialog({ contract, onDone }: { contract: ContractDetail; onDone: (c: ContractDetail) => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const action = useAction(onDone);
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
@@ -511,7 +512,7 @@ function RenewDialog({ contract, onDone }: { contract: ContractDetail; onDone: (
     >
       <DateField id="renew-start" label={t('contractStart')} value={start} onChange={setStart} error={action.errors.start_date} />
       <DateField id="renew-end" label={t('contractEnd')} value={end} onChange={setEnd} error={action.errors.end_date} />
-      <MoneyField id="renew-rent" label={`${t('contractRent')} (${contract.rent.currency})`} value={rent} onChange={setRent} error={action.errors.rent} />
+      <MoneyField id="renew-rent" label={`${t('contractRent')} (${currencyName(contract.rent.currency, locale)})`} value={rent} onChange={setRent} error={action.errors.rent} />
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" className="size-5 shrink-0 accent-brand-700" checked={keep} onChange={(e) => setKeep(e.target.checked)} />
         {t('keepDeposit')}
