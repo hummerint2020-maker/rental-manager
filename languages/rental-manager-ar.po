@@ -769,3 +769,258 @@ msgstr "لا أخطاء خادم خلال آخر 24 ساعة"
 #, php-format
 msgid "%d errors; see Recent errors below"
 msgstr "%d أخطاء؛ راجع الأخطاء الأخيرة أدناه"
+
+msgid "Account created"
+msgstr "إنشاء الحساب"
+
+msgid "Account suspended"
+msgstr "إيقاف الحساب"
+
+msgid "Account reactivated"
+msgstr "إعادة تفعيل الحساب"
+
+msgid "Subscription started"
+msgstr "بدء الاشتراك"
+
+msgid "Subscription extended"
+msgstr "تمديد الاشتراك"
+
+msgid "Plan changed"
+msgstr "تغيير الخطة"
+
+msgid "Exception granted"
+msgstr "منح استثناء"
+
+msgid "Exception revoked"
+msgstr "إلغاء استثناء"
+
+msgid "Support access requested"
+msgstr "طلب دخول الدعم"
+
+msgid "Support access approved"
+msgstr "الموافقة على دخول الدعم"
+
+msgid "Support access rejected"
+msgstr "رفض دخول الدعم"
+
+msgid "Support access ended"
+msgstr "إنهاء دخول الدعم"
+
+msgid "Account settings changed"
+msgstr "تعديل إعدادات الحساب"
+
+msgid "Member joined"
+msgstr "انضمام عضو"
+
+msgid "Member role changed"
+msgstr "تغيير دور عضو"
+
+msgid "Member removed"
+msgstr "إزالة عضو"
+
+msgid "Member returned"
+msgstr "إعادة عضو"
+
+msgid "Invitation created"
+msgstr "إنشاء دعوة"
+
+msgid "Invitation accepted"
+msgstr "قبول دعوة"
+
+msgid "Invitation revoked"
+msgstr "إلغاء دعوة"
+
+msgid "Unit added"
+msgstr "إضافة وحدة"
+
+msgid "Unit changed"
+msgstr "تعديل وحدة"
+
+msgid "Unit archived"
+msgstr "أرشفة وحدة"
+
+msgid "Unit restored"
+msgstr "استعادة وحدة"
+
+msgid "Renter added"
+msgstr "إضافة مستأجر"
+
+msgid "Renter changed"
+msgstr "تعديل مستأجر"
+
+msgid "Renter archived"
+msgstr "أرشفة مستأجر"
+
+msgid "Renter restored"
+msgstr "استعادة مستأجر"
+
+msgid "Id number shown"
+msgstr "عرض الرقم القومي"
+
+msgid "Contract drafted"
+msgstr "كتابة مسودة عقد"
+
+msgid "Contract changed"
+msgstr "تعديل عقد"
+
+msgid "Contract activated"
+msgstr "تفعيل عقد"
+
+msgid "Rent changed"
+msgstr "تغيير الإيجار"
+
+msgid "Contract ended early"
+msgstr "إنهاء عقد مبكرًا"
+
+msgid "Contract closed"
+msgstr "إغلاق عقد"
+
+msgid "Draft contract dropped"
+msgstr "إلغاء مسودة عقد"
+
+msgid "Renewal drafted"
+msgstr "كتابة تجديد عقد"
+
+msgid "Earlier amounts entered"
+msgstr "إدخال مبالغ سابقة"
+
+msgid "Earlier amounts recorded"
+msgstr "تسجيل مبالغ سابقة"
+
+msgid "Charge added"
+msgstr "إضافة مستحق"
+
+msgid "Charge waived"
+msgstr "إعفاء من مستحق"
+
+msgid "Charge cancelled"
+msgstr "إلغاء مستحق"
+
+msgid "Charge shortened"
+msgstr "تقليل مستحق"
+
+msgid "Late fee added"
+msgstr "إضافة غرامة تأخير"
+
+msgid "Charges created"
+msgstr "إنشاء المستحقات"
+
+msgid "Charges changed"
+msgstr "تعديل المستحقات"
+
+msgid "Charges cancelled"
+msgstr "إلغاء مستحقات"
+
+msgid "Payment recorded"
+msgstr "تسجيل دفعة"
+
+msgid "Payment reversed"
+msgstr "إلغاء دفعة"
+
+msgid "Receipt issued"
+msgstr "إصدار إيصال"
+
+msgid "Credit used"
+msgstr "استخدام رصيد"
+
+msgid "Credit refunded"
+msgstr "رد رصيد"
+
+msgid "Payment reported"
+msgstr "إبلاغ عن دفعة"
+
+msgid "Payment report approved"
+msgstr "الموافقة على دفعة"
+
+msgid "Payment report rejected"
+msgstr "رفض دفعة"
+
+msgid "Question about a payment"
+msgstr "استفسار عن دفعة"
+
+msgid "Payment report withdrawn"
+msgstr "سحب إبلاغ عن دفعة"
+
+msgid "Deposit moved to a renewal"
+msgstr "نقل التأمين إلى التجديد"
+
+msgid "Deposit settlement started"
+msgstr "بدء تسوية تأمين"
+
+msgid "Deposit settlement changed"
+msgstr "تعديل تسوية تأمين"
+
+msgid "Deposit settled"
+msgstr "تسوية تأمين"
+
+msgid "Deposit settlement reversed"
+msgstr "إلغاء تسوية تأمين"
+
+msgid "Expense recorded"
+msgstr "تسجيل مصروف"
+
+msgid "Expense changed"
+msgstr "تعديل مصروف"
+
+msgid "Expense archived"
+msgstr "أرشفة مصروف"
+
+msgid "Expense restored"
+msgstr "استعادة مصروف"
+
+msgid "Expense deleted"
+msgstr "حذف مصروف"
+
+msgid "Maintenance requested"
+msgstr "طلب صيانة"
+
+msgid "Maintenance assigned"
+msgstr "تعيين فني للصيانة"
+
+msgid "File uploaded"
+msgstr "رفع ملف"
+
+msgid "File attached"
+msgstr "إرفاق ملف"
+
+msgid "File opened"
+msgstr "فتح ملف"
+
+msgid "File prepared"
+msgstr "تجهيز ملف"
+
+msgid "File dropped"
+msgstr "إلغاء ملف"
+
+msgid "File deleted"
+msgstr "حذف ملف"
+
+msgid "Data export requested"
+msgstr "طلب تصدير البيانات"
+
+msgid "Data export downloaded"
+msgstr "تنزيل تصدير البيانات"
+
+msgid "System"
+msgstr "النظام"
+
+msgid "System admin"
+msgstr "مدير النظام"
+
+msgid "Support"
+msgstr "الدعم الفني"
+
+msgid "User"
+msgstr "مستخدم"
+
+msgid "Any account status"
+msgstr "كل حالات الحساب"
+
+msgid "Any plan"
+msgstr "كل الخطط"
+
+msgid "Any subscription"
+msgstr "كل حالات الاشتراك"
+
+msgid "An existing user with this email becomes the owner. Otherwise a new user is created and WordPress emails them a link to set their password."
+msgstr "إذا كان البريد لمستخدم موجود يصبح هو المالك، وإلا يُنشأ مستخدم جديد ويرسل له ووردبريس رابطًا ليختار كلمة المرور."

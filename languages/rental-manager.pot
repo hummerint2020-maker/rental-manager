@@ -571,3 +571,258 @@ msgstr ""
 
 msgid "Enter between 1 and 72 hours."
 msgstr ""
+
+msgid "Account created"
+msgstr ""
+
+msgid "Account suspended"
+msgstr ""
+
+msgid "Account reactivated"
+msgstr ""
+
+msgid "Subscription started"
+msgstr ""
+
+msgid "Subscription extended"
+msgstr ""
+
+msgid "Plan changed"
+msgstr ""
+
+msgid "Exception granted"
+msgstr ""
+
+msgid "Exception revoked"
+msgstr ""
+
+msgid "Support access requested"
+msgstr ""
+
+msgid "Support access approved"
+msgstr ""
+
+msgid "Support access rejected"
+msgstr ""
+
+msgid "Support access ended"
+msgstr ""
+
+msgid "Account settings changed"
+msgstr ""
+
+msgid "Member joined"
+msgstr ""
+
+msgid "Member role changed"
+msgstr ""
+
+msgid "Member removed"
+msgstr ""
+
+msgid "Member returned"
+msgstr ""
+
+msgid "Invitation created"
+msgstr ""
+
+msgid "Invitation accepted"
+msgstr ""
+
+msgid "Invitation revoked"
+msgstr ""
+
+msgid "Unit added"
+msgstr ""
+
+msgid "Unit changed"
+msgstr ""
+
+msgid "Unit archived"
+msgstr ""
+
+msgid "Unit restored"
+msgstr ""
+
+msgid "Renter added"
+msgstr ""
+
+msgid "Renter changed"
+msgstr ""
+
+msgid "Renter archived"
+msgstr ""
+
+msgid "Renter restored"
+msgstr ""
+
+msgid "Id number shown"
+msgstr ""
+
+msgid "Contract drafted"
+msgstr ""
+
+msgid "Contract changed"
+msgstr ""
+
+msgid "Contract activated"
+msgstr ""
+
+msgid "Rent changed"
+msgstr ""
+
+msgid "Contract ended early"
+msgstr ""
+
+msgid "Contract closed"
+msgstr ""
+
+msgid "Draft contract dropped"
+msgstr ""
+
+msgid "Renewal drafted"
+msgstr ""
+
+msgid "Earlier amounts entered"
+msgstr ""
+
+msgid "Earlier amounts recorded"
+msgstr ""
+
+msgid "Charge added"
+msgstr ""
+
+msgid "Charge waived"
+msgstr ""
+
+msgid "Charge cancelled"
+msgstr ""
+
+msgid "Charge shortened"
+msgstr ""
+
+msgid "Late fee added"
+msgstr ""
+
+msgid "Charges created"
+msgstr ""
+
+msgid "Charges changed"
+msgstr ""
+
+msgid "Charges cancelled"
+msgstr ""
+
+msgid "Payment recorded"
+msgstr ""
+
+msgid "Payment reversed"
+msgstr ""
+
+msgid "Receipt issued"
+msgstr ""
+
+msgid "Credit used"
+msgstr ""
+
+msgid "Credit refunded"
+msgstr ""
+
+msgid "Payment reported"
+msgstr ""
+
+msgid "Payment report approved"
+msgstr ""
+
+msgid "Payment report rejected"
+msgstr ""
+
+msgid "Question about a payment"
+msgstr ""
+
+msgid "Payment report withdrawn"
+msgstr ""
+
+msgid "Deposit moved to a renewal"
+msgstr ""
+
+msgid "Deposit settlement started"
+msgstr ""
+
+msgid "Deposit settlement changed"
+msgstr ""
+
+msgid "Deposit settled"
+msgstr ""
+
+msgid "Deposit settlement reversed"
+msgstr ""
+
+msgid "Expense recorded"
+msgstr ""
+
+msgid "Expense changed"
+msgstr ""
+
+msgid "Expense archived"
+msgstr ""
+
+msgid "Expense restored"
+msgstr ""
+
+msgid "Expense deleted"
+msgstr ""
+
+msgid "Maintenance requested"
+msgstr ""
+
+msgid "Maintenance assigned"
+msgstr ""
+
+msgid "File uploaded"
+msgstr ""
+
+msgid "File attached"
+msgstr ""
+
+msgid "File opened"
+msgstr ""
+
+msgid "File prepared"
+msgstr ""
+
+msgid "File dropped"
+msgstr ""
+
+msgid "File deleted"
+msgstr ""
+
+msgid "Data export requested"
+msgstr ""
+
+msgid "Data export downloaded"
+msgstr ""
+
+msgid "System"
+msgstr ""
+
+msgid "System admin"
+msgstr ""
+
+msgid "Support"
+msgstr ""
+
+msgid "User"
+msgstr ""
+
+msgid "Any account status"
+msgstr ""
+
+msgid "Any plan"
+msgstr ""
+
+msgid "Any subscription"
+msgstr ""
+
+msgid "An existing user with this email becomes the owner. Otherwise a new user is created and WordPress emails them a link to set their password."
+msgstr ""

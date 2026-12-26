@@ -18,6 +18,7 @@ use RentalManager\Kernel\Errors\NotFound;
 use RentalManager\Kernel\Errors\ValidationFailed;
 use RentalManager\Modules\Platform\Infrastructure\Admin\AccountAdminScreens;
 use RentalManager\Modules\Platform\Infrastructure\Admin\AccountsAdminPage;
+use RentalManager\Modules\Platform\Infrastructure\Admin\AuditLabels;
 use RentalManager\Modules\Platform\Infrastructure\ProvisionedAccount;
 use RentalManager\Tests\Support\DatabaseTestCase;
 use RuntimeException;
@@ -188,6 +189,36 @@ final class AccountAdminTest extends DatabaseTestCase
         );
         self::assertSame('support.requested', $this->lastAudit($this->nile->id)['action']);
         self::assertSame([], $this->screens->detail($this->delta->publicId)['support']);
+    }
+
+    public function testTheAccountsPageOpensOnTheListAndKeepsTheFormsFolded(): void
+    {
+        $_GET = [];
+        ob_start();
+        (new AccountsAdminPage($this->root))->render();
+        $html = (string) ob_get_clean();
+        self::assertStringContainsString('Nile Towers', $html);
+        self::assertStringContainsString('Any plan', $html);
+        self::assertStringNotContainsString('<details class="rm-box" open>', $html);
+        self::assertLessThan(strpos($html, 'rm_account_name'), strpos($html, 'Nile Towers'));
+
+        $_GET = ['rm_error' => 'invalid_name'];
+        ob_start();
+        (new AccountsAdminPage($this->root))->render();
+        self::assertStringContainsString('<details class="rm-box" open>', (string) ob_get_clean());
+        $_GET = [];
+    }
+
+    public function testAnAccountPageSaysWhatHappenedInWords(): void
+    {
+        $this->screens->apply($this->nile->publicId, 'suspend', ['reason' => 'Fraud check']);
+        ob_start();
+        $this->screens->renderDetail($this->nile->publicId);
+        $html = (string) ob_get_clean();
+        self::assertStringContainsString('<td title="account.suspended">Account suspended</td>', $html);
+        self::assertStringContainsString('System admin', $html);
+        self::assertStringContainsString('Reactivate account', $html);
+        self::assertSame('some.new_action', AuditLabels::action('some.new_action'));
     }
 
     public function testAnUnknownAccountIsNotFound(): void
