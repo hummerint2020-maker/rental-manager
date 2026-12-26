@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RentalManager\Modules\Billing\Application;
 
+use RentalManager\Kernel\Paper\AccountLogos;
 use RentalManager\Modules\Billing\Domain\ReceiptStatus;
 use RentalManager\Modules\Documents\Api\DocumentFile;
 use RentalManager\Modules\Documents\Api\GeneratedDocuments;
@@ -24,7 +25,8 @@ final class ReceiptPdfs
         private readonly ReceiptPdfRenderer $renderer,
         private readonly GeneratedDocuments $documents,
         private readonly ReceiptVerifications $verifications,
-        private readonly ReceiptQrCodes $qrCodes
+        private readonly ReceiptQrCodes $qrCodes,
+        private readonly AccountLogos $logos
     ) {
     }
 
@@ -37,11 +39,14 @@ final class ReceiptPdfs
             return $cached;
         }
         $snapshot = $receipt->snapshot;
+        $issuer = is_array($snapshot['issuer'] ?? null) ? $snapshot['issuer'] : [];
+        $logo = $this->logos->picture(is_string($issuer['logo'] ?? null) ? $issuer['logo'] : null);
         $pdf = $this->renderer->render(
             ReceiptHtml::render(
                 $snapshot,
                 $receipt->status() === ReceiptStatus::Voided,
-                $link === null ? null : ['url' => $link, 'qr_svg' => $this->qrCodes->svg($link)]
+                $link === null ? null : ['url' => $link, 'qr_svg' => $this->qrCodes->svg($link)],
+                $logo?->forPaper()
             ),
             ReceiptHtml::locale($snapshot) === 'ar'
         );

@@ -8,6 +8,7 @@ use DateTimeZone;
 use RentalManager\Kernel\Clock\Clock;
 use RentalManager\Kernel\Errors\NotFound;
 use RentalManager\Kernel\Errors\ValidationFailed;
+use RentalManager\Kernel\Paper\AccountLogos;
 use RentalManager\Kernel\Tenancy\AccountContext;
 use RentalManager\Kernel\Time\LocalDate;
 use RentalManager\Modules\Settings\Api\AccountRules;
@@ -30,7 +31,8 @@ final class RenterStatements
         private readonly Clock $clock,
         private readonly DocumentIssuer $issuer,
         private readonly ReceiptPdfRenderer $renderer,
-        private readonly SubmissionReads $submissions
+        private readonly SubmissionReads $submissions,
+        private readonly AccountLogos $logos
     ) {
     }
 
@@ -107,7 +109,13 @@ final class RenterStatements
     {
         $statement = $this->statement($renterId, $from, $to);
         $locale = $this->issuer->locale();
-        $html = StatementDocument::html($statement, $this->issuer->displayName() ?? '', $locale);
+        $logo = $this->logos->picture($this->logos->current());
+        $html = StatementDocument::html(
+            $statement,
+            $this->issuer->displayName() ?? '',
+            $locale,
+            $logo?->forPaper()
+        );
         return [$this->renderer->render($html, $locale === 'ar'), self::filename($statement, 'pdf')];
     }
 

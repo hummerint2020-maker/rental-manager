@@ -36,7 +36,8 @@ is missing, it answers 503 with `Retry-After: 60` and a short Arabic notice. The
   menu with the language and sign out.
 - Owners see Settings (`/settings`, needs `account.settings.manage` or `account.users.manage`). The account
   settings card edits the fields of `PUT /settings`, marks each rejected field next to its input, and
-  refreshes `/me` after saving so a new account language applies at once. The users card lists members with their role
+  refreshes `/me` after saving so a new account language applies at once. The logo card shows, replaces and removes
+  the picture printed on receipts, statements and reports. The users card lists members with their role
   (a select for other staff), remove with a confirm dialog, invite a manager by email or mobile (the link is
   shown once, with Copy), and pending invitations with revoke. `/invite#<token>` accepts an invitation.
 - Owners and managers see Units (`/units`, needs `units.view`): search by name, type and status filters, a

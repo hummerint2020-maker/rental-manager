@@ -104,6 +104,10 @@ Owners (`account.settings.manage`) read and replace the account's settings:
   or `half_even`; rounding unit 1, 5, 10, 25, 50 or 100 minor units; grace days 0–90.
 - The row is locked while it is compared and written. Saving the same values writes nothing; otherwise the
   change is audited as `settings.updated` with only the fields that changed.
+- `GET /settings/logo` answers `{id}`, the document in use as the account's logo or null. `PUT /settings/logo` takes
+  `document_id`, a picture uploaded to `POST /documents` with type `account_logo`; `DELETE /settings/logo` removes it.
+  The logo is an internal document, so renters see it only on the papers they are given. A replaced logo is kept
+  because a receipt names the logo it was issued under; DELETE removes the replaced ones too.
 
 ## Units (T3.2)
 

@@ -71,6 +71,21 @@ final class ReceiptHtmlTest extends TestCase
         self::assertStringContainsString('هذا الإيصال ليس فاتورة ضريبية. · This receipt is not a tax invoice.', $html);
     }
 
+    public function testTheReceiptCarriesTheAmountInWordsTheLogoAndRoomToSign(): void
+    {
+        $logo = ['uri' => 'data:image/png;base64,AA==', 'width' => 200, 'height' => 100];
+        $html = ReceiptHtml::render(self::snapshot(), false, null, $logo);
+        self::assertStringContainsString('src="data:image/png;base64,AA=="', $html);
+        self::assertStringContainsString(' لا غير', $html);
+        self::assertStringContainsString('التوقيع', $html);
+        self::assertStringContainsString('class="line"', $html);
+
+        // A void receipt is not signed.
+        $void = ReceiptHtml::render(self::snapshot(), true, null, $logo);
+        self::assertStringNotContainsString('class="line"', $void);
+        self::assertStringContainsString('أحمد', $void, 'It still says who approved it.');
+    }
+
     /** @return array<string, mixed> */
     private static function snapshot(): array
     {

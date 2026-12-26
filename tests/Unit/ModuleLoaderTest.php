@@ -99,6 +99,7 @@ PHP);
                     ],
                     'Documents' => [
                         'POST /documents', 'POST /documents/payment-proofs', 'POST /documents/maintenance-photos',
+                        'GET /settings/logo', 'PUT /settings/logo', 'DELETE /settings/logo',
                         'GET /documents',
                         'GET /documents/(?P<id>[^/]+)',
                         'GET /documents/(?P<id>[^/]+)/download',

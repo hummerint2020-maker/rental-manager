@@ -224,7 +224,7 @@ States: `pending → approved | rejected | clarification_requested`; `clarificat
 
 ## 15. Documents
 
-- Types: `contract`, `renter_id`, `unit_image`, `payment_proof`, `receipt_pdf`, `maintenance_photo`, `expense_invoice`, `other`.
+- Types: `contract`, `renter_id`, `unit_image`, `payment_proof`, `receipt_pdf`, `maintenance_photo`, `expense_invoice`, `account_logo`, `other`.
 - `sensitivity`: `normal` | `sensitive` (renter_id, payment_proof). Sensitive downloads are audited.
 - Two-step: upload → `pending`; attach to owner entity → `attached`. Pending older than 24h are deleted by a job.
 - Renters see only documents attached to their own entities and not marked `internal`.

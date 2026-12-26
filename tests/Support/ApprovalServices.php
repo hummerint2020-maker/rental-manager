@@ -11,11 +11,13 @@ use RentalManager\Kernel\Db\TransactionalUnitOfWork;
 use RentalManager\Kernel\Id\Ulid;
 use RentalManager\Kernel\Money\RoundingMode;
 use RentalManager\Kernel\Outbox\EventRecorder;
+use RentalManager\Kernel\Paper\AccountLogos;
+use RentalManager\Kernel\Paper\LogoPicture;
 use RentalManager\Kernel\Sequences\Sequences;
 use RentalManager\Kernel\Tenancy\AccountContext;
+use RentalManager\Modules\Billing\Application\EventScopes;
 use RentalManager\Modules\Billing\Application\Ledgers;
 use RentalManager\Modules\Billing\Application\Parties;
-use RentalManager\Modules\Billing\Application\EventScopes;
 use RentalManager\Modules\Billing\Application\PaymentPosting;
 use RentalManager\Modules\Billing\Application\ReceiptIssuer;
 use RentalManager\Modules\Billing\Application\StaffNames;
@@ -170,7 +172,18 @@ final class ApprovalServices
                 $context,
                 $audit,
                 $events,
-                $clock
+                $clock,
+                new class implements AccountLogos {
+                    public function current(): ?string
+                    {
+                        return null;
+                    }
+
+                    public function picture(?string $id): ?LogoPicture
+                    {
+                        return null;
+                    }
+                }
             ),
             $audit,
             $events,

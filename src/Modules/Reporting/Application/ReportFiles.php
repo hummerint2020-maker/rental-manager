@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RentalManager\Modules\Reporting\Application;
 
 use InvalidArgumentException;
+use RentalManager\Kernel\Paper\AccountLogos;
 use RentalManager\Kernel\Time\DateText;
 use RentalManager\Modules\Settings\Api\DocumentIssuer;
 
@@ -62,7 +63,8 @@ final class ReportFiles
 
     public function __construct(
         private readonly DocumentIssuer $issuer,
-        private readonly ReportPdfRenderer $renderer
+        private readonly ReportPdfRenderer $renderer,
+        private readonly AccountLogos $logos
     ) {
     }
 
@@ -84,7 +86,8 @@ final class ReportFiles
     {
         $table = $this->table($report, $view);
         $locale = $this->locale();
-        $html = ReportDocument::html($table, $this->issuer->displayName() ?? '', $locale);
+        $logo = $this->logos->picture($this->logos->current());
+        $html = ReportDocument::html($table, $this->issuer->displayName() ?? '', $locale, $logo?->forPaper());
         return [$this->renderer->render($html, $locale === 'ar'), $table->filename . '.pdf'];
     }
 

@@ -14,6 +14,7 @@ enum DocumentType: string
     case ReceiptPdf = 'receipt_pdf';
     case MaintenancePhoto = 'maintenance_photo';
     case ExpenseInvoice = 'expense_invoice';
+    case AccountLogo = 'account_logo';
     case Other = 'other';
 
     /** @return list<string> */
@@ -36,7 +37,7 @@ enum DocumentType: string
     public function accepts(FileFormat $format): bool
     {
         return match ($this) {
-            self::UnitImage, self::MaintenancePhoto => $format->isImage(),
+            self::UnitImage, self::MaintenancePhoto, self::AccountLogo => $format->isImage(),
             self::ReceiptPdf => $format === FileFormat::Pdf,
             default => true,
         };

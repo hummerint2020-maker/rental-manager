@@ -34,7 +34,8 @@ final class ReportDocument
         return $csv;
     }
 
-    public static function html(ReportTable $table, string $issuer, string $locale): string
+    /** @param array{uri: string, width: int, height: int}|null $logo */
+    public static function html(ReportTable $table, string $issuer, string $locale, ?array $logo = null): string
     {
         $locale = $locale === 'en' ? 'en' : 'ar';
         $head = '';
@@ -63,9 +64,9 @@ final class ReportDocument
         foreach ($table->facts as $fact) {
             $facts .= ($facts === '' ? '' : '<br>') . self::e($fact);
         }
-        return PaperPage::html($locale, $issuer, $table->title, '', ($facts === '' ? '' : '<p class="note">' . $facts
-            . '</p>') . '<table class="rows"><thead><tr>' . $head . '</tr></thead><tbody>' . $body
-            . '</tbody></table>');
+        $page = ($facts === '' ? '' : '<p class="note">' . $facts . '</p>')
+            . '<table class="rows"><thead><tr>' . $head . '</tr></thead><tbody>' . $body . '</tbody></table>';
+        return PaperPage::html($locale, $issuer, $table->title, '', $page, $logo);
     }
 
     /** @param array<int, string|int|null> $row by column number */
