@@ -16,6 +16,19 @@ final class AccountsAdminPage
     public const ACTION = 'rm_create_account';
     public const SLUG = 'rental-manager-accounts';
     public const CLIENT_ROLE = 'rm_client';
+    /** One box per action with its fields under their labels, on top of the WordPress admin styles. */
+    private const STYLE = '.rm-admin .rm-box{margin-block:1rem;padding:0 1.25rem;background:#fff;'
+        . 'border:1px solid #c3c4c7}'
+        . '.rm-admin .rm-box summary{padding-block:1rem;font-size:14px;font-weight:600;cursor:pointer}'
+        . '.rm-admin .rm-actions{display:grid;grid-template-columns:repeat(auto-fill,minmax(18rem,1fr));gap:1rem}'
+        . '.rm-admin .rm-action{display:flex;flex-direction:column;gap:.75rem;align-items:flex-start;max-width:22rem;'
+        . 'padding:1rem;background:#fff;border:1px solid #c3c4c7}'
+        . '.rm-admin .rm-action h4{margin:0;font-size:14px}'
+        . '.rm-admin .rm-action label{display:flex;flex-direction:column;gap:.25rem;width:100%}'
+        . '.rm-admin .rm-action :is(input:not([type=submit]),select){width:100%;max-width:none}'
+        . '.rm-admin .rm-action .button.delete{color:#b32d2e;border-color:#b32d2e}'
+        . '.rm-admin td .rm-action{padding:0;border:0;background:none}'
+        . '.rm-admin .search-box{float:none;display:flex;flex-wrap:wrap;gap:.5rem;margin-block:.75rem}';
 
     public function __construct(private readonly Container $root)
     {
@@ -37,14 +50,18 @@ final class AccountsAdminPage
             __('Accounts', 'rental-manager'),
             'manage_options',
             self::SLUG,
-            [$this, 'render']
+            [$this, 'render'],
+            0
         );
+        // WordPress repeats the parent as a first submenu item, a second link to System Health.
+        remove_submenu_page('rental-manager', 'rental-manager');
     }
 
     public function render(): void
     {
         self::requireSystemAdmin();
-        echo '<div class="wrap"><h1>' . esc_html__('Accounts', 'rental-manager') . '</h1>';
+        echo '<div class="wrap rm-admin"><h1>' . esc_html__('Accounts', 'rental-manager') . '</h1>';
+        echo '<style>' . self::STYLE . '</style>';
         $screens = new AccountAdminScreens($this->root);
         $account = isset($_GET['account']) ? sanitize_text_field(wp_unslash((string) $_GET['account'])) : '';
         if ($account !== '') {
@@ -67,7 +84,9 @@ final class AccountsAdminPage
         } elseif ($error !== '') {
             echo '<div class="notice notice-error"><p>' . esc_html(self::errorMessage($error)) . '</p></div>';
         }
-        echo '<h2>' . esc_html__('Create account', 'rental-manager') . '</h2>';
+        $screens->renderList();
+        echo '<details class="rm-box"' . ($error !== '' ? ' open' : '') . '><summary>'
+            . esc_html__('Create account', 'rental-manager') . '</summary>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         echo '<input type="hidden" name="action" value="' . esc_attr(self::ACTION) . '">';
         wp_nonce_field(self::ACTION);
@@ -81,8 +100,7 @@ final class AccountsAdminPage
             'rental-manager'
         ) . '</p>';
         submit_button(__('Create account', 'rental-manager'));
-        echo '</form>';
-        $screens->renderList();
+        echo '</form></details>';
         $screens->renderSettings();
         echo '</div>';
     }

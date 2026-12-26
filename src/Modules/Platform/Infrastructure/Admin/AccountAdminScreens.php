@@ -163,13 +163,15 @@ final class AccountAdminScreens
         echo '<p class="search-box"><input type="search" name="q" value="' . esc_attr($filters['q']) . '" placeholder="'
             . esc_attr__('Name or account id', 'rental-manager') . '"> ';
         $statuses = AccountAdminStore::ADMIN_STATUSES;
-        self::select('admin_status', $statuses, $filters['admin_status'], self::adminStatusLabels());
+        $any = __('Any account status', 'rental-manager');
+        self::select('admin_status', $statuses, $filters['admin_status'], self::adminStatusLabels(), $any);
         $plans = [];
         foreach ($this->store()->plans() as $plan) {
             $plans[$plan['code']] = $plan['name'];
         }
-        self::select('plan', array_keys($plans), $filters['plan'], $plans);
-        self::select('status', AccountAdminStore::STATUSES, $filters['status'], self::statusLabels());
+        self::select('plan', array_keys($plans), $filters['plan'], $plans, __('Any plan', 'rental-manager'));
+        $any = __('Any subscription', 'rental-manager');
+        self::select('status', AccountAdminStore::STATUSES, $filters['status'], self::statusLabels(), $any);
         submit_button(__('Filter', 'rental-manager'), 'secondary', '', false);
         echo '</p></form>';
         echo '<table class="widefat striped"><thead><tr>';
@@ -215,7 +217,7 @@ final class AccountAdminScreens
     public function renderSettings(): void
     {
         $settings = $this->settings()->all();
-        echo '<h2>' . esc_html__('Platform settings', 'rental-manager') . '</h2>';
+        echo '<details class="rm-box"><summary>' . esc_html__('Platform settings', 'rental-manager') . '</summary>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         echo '<input type="hidden" name="action" value="' . esc_attr(self::SETTINGS_ACTION) . '">';
         wp_nonce_field(self::SETTINGS_ACTION);
@@ -239,7 +241,7 @@ final class AccountAdminScreens
         }
         echo '</tbody></table>';
         submit_button(__('Save settings', 'rental-manager'), 'secondary');
-        echo '</form>';
+        echo '</form></details>';
     }
 
     public function renderDetail(string $publicId): void
@@ -300,7 +302,7 @@ final class AccountAdminScreens
         echo '<h3>' . esc_html__('Actions', 'rental-manager') . '</h3>';
         echo '<p class="description">'
             . esc_html__('Every change needs a reason and is kept in the audit log.', 'rental-manager')
-            . '</p>';
+            . '</p><div class="rm-actions">';
         $id = $account['public_id'];
         $this->actionForm($id, 'extend', __('Extend subscription', 'rental-manager'), static function (): void {
             echo '<label>' . esc_html__('Active until (UTC date)', 'rental-manager')
@@ -331,6 +333,7 @@ final class AccountAdminScreens
                 . esc_html__('Expires (optional)', 'rental-manager')
                 . ' <input type="date" name="expires_at"></label> ';
         });
+        echo '</div>';
     }
 
     /** @param array<string, mixed> $detail */
@@ -448,16 +451,19 @@ final class AccountAdminScreens
         echo '</tr></thead><tbody>';
         foreach ($rows as $row) {
             $user = $row['actor_user_id'] === null ? false : get_userdata($row['actor_user_id']);
-            $by = $row['actor_type'] . ($user === false ? '' : ' · ' . $user->display_name);
-            echo '<tr><td>' . esc_html($row['created_at']) . '</td><td><code>' . esc_html($row['action'])
-                . '</code></td><td>' . esc_html($by) . '</td><td>' . esc_html($row['reason'] ?? '') . '</td></tr>';
+            $by = AuditLabels::actor($row['actor_type']) . ($user === false ? '' : ' · ' . $user->display_name);
+            echo '<tr><td>' . esc_html($row['created_at']) . '</td><td title="' . esc_attr($row['action']) . '">'
+                . esc_html(AuditLabels::action($row['action'])) . '</td><td>' . esc_html($by)
+                . '</td><td>' . esc_html($row['reason'] ?? '') . '</td></tr>';
         }
         echo '</tbody></table>';
     }
 
     private function actionForm(string $publicId, string $operation, string $label, ?\Closure $fields): void
     {
-        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="margin-block:0.5rem">';
+        $title = $operation === 'revoke_override' ? '' : '<h4>' . esc_html($label) . '</h4>';
+        echo '<form class="rm-action" method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        echo wp_kses($title, ['h4' => []]);
         echo '<input type="hidden" name="action" value="' . esc_attr(self::ACTION) . '">';
         echo '<input type="hidden" name="account" value="' . esc_attr($publicId) . '">';
         echo '<input type="hidden" name="operation" value="' . esc_attr($operation) . '">';
@@ -524,10 +530,10 @@ final class AccountAdminScreens
      * @param list<string> $values
      * @param array<string, string> $labels
      */
-    private static function select(string $name, array $values, string $current, array $labels): void
+    private static function select(string $name, array $values, string $current, array $labels, string $any): void
     {
-        echo '<select name="' . esc_attr($name) . '"><option value="">' . esc_html__('Any', 'rental-manager')
-            . '</option>';
+        echo '<select name="' . esc_attr($name) . '" aria-label="' . esc_attr($any) . '"><option value="">'
+            . esc_html($any) . '</option>';
         foreach ($values as $value) {
             echo '<option value="' . esc_attr($value) . '"' . selected($current, $value, false) . '>'
                 . esc_html($labels[$value] ?? $value) . '</option>';
